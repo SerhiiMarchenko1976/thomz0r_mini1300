@@ -279,5 +279,5 @@ Ordre conseillé : 1 (gain immédiat avec NanoVNA-Saver) → 4 → 2. **1 et 4 f
 ## 9. Règles
 
 - Ne jamais flasher sans accord explicite de Tom ; garder `sauvegarde/` intacte.
-- `/Users/tm` est lui-même un dépôt git : ne jamais lancer git dans un dossier qui pourrait ne pas exister.
+- Le dossier personnel du Mac est lui-même un dépôt git : ne jamais lancer git dans un dossier qui pourrait ne pas exister.
 - Licence GPL v3 (le code KD8CEC porte aussi des en-têtes WTFPL).
