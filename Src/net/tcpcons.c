@@ -14,17 +14,24 @@
 static struct tcp_pcb *client = NULL;
 static uint8_t rxq[RXQ];
 static volatile uint32_t rxh = 0, rxt = 0;
+static int newClient = 0; /* 2.0 : le protocole remet son état à zéro pour chaque client */
 
-static void cons_close(struct tcp_pcb *pcb)
+/* renvoie ERR_ABRT si la connexion a dû être interrompue (à propager depuis un rappel) */
+static err_t cons_close(struct tcp_pcb *pcb)
 {
-    if (!pcb) return;
+    err_t r = ERR_OK;
+    if (!pcb) return r;
     tcp_arg(pcb, NULL);
     tcp_recv(pcb, NULL);
     tcp_err(pcb, NULL);
     if (tcp_close(pcb) != ERR_OK)
+    {
         tcp_abort(pcb);
+        r = ERR_ABRT;
+    }
     if (pcb == client)
         client = NULL;
+    return r;
 }
 
 static void cons_err(void *arg, err_t err)
@@ -40,8 +47,7 @@ static err_t cons_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err
     if (p == NULL || err != ERR_OK)
     {
         if (p) pbuf_free(p);
-        cons_close(pcb);
-        return ERR_OK;
+        return cons_close(pcb);
     }
     uint16_t accepted = 0;
     for (struct pbuf *q = p; q; q = q->next)
@@ -70,6 +76,7 @@ static err_t cons_accept(void *arg, struct tcp_pcb *newpcb, err_t err)
         cons_close(client); /* le nouveau client remplace l'ancien */
     client = newpcb;
     rxh = rxt = 0;
+    newClient = 1;
     tcp_setprio(newpcb, TCP_PRIO_NORMAL);
     tcp_nagle_disable(newpcb);
     tcp_arg(newpcb, newpcb);
@@ -89,6 +96,13 @@ void TCPCONS_Init(void)
     }
     pcb = tcp_listen(pcb);
     tcp_accept(pcb, cons_accept);
+}
+
+int TCPCONS_TakeNewClient(void)
+{
+    int n = newClient;
+    newClient = 0;
+    return n;
 }
 
 int TCPCONS_IsConnected(void)

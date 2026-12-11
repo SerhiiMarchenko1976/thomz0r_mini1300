@@ -5,6 +5,7 @@
 #define TCPCONS_PORT 5025
 void TCPCONS_Init(void);
 int TCPCONS_IsConnected(void);
+int TCPCONS_TakeNewClient(void);
 int TCPCONS_Available(void);
 int TCPCONS_Getchar(void);
 void TCPCONS_PutString(const char *s);

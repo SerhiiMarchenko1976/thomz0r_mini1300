@@ -126,7 +126,7 @@ static uint32_t nvPoints = 101;
 static uint32_t nvBandwidth = 0;        //0 = use MEAS_NSCANS
 static uint32_t nvCount = 0;            //points stored by the last scan
 static float complex __attribute__((section (".user_sdram"))) nvS11[NV_MAX_POINTS];
-static char nvTx[96];
+static char nvTx[160]; //2.0: room for any float printed with %.6f
 
 static void nv_put(const char *str)
 {
@@ -210,7 +210,7 @@ static int nv_set_range(uint32_t *a, int n)
 
 static void nv_scan(uint32_t mask)
 {
-    char line[80];
+    char line[160]; //2.0: two %.6f of any float fit (was 80: stack overflow on absurd values)
     uint32_t i;
     for (i = 0; i < nvPoints; i++)
     {
@@ -238,7 +238,7 @@ static void nv_scan(uint32_t mask)
 //Returns 1 if the command was a NanoVNA command (and has been answered)
 static int NV_Handle(char *cmd)
 {
-    char line[80];
+    char line[160];
     uint32_t a[4];
     char *arg = strchr(cmd, ' ');
     size_t len = arg ? (size_t)(arg - cmd) : strlen(cmd);
@@ -320,10 +320,10 @@ static int NV_Handle(char *cmd)
     else if (NV_IS("cable"))
     {//Port extension: length of coax to subtract, in cm (uses TDR Vf)
         int n = nv_args(arg, a, 1);
-        if (n == 1 && a[0] <= 100000)
+        if (n == 1 && a[0] <= 3000)
         {
             CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, a[0]);
-            CFG_Flush();
+            CFG_TryFlush(); //2.0: no halt without an SD card
         }
         sprintf(line, "cable %lu cm, Vf %lu%%\r\n", (unsigned long)CFG_GetParam(CFG_PARAM_CABLE_LEN_CM),
                 (unsigned long)CFG_GetParam(CFG_PARAM_TDR_VF));
@@ -353,6 +353,15 @@ void PROTOCOL_Handler(void)
 {
     io = &chanUart;
     PROTOCOL_HandleChan();
+    if (TCPCONS_TakeNewClient())
+    {//2.0: a new TCP client starts in AA-600 mode with an empty line
+        io = &chanTcp; //rx_ctr, rxstr and nvMode are macros on io
+        rx_ctr = 0;
+        rxstr[0] = '\0';
+        nvMode = 0;
+        io->lastWasCR = 0;
+        io = &chanUart;
+    }
     if (TCPCONS_IsConnected())
     {
         io = &chanTcp;

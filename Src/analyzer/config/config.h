@@ -197,6 +197,7 @@ void CFG_Init(void);
 uint32_t CFG_GetParam(CFG_PARAM_t param);
 void CFG_SetParam(CFG_PARAM_t param, uint32_t value);
 void CFG_Flush(void);
+int CFG_TryFlush(void); //2.0: same, returns 0 instead of halting when the SD card is missing
 void CFG_ParamWnd(void);
 
 #endif // _CONFIG_H_

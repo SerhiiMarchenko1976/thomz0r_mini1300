@@ -24,6 +24,7 @@ Licence GPL v3.
 """
 import argparse
 import http.server
+import json
 import os
 import socket
 import subprocess
@@ -36,6 +37,7 @@ import webbrowser
 ICI = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(ICI, 'app', 'index.html')
 appareil = None
+hotes_autorises = set()
 
 
 def resoudre(nom, delai=4.0):
@@ -78,7 +80,19 @@ class Relais(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(corps)
 
+    def autorise(self):
+        """Refuse les requêtes venues d'une autre page web (CSRF) ou d'un autre nom d'hôte (DNS rebinding)."""
+        if self.headers.get('Host', '') not in hotes_autorises:
+            return False
+        site = self.headers.get('Sec-Fetch-Site')
+        if site is not None and site not in ('same-origin', 'none'):
+            return False
+        return True
+
     def do_GET(self):
+        if not self.autorise():
+            self.envoyer(403, 'text/plain', b'interdit')
+            return
         if self.path in ('/', '/index.html'):
             with open(PAGE, 'rb') as f:
                 self.envoyer(200, 'text/html; charset=utf-8', f.read())
@@ -94,7 +108,7 @@ class Relais(http.server.BaseHTTPRequestHandler):
         except urllib.error.HTTPError as e:
             self.envoyer(e.code, e.headers.get('Content-Type', 'application/json'), e.read())
         except (urllib.error.URLError, OSError) as e:
-            msg = ('{"error":"injoignable","msg":"Mini1300 injoignable (%s) : %s"}' % (appareil, e)).encode()
+            msg = json.dumps({'error': 'injoignable', 'msg': 'Mini1300 injoignable (%s) : %s' % (appareil, e)}).encode()
             self.envoyer(502, 'application/json', msg)
 
 
@@ -115,6 +129,7 @@ def main():
     except (urllib.error.URLError, OSError) as e:
         print('Attention : %s ne répond pas (%s)' % (appareil, e))
 
+    hotes_autorises.update({'127.0.0.1:%d' % a.port, 'localhost:%d' % a.port})
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', a.port), Relais)
     url = 'http://127.0.0.1:%d/' % a.port
     print('Interface :', url, '(Ctrl+C pour quitter)')

@@ -162,7 +162,7 @@ SECTIONS
   /* User SDRAM section, right after the LCD framebuffer */
   .user_sdram (NOLOAD):
   {
-    /* 2.0.1 : zone de garde de 128 Ko. Certains écrans d'origine (Single Freq.) dessinent un peu
+    /* 2.0 : zone de garde de 128 Ko. Certains écrans d'origine (Single Freq.) dessinent un peu
        au-delà de la fin de la couche LCD 2 ; sans cette garde ils écrasaient les descripteurs
        DMA Ethernet placés juste après (HardFault dans low_level_input). */
     __lcd_guard_start__ = .;

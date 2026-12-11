@@ -604,6 +604,20 @@ void CFG_Flush(void)
     }
 }
 
+//2.0: used by remote commands (network, NanoVNA shell): no "SYSTEM HALTED" without an SD card
+int CFG_TryFlush(void)
+{
+    FIL fo = { 0 };
+    UINT bw;
+    if (f_open(&fo, g_cfg_fpath, FA_OPEN_ALWAYS | FA_WRITE) != FR_OK)
+        return 0;
+    CFG_SetParam(CFG_PARAM_VERSION, *(uint32_t*)AAVERSION);
+    FRESULT res = f_write(&fo, g_cfg_array, sizeof(g_cfg_array), &bw);
+    if (f_close(&fo) != FR_OK || res != FR_OK || bw != sizeof(g_cfg_array))
+        return 0;
+    return 1;
+}
+
 static uint32_t CFG_GetNextValue(uint32_t param_idx, uint32_t param_value)
 {
     if (param_idx >= cfg_ch_descr_table_num)

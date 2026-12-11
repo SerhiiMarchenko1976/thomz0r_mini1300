@@ -114,7 +114,7 @@ small{color:var(--txt2)}
 <section id="cfg">
   <div class="card">
     <div class="row">
-      <label>Câble à soustraire (cm)<input id="cab" type="number" min="0" step="1"></label>
+      <label>Câble à soustraire (cm)<input id="cab" type="number" min="0" max="3000" step="1"></label>
       <label>Moyennage (scans)<input id="nsc" type="number" min="1" max="255"></label>
       <button class="btn" id="cset">Enregistrer</button>
     </div>
@@ -213,7 +213,7 @@ async function meas(){const f=Math.round(parseFloat($('mf').value)*1e6);
 $('mgo').onclick=meas;$('mloop').onchange=()=>{if($('mloop').checked)meas()};
 $('gon').onclick=async()=>{try{const d=await api('/api/gen?f='+Math.round(parseFloat($('gf').value)*1e6));$('gmsg').textContent='générateur sur '+fmtF(d.gen)}catch(e){$('gmsg').textContent=e.message}};
 $('goff').onclick=async()=>{try{await api('/api/gen?f=0');$('gmsg').textContent='générateur éteint'}catch(e){$('gmsg').textContent=e.message}};
-$('cset').onclick=async()=>{try{const d=await api(`/api/config?cable=${parseInt($('cab').value)||0}&nscans=${parseInt($('nsc').value)||1}`);$('cmsg').textContent=`enregistré : câble ${d.cable_cm} cm, ${d.nscans} scans`}catch(e){$('cmsg').textContent=e.message}};
+$('cset').onclick=async()=>{try{const d=await api(`/api/config?cable=${parseInt($('cab').value)||0}&nscans=${parseInt($('nsc').value)||1}`);$('cmsg').textContent=`${d.saved===false?'appliqué sans enregistrer (pas de carte SD)':'enregistré'} : câble ${d.cable_cm} cm, ${d.nscans} scans`}catch(e){$('cmsg').textContent=e.message}};
 
 // écran à distance
 const sc=$('scr'),sctx=sc.getContext('2d'),img=sctx.createImageData(480,272);let stimer=null;

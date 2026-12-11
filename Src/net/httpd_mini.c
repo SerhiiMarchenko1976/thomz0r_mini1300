@@ -30,7 +30,7 @@
 
 #define HTTP_PORT     80
 #define NSLOTS        4
-#define REQ_MAX       768
+#define REQ_MAX       1536   /* ligne de requête + en-têtes (contrôle Sec-Fetch-Site) */
 #define BODY_MAX      (48 * 1024)
 #define SWEEP_MAX     801
 #define SCREEN_W      480
@@ -57,6 +57,7 @@ typedef struct
     JOB_KIND job;
     uint32_t a1, a2, a3;
     int screen; /* ce créneau utilise le tampon d'écran */
+    int crosssite; /* en-tête Sec-Fetch-Site: cross-site reçu */
 } SLOT;
 
 static SLOT slots[NSLOTS];
@@ -64,7 +65,8 @@ static char __attribute__((section(".user_sdram"))) bodybuf[NSLOTS][BODY_MAX];
 static uint16_t __attribute__((section(".user_sdram"))) scrbuf[SCREEN_W * SCREEN_H * 2 + 8];
 static int scrbusy = 0;
 static volatile uint32_t mainAlive = 0;
-static int jobRunning = 0;
+static SLOT *jobSlot = NULL;   /* créneau dont le travail est en cours (HTTPD_Process) */
+#define jobRunning (jobSlot != NULL)
 
 /* ---------- utilitaires ---------- */
 
@@ -97,6 +99,26 @@ static uint32_t q_u32(const char *query, const char *key, uint32_t def)
     return (uint32_t)strtoul(v, NULL, 10);
 }
 
+/* l'en-tête Sec-Fetch-Site vaut-il cross-site ? (recherche insensible à la casse) */
+static int has_crosssite(const char *req)
+{
+    static const char key[] = "\nsec-fetch-site:";
+    for (const char *p = req; *p; p++)
+    {
+        int i = 0;
+        while (key[i] && p[i] && (p[i] | 0x20) == (key[i] | 0x20))
+            i++;
+        if (key[i] == '\0')
+        {
+            p += i;
+            while (*p == ' ')
+                p++;
+            return strncmp(p, "cross-site", 10) == 0;
+        }
+    }
+    return 0;
+}
+
 static void slot_free(SLOT *s)
 {
     if (s->screen)
@@ -125,6 +147,23 @@ static err_t slot_close(SLOT *s)
     }
     slot_free(s);
     return r;
+}
+
+/* interruption franche : rien ne sera retransmis depuis un tampon qui va être réutilisé */
+static err_t slot_abort(SLOT *s)
+{
+    struct tcp_pcb *pcb = s->pcb;
+    if (pcb)
+    {
+        tcp_arg(pcb, NULL);
+        tcp_recv(pcb, NULL);
+        tcp_sent(pcb, NULL);
+        tcp_err(pcb, NULL);
+        tcp_poll(pcb, NULL, 0);
+        tcp_abort(pcb);
+    }
+    slot_free(s);
+    return pcb ? ERR_ABRT : ERR_OK;
 }
 
 static void slot_push(SLOT *s)
@@ -159,10 +198,11 @@ static void slot_push(SLOT *s)
 
 static void respond(SLOT *s, int code, const char *ctype, const void *body, uint32_t len, int gzip)
 {
-    const char *txt = code == 200 ? "OK" : code == 404 ? "Not Found" : code == 400 ? "Bad Request" : "Service Unavailable";
+    const char *txt = code == 200 ? "OK" : code == 404 ? "Not Found" : code == 400 ? "Bad Request" :
+                      code == 403 ? "Forbidden" : "Service Unavailable";
     s->hdrlen = snprintf(s->hdr, sizeof(s->hdr),
         "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %lu\r\n%sCache-Control: no-store\r\n"
-        "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n",
+        "Connection: close\r\n\r\n",
         code, txt, ctype, (unsigned long)len, gzip ? "Content-Encoding: gzip\r\n" : "");
     s->hdrsent = 0;
     s->body = (const uint8_t *)body;
@@ -240,7 +280,12 @@ static void handle_request(SLOT *s)
     char *line = s->req, *path, *query, *sp;
     if (strncmp(line, "GET ", 4) != 0)
     {
-        respond(s, 400, "text/plain", "GET seulement\n", 13, 0);
+        respond(s, 400, "text/plain", "GET seulement\n", 14, 0);
+        return;
+    }
+    if (s->crosssite)
+    {/* requête lancée par une page web d'un autre site : refusée (le navigateur l'annonce) */
+        respond(s, 403, "text/plain", "Interdit\n", 9, 0);
         return;
     }
     path = line + 4;
@@ -325,7 +370,7 @@ static void cb_err(void *arg, err_t err)
     if (s)
     {
         s->pcb = NULL; /* déjà libéré */
-        if (s->st == ST_JOB && jobRunning)
+        if (s == jobSlot)
             s->st = ST_CLOSING; /* le travail en cours libérera le créneau */
         else
             slot_free(s);
@@ -354,8 +399,8 @@ static err_t cb_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err)
     if (p == NULL || err != ERR_OK)
     {
         if (p) pbuf_free(p);
-        if (s->st == ST_JOB && jobRunning)
-        {
+        if (s == jobSlot)
+        {/* le travail en cours fermera la connexion à la fin */
             s->st = ST_CLOSING;
             return ERR_OK;
         }
@@ -371,9 +416,14 @@ static err_t cb_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err)
             s->reqlen += n;
         }
         s->req[s->reqlen] = '\0';
-        char *eol = strstr(s->req, "\r\n");
-        if (eol || s->reqlen >= REQ_MAX)
+        char *end = strstr(s->req, "\r\n\r\n");
+        char *eol1 = strstr(s->req, "\r\n");
+        /* requête HTTP/0.9 (une seule ligne, sans en-têtes) : servie dès la fin de ligne */
+        int simple = eol1 && (strstr(s->req, " HTTP/") == NULL || strstr(s->req, " HTTP/") > eol1);
+        if (end || simple || s->reqlen >= REQ_MAX)
         {
+            s->crosssite = has_crosssite(s->req);
+            char *eol = strstr(s->req, "\r\n");
             if (eol) *eol = '\0';
             handle_request(s);
         }
@@ -394,8 +444,10 @@ static err_t cb_poll(void *arg, struct tcp_pcb *pcb)
     {
         slot_push(s);
         if (NET_Ticks() - s->t0 > 60000)
-            return slot_close(s);
+            return slot_abort(s);
     }
+    else if (s->st == ST_CLOSING && s != jobSlot)
+        return slot_close(s); /* filet de sécurité : jamais de créneau orphelin */
     return ERR_OK;
 }
 
@@ -532,21 +584,29 @@ static void run_job(SLOT *s)
         break;
     }
     case JOB_CONFIG:
-        if (s->a1 != 0xFFFFFFFFul && s->a1 <= 100000)
+    {
+        if (s->a1 != 0xFFFFFFFFul && s->a1 > 3000)
+        {
+            n = -snprintf(b, BODY_MAX, "{\"error\":\"cable : 0 a 3000 cm\"}");
+            break;
+        }
+        if (s->a1 != 0xFFFFFFFFul)
             CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, s->a1);
         if (s->a2 != 0xFFFFFFFFul && s->a2 >= 1 && s->a2 <= 255)
             CFG_SetParam(CFG_PARAM_MEAS_NSCANS, s->a2);
-        CFG_Flush();
-        n = snprintf(b, BODY_MAX, "{\"cable_cm\":%lu,\"nscans\":%lu}",
+        int saved = CFG_TryFlush(); /* sans carte SD : appliqué mais pas enregistré, sans arrêt */
+        n = snprintf(b, BODY_MAX, "{\"cable_cm\":%lu,\"nscans\":%lu,\"saved\":%s}",
                      (unsigned long)CFG_GetParam(CFG_PARAM_CABLE_LEN_CM),
-                     (unsigned long)CFG_GetParam(CFG_PARAM_MEAS_NSCANS));
+                     (unsigned long)CFG_GetParam(CFG_PARAM_MEAS_NSCANS), saved ? "true" : "false");
+        break;
+    }
         break;
     default:
         break;
     }
     if (s->st == ST_CLOSING || s->pcb == NULL)
-    {
-        slot_free(s);
+    {/* client parti pendant le travail : fermer la connexion si elle existe encore */
+        slot_close(s);
         return;
     }
     if (n < 0)
@@ -564,11 +624,14 @@ void HTTPD_Process(void)
         SLOT *s = &slots[i];
         if (s->st == ST_JOB)
         {
-            jobRunning = 1;
+            s->t0 = NET_Ticks(); /* l'envoi a 60 s à partir de maintenant */
+            jobSlot = s;
             run_job(s);
-            jobRunning = 0;
+            jobSlot = NULL;
             mainAlive = NET_Ticks();
         }
+        else if (s->st == ST_CLOSING)
+            slot_close(s);
     }
 }
 
