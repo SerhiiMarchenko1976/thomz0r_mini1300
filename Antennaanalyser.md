@@ -8,10 +8,15 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 - **Appareil** : Mini1300 du commerce (0,1–1300 MHz), carte STM32F746G-Discovery (écran tactile 480×272,
   codec WM8994, micro-SD, ST-Link V2-1 intégré). Générateur **Si5351 uniquement** (`gen.c` force le Si5351 ;
   le code ADF4350/4351/Si5338 est mort). RTC DS3231 si présente.
-- **Firmware installé** : **1.0B** (nos corrections, tag `v1.0B`) depuis le 2026-12-11. D'origine : « AA EU1KY v3 mod
+- **Firmware installé** : **1.0C** (tag `v1.0C` : corrections 1.0B + shell NanoVNA + extension de câble) depuis le 2026-12-11. D'origine : « AA EU1KY v3 mod
   DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
 - **Mac** : le ST-Link apparaît comme `/dev/cu.usbmodem*` (VID 0483, PID 374B) + un disque `DIS_F746NG`
   (DETAILS.TXT/mbed.htm du ST-Link, **pas** la carte SD). Puce non protégée (RDP 0xAA).
+- **Piège ST-Link (firmware 0221 de 2016) + macOS** : le VCP cesse de transmettre Mac → carte (la carte → Mac
+  marche toujours) après des rafales d'octets, et aussi après un reset par pyocd. Seul remède : débrancher/rebrancher
+  l'USB. Parade : envoyer **octet par octet avec ~2 ms de pause** (fait dans `eu1ky.py` et `nanovna_pont.py`).
+  Le VCP renvoie aussi les réponses en paquets de 32 octets : une lecture avec court délai peut couper une ligne.
+  Diagnostic : `pyocd cmd -t stm32f746nghx -c "write32 0x40011028 0x41"` doit faire arriver « A » sur le Mac.
 
 ## 2. Dossiers (racine `Analyser_EU1KY/`)
 
@@ -24,6 +29,8 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 | `outils/gcc-arm-none-eabi-10.3-2021.10/` | compilateur ARM (le 13.3 x86_64 exige libzstd Homebrew → échoue) |
 | `.venv/` | Python avec pyocd (lecture/écriture flash via ST-Link) |
 | `eu1ky.py` | outil de mesure : balayage, ROS, résonance, correction de longueur, réseau L, CSV/PNG |
+| `nanovna_pont.py` | pont TCP 127.0.0.1:5025 ↔ série pour NanoVNA-Saver (envoi espacé, lignes entières) |
+| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`) |
 | `x50_2m.csv`, `x50_70cm.csv` | mesures Diamond X50 sans calibration OSL |
 
 ## 3. Commandes utiles
@@ -34,8 +41,10 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 # Sauvegarde flash (lecture seule) :
 ../.venv/bin/pyocd cmd -t cortex_m -O connect_mode=attach -c "savemem 0x08000000 0x100000 dump.bin"
 # Flash (SEULEMENT avec l'accord explicite de Tom) :
-../.venv/bin/pyocd flash -t stm32f746xx --base-address 0x08000000 bin/Release/F7Discovery.elf.bin
-#   (cible stm32f746xx : nécessite `pyocd pack install stm32f746` ; ou copier le .bin sur le disque DIS_F746NG)
+../.venv/bin/pyocd flash -t stm32f746nghx --base-address 0x08000000 bin/Release/F7Discovery.elf.bin
+#   (pack Keil.STM32F7xx_DFP installé). NE PLUS copier sur DIS_F746NG : la 1.0C y a été écrite incomplète
+#   (derniers ~2 Ko à 0xFF). Toujours relire : pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 <taille> r.bin" + cmp.
+#   Après le reset pyocd, rebrancher l'USB (VCP bloqué, cf. §1).
 python3 ../eu1ky.py --debut 140 --fin 150 --points 51 --cible 145 --csv m.csv
 ```
 
@@ -82,6 +91,19 @@ Code applicatif = `Src/analyzer/` (le reste : HAL ST, BSP Discovery, CMSIS-DSP, 
   `frx<n>` → n+1 lignes `MHz,R,X` puis `OK`. Erreur → `ERROR`.
 - Pièges (firmware d'origine ; corrigés sur `fix/revue-2026-12`) : `\r\n` donne une commande vide → `ERROR` en plus ; `frx` mesure avec `MEAS_NSCANS` (lent) ;
   hors bande, `DSP_Measure` renvoie 50+j0 sans mesurer ; si span/2 > centre, le balayage part de 10 Hz.
+
+### Shell NanoVNA (1.0C) et NanoVNA-Saver
+
+- Dans `aa600emul.c` (`NV_Handle`, appelé avant les commandes AA-600) : `info` (« NanoVNA-H compatible »), `version`
+  (`1.2.0-Mini1300-1.0C`), `help`, `sweep [start stop pts]`, `scan start stop pts [mask]` (bit0 fréq, bit1 S11,
+  bit2 S21 = 0), `frequencies`, `data 0|1`, `bandwidth [10|33|100|333|1000]` (→ nombre de scans DSP),
+  `pause`/`resume`, `cable [cm]`. Réponses en `\r\n` + invite `ch> `. Max 401 points (tableau en SDRAM).
+  Une commande AA-600 remet le mode AA-600 (ligne vide → ERROR).
+- NanoVNA-Saver ne détecte que l'USB 0483:5740 → lancer `python3 ../nanovna_pont.py`, puis dans Saver cocher TCP,
+  `127.0.0.1:5025`. Mesuré : 101 points en 2,2 s, 401 points (0,1→30 MHz) en 7,2 s.
+- **Extension de port** : paramètre `CABLE_LEN` (menu config, 0–3000 cm ; commande `cable N`), Vf = `TDR_VF`
+  (83 % sur l'appareil de Tom). Γ tourné de +4πfL/(Vf·c) dans `OSL_CorrectZ` après l'OSL. Vérifié : 100 cm à 14 MHz
+  → +40,50° mesuré pour 40,51° attendu.
 
 ## 6. Revue de code (2026-12-11)
 
@@ -168,6 +190,8 @@ nettoyage des ~300 avertissements cosmétiques.
 - Balise audio : message vocal/CW enregistré envoyé en boucle avec PTT (base : `recandplay.c`, `gpio_control.c`).
 - Interface type AIOC : USB OTG en carte son + PTT pour APRS/FT8 (USB actuel = MSC seulement, `Src/USBD/`).
 - Nouvelles commandes série (lancer l'OSL, lire la config, balayage plus rapide) dans `aa600emul.c`.
+- Validé par Tom, à faire après 1.0C : **rafraîchissement de l'interface** (polices lissées, couleurs, boutons,
+  icônes ; pas LVGL). Changer l'image de démarrage : plus tard.
 
 ## 8bis. Étude Ethernet (2026-12-11, rien de codé)
 
@@ -210,7 +234,7 @@ garder les mentions). Malahit = firmware fermé → idées d'ergonomie seulement
 
 Non transposable : la chaîne de mesure et la vitesse du NanoVNA (mélangeur et échantillonnage différents),
 le CAT FT-817 d'UHSDR (pas de récepteur dans le Mini1300).
-Ordre conseillé : 1 (gain immédiat avec NanoVNA-Saver) → 4 → 2.
+Ordre conseillé : 1 (gain immédiat avec NanoVNA-Saver) → 4 → 2. **1 et 4 faits en 1.0C.**
 
 ## 9. Règles
 
