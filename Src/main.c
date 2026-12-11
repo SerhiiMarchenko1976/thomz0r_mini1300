@@ -9,6 +9,7 @@
 #include "sd_diskio.h"
 #include "config.h"
 #include "oslfile.h"
+#include "netmain.h"
 #include "crash.h"
 #include "si5351.h"
 #include "dsp.h"
@@ -52,16 +53,14 @@ void Sleep(uint32_t nms)
         }
     }
 
+    //1.0G : the network is served while waiting
+    NET_Poll();
     if (nms == 0)
         return;
 
-    if (nms == 1)
-    {
-        HAL_Delay(1);
-        return;
-    }
-
-    HAL_Delay(nms);
+    uint32_t t0 = HAL_GetTick();
+    while ((HAL_GetTick() - t0) < nms)
+        NET_Poll();
 }
 
 //SDFatFs must be aligned to 32 bytes in order the buffer to be valid for DCache operataions
@@ -109,6 +108,8 @@ int main(void)
     GEN_Init(); //Initialize frequency synthesizer (only after CFG_Init())
 
     DSP_Init(); //Initialize DSP module. Also loads calibration files inside.
+
+    NET_Init(); //1.0G : Ethernet, LwIP, web server, protocol on TCP port 5025
 
     AAUART_Init(); //Initialize remote control protocol handler
 

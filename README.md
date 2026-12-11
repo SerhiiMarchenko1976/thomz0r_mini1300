@@ -15,11 +15,24 @@ basé sur la version 1.0A de KD8CEC installée d'usine, avec corrections, nouvel
 | 1.0D | polices lissées (Roboto, anti-aliasing 4 bits), nouveau menu, boutons arrondis |
 | 1.0E | style néon (essai), écran de démarrage plein écran |
 | 1.0F | thème coloré : une couleur vive par fonction, icônes vectorielles blanches |
+| 1.0G | **Ethernet** : DHCP, `mini1300.local`, protocole série sur TCP 5025, API JSON (balayage, mesure, générateur, écran et tactile à distance), appli `tools/mini1300_app.py` |
 
 Chaque version a son tag git (`v1.0B` … `v1.0F`). La branche `upstream-fixes` contient seulement les
 corrections génériques, sur la base 1.0A d'origine, en vue d'une proposition au dépôt maker99.
 
-## Utilisation avec NanoVNA-Saver (1.0C et plus)
+## Réseau (1.0G et plus)
+
+Branchez la prise RJ45 de la carte Discovery : l'adresse obtenue par DHCP s'affiche en bas du menu principal,
+et l'analyseur répond aussi au nom `mini1300.local`.
+
+```bash
+python3 tools/mini1300_app.py           # interface sur http://127.0.0.1:8130 (balayages, Smith, écran à distance)
+```
+
+NanoVNA-Saver : mode **TCP**, adresse de l'analyseur, port **5025**. L'API JSON est décrite en tête de
+`tools/mini1300_app.py`. Les mesures ne sont faites que lorsque le menu principal est affiché.
+
+## Utilisation avec NanoVNA-Saver par l'USB (1.0C et plus)
 
 NanoVNA-Saver ne reconnaît que les ports USB des vrais NanoVNA ; on passe par son mode TCP avec un petit pont :
 
@@ -71,6 +84,7 @@ toujours relire la flash pour vérifier.
 - Modifications DH1AKF et KD8CEC (Ian Lee, http://www.hamskey.com)
 - Miroir de la version 1.0A : https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf
 - Polices Roboto (Google), licence Apache 2.0
+- LwIP 2.1.3 (Adam Dunkels et contributeurs), licence BSD (`Src/net/lwip/COPYING`)
 - Modifications 1.0B–1.0F : TomZ
 
 Licence : GNU GPL v3 (voir `LICENSE`). Certains fichiers d'origine portent aussi la licence WTFPL de leur auteur.

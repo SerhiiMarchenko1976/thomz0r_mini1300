@@ -41,6 +41,10 @@
 //KD8CEC
 #include "guicontrol.h"
 #include "aaprotocol.h"
+#include "netmain.h"
+#include "httpd_mini.h"
+#include "netmain.h"
+#include "httpd_mini.h"
 
 //#include "trackspectr.h"
 extern void Track_Proc(void);
@@ -431,6 +435,17 @@ char text1[20];
     sprintf(text1, "%02d:%02d:%02d ", time/100, time % 100, second1);
 
     FONT_Write(FONT_FRAN, CurvColor, STATUS_BG, 305, 257, text1);
+
+    //1.0G : network state in place of the build stamp
+    const char *ns = NET_StatusString();
+    if (strcmp(ns, "absent") != 0)
+    {
+        if (strcmp(ns, "cable") == 0) ns = "pas de cable";
+        else if (strcmp(ns, "dhcp") == 0) ns = "DHCP...";
+        LCD_FillRect(LCD_MakePoint(27, 256), LCD_MakePoint(214, 270), STATUS_BG);
+        sprintf(text1, "LAN %s", ns);
+        FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), STATUS_BG, 27, 257, text1);
+    }
 }
 
 
@@ -589,6 +604,8 @@ int counter11;
         }
 
         PROTOCOL_Handler();
+        NET_Poll();
+        HTTPD_Process();   //1.0G : measurements requested from the web page
     }
 }
 #define XXa 2

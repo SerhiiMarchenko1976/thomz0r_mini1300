@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 - **Appareil** : Mini1300 du commerce (0,1–1300 MHz), carte STM32F746G-Discovery (écran tactile 480×272,
   codec WM8994, micro-SD, ST-Link V2-1 intégré). Générateur **Si5351 uniquement** (`gen.c` force le Si5351 ;
   le code ADF4350/4351/Si5338 est mort). RTC DS3231 si présente.
-- **Firmware installé** : **1.0F** (tag `v1.0F` : thème A coloré choisi par Tom + écran de démarrage TomZ) depuis le 2026-12-11. D'origine : « AA EU1KY v3 mod
+- **Firmware installé** : **1.0G** (tag `v1.0G` : 1.0F + Ethernet, API réseau, protocole série sur TCP) depuis le 2026-12-11. Adresse par DHCP, nom `mini1300.local`. D'origine : « AA EU1KY v3 mod
   DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
 - **Mac** : le ST-Link apparaît comme `/dev/cu.usbmodem*` (VID 0483, PID 374B) + un disque `DIS_F746NG`
   (DETAILS.TXT/mbed.htm du ST-Link, **pas** la carte SD). Puce non protégée (RDP 0xAA).
@@ -30,7 +30,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 | `.venv/` | Python avec pyocd (lecture/écriture flash via ST-Link) |
 | `eu1ky.py` | outil de mesure : balayage, ROS, résonance, correction de longueur, réseau L, CSV/PNG |
 | `nanovna_pont.py` | pont TCP 127.0.0.1:5025 ↔ série pour NanoVNA-Saver (envoi espacé, lignes entières) |
-| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`), `mini1300-1.0D.bin` (`f33213a9…b79fa`), `mini1300-1.0E.bin` (`9d451347…d12d7`), `mini1300-1.0F.bin` (`48b376dd…c0d51`) |
+| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`), `mini1300-1.0D.bin` (`f33213a9…b79fa`), `mini1300-1.0E.bin` (`9d451347…d12d7`), `mini1300-1.0F.bin` (`48b376dd…c0d51`), `mini1300-1.0G.bin` (`df8fe343…ecc38`) |
 | `x50_2m.csv`, `x50_70cm.csv` | mesures Diamond X50 sans calibration OSL |
 
 ## 3. Commandes utiles
@@ -233,7 +233,37 @@ nettoyage des ~300 avertissements cosmétiques.
 - Interface : niveau 1 fait en 1.0D. Reste possible : icônes redessinées en vectoriel, écrans de mesure
   (couleurs des courbes, grilles). Image de démarrage : faite en 1.0E.
 
-## 8bis. Étude Ethernet (2026-12-11, rien de codé)
+## 8bis. Réseau (1.0G, 2026-12-11)
+
+Choix de Tom : **pas de page web dans le firmware**, une API légère + une appli sur le Mac.
+
+- **RAM** : `osl_data`, `osl_errCorr`, `WORK_BUFF` (oslfile.c) déplacés en SDRAM (`.user_sdram`, NOLOAD,
+  mis à zéro par `OSL_InitBuffers()` juste après `LCD_Init()`). RAM interne : fin `.bss` 0x200287F4 avec le réseau.
+- **Pile** : LwIP 2.1.3 (BSD) dans `Src/net/lwip/` (core, ipv4, ethernet, mDNS seulement), options `Src/net/lwipopts.h`
+  (NO_SYS, API raw, sommes de contrôle par le MAC). `mac/genmake.py` n'ajoute que `Src/net/lwip/src/include` aux include.
+- **Pilote** `Src/net/ethernetif.c` : HAL ETH ancienne API (V1.1.0), PHY LAN8742A adresse 0, RMII (PA1 PA2 PA7 PC1 PC4 PC5
+  PG11 PG13 PG14 : pas de conflit sur le Mini1300). Négociation lancée sans bloquer, lien surveillé toutes les 250 ms.
+  Descripteurs et tampons DMA en SDRAM (non cachée). MAC 02:4D:xx dérivée de l'UID. Multicast accepté (mDNS).
+  **Piège corrigé** : toujours écrire `DMATPDR`/`DMARPDR` après émission/réception, sinon une trame part avec la
+  suivante (ping à +500 ms).
+- **Service** : `NET_Poll()` (netmain.c) appelé par `Sleep()` (qui boucle sur NET_Poll au lieu de HAL_Delay) et par la
+  boucle du menu principal ; protégé contre la réentrance ; jamais depuis un rappel LwIP. Intervalle max mesuré ~35 ms.
+- **Protocole série sur TCP 5025** (`tcpcons.c`) : `aa600emul.c` gère deux canaux (`PROTO_CHAN` UART et TCP), un client TCP
+  à la fois. Traité, comme l'UART, seulement dans le menu principal. NanoVNA-Saver : mode TCP, IP, port 5025 (plus besoin du pont).
+  Mesuré : `scan` 101 points en 1,75 s.
+- **API JSON HTTP port 80** (`httpd_mini.c`) : `/api/info`, `/api/screen` (RLE RGB565 de la couche LTDC visible),
+  `/api/touch?x=&y=&ms=` (toucher virtuel relâché au bout de `ms`, injecté dans `touch.c`), et en différé (exécuté par
+  `HTTPD_Process()` dans la boucle du menu principal ; 503 sinon) `/api/sweep?f1=&f2=&n=` (≤ 801), `/api/measure?f=`,
+  `/api/gen?f=`, `/api/config?cable=&nscans=`. `maxgap` dans /api/info = diagnostic d'interrogation.
+  Mesuré : écran 68 Ko en 45 ms, 401 points en 7,9 s.
+- **Barre d'état** : « LAN <adresse IP> » (ou « pas de cable », « DHCP... ») à la place du tampon de compilation.
+- **Appli Mac** : `tools/mini1300_app.py` (Python 3 sans module, lancer avec `/usr/bin/python3` : le Python MacPorts
+  bloque sur les noms .local) sert `tools/app/index.html` sur http://127.0.0.1:8130 et relaie `/api/*`.
+  Onglets : Balayage (ROS, R/X/|Z|, Smith, pertes de retour, bandes radioamateur, CSV, .s1p), Mesure + générateur,
+  Écran (écran du Mini1300 en direct, clic = appui tactile), Réglages (câble, moyennage).
+- **À faire (1.0H)** : audio et PTT par le réseau. Le codec WM8994 sert aussi au pont de mesure.
+
+### Ancienne étude Ethernet (avant 1.0G)
 
 - **État** : prise RJ45 + PHY LAN8742A de la Discovery, **inutilisés**. `HAL_ETH_MODULE_ENABLED` est commenté
   (`Src/Inc/stm32f7xx_hal_conf.h:66`), pas de LwIP ni de pilote PHY dans le dépôt.

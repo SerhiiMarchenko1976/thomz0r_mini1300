@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini1300</title>
+<style>
+:root{--bg:#12141a;--bar:#1e212a;--card:#232733;--line:#343a48;--txt:#eef0f4;--txt2:#aab0be;
+--blue:#2196f3;--teal:#00a896;--orange:#ff9800;--purple:#9c27b0;--pink:#e91e63;--green:#43a047;--red:#f44336;--amber:#ffc107}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;background:var(--bar);flex-wrap:wrap}
+header h1{margin:0;font-size:20px;font-weight:600}
+header .sub{color:var(--txt2)}
+header .st{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--txt2)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block}
+.dot.ok{background:var(--green)}
+nav{display:flex;gap:8px;padding:10px 18px;flex-wrap:wrap}
+nav button{border:0;border-radius:8px;padding:9px 16px;color:#fff;font-weight:600;cursor:pointer;opacity:.55}
+nav button.on{opacity:1}
+main{padding:0 18px 24px}
+section{display:none}
+section.on{display:block}
+.card{background:var(--card);border-radius:10px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+label{display:flex;flex-direction:column;gap:4px;color:var(--txt2);font-size:12px}
+input,select{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;width:120px}
+input[type=checkbox]{width:auto}
+.btn{border:0;border-radius:8px;padding:9px 16px;color:#fff;font-weight:600;cursor:pointer;background:var(--blue)}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.o{background:var(--orange)}.btn.t{background:var(--teal)}.btn.p{background:var(--purple)}.btn.g{background:#37474f}
+.bands{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.bands button{background:#37474f;border:0;color:#fff;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}
+canvas{width:100%;display:block;background:#0d0f14;border-radius:8px}
+.chart h3{margin:0 0 8px;font-size:14px;color:var(--txt2);font-weight:600}
+.info{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px}
+.kv{background:var(--bg);border-radius:8px;padding:8px 12px;min-width:120px}
+.kv b{display:block;font-size:20px}
+.kv span{color:var(--txt2);font-size:12px}
+#scr{max-width:960px;image-rendering:pixelated;cursor:pointer;border:2px solid var(--line)}
+.msg{color:var(--amber);min-height:20px;margin-top:8px}
+small{color:var(--txt2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mini1300</h1><span class="sub">Antenna Analyzer · EU1KY · TomZ <span id="ver"></span></span>
+  <div class="st"><span class="dot" id="dot"></span><span id="state">connexion…</span></div>
+</header>
+<nav>
+  <button data-s="sweep" class="on" style="background:var(--blue)">Balayage</button>
+  <button data-s="meas" style="background:var(--teal)">Mesure</button>
+  <button data-s="screen" style="background:var(--purple)">Écran</button>
+  <button data-s="cfg" style="background:#546e7a">Réglages</button>
+</nav>
+<main>
+<section id="sweep" class="on">
+  <div class="card">
+    <div class="row">
+      <label>Début (MHz)<input id="f1" type="number" step="0.001" value="13.9"></label>
+      <label>Fin (MHz)<input id="f2" type="number" step="0.001" value="14.5"></label>
+      <label>Points<select id="np"><option>51</option><option selected>101</option><option>201</option><option>401</option><option>801</option></select></label>
+      <button class="btn" id="go">Balayer</button>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="loop">en continu</label>
+      <button class="btn g" id="csv">CSV</button>
+      <button class="btn g" id="s1p">Touchstone .s1p</button>
+    </div>
+    <div class="bands" id="bands"></div>
+    <div class="info" id="sum"></div>
+    <div class="msg" id="smsg"></div>
+  </div>
+  <div class="grid">
+    <div class="card chart"><h3>ROS (SWR)</h3><canvas id="cS" width="840" height="400"></canvas></div>
+    <div class="card chart"><h3>Impédance : R, X et |Z| (Ω)</h3><canvas id="cZ" width="840" height="400"></canvas></div>
+    <div class="card chart"><h3>Abaque de Smith</h3><canvas id="cSm" width="840" height="600"></canvas></div>
+    <div class="card chart"><h3>Pertes de retour (dB)</h3><canvas id="cR" width="840" height="400"></canvas></div>
+  </div>
+</section>
+
+<section id="meas">
+  <div class="card">
+    <div class="row">
+      <label>Fréquence (MHz)<input id="mf" type="number" step="0.001" value="14.2"></label>
+      <button class="btn t" id="mgo">Mesurer</button>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="mloop">en continu</label>
+    </div>
+    <div class="info" id="mres"></div>
+    <div class="msg" id="mmsg"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Générateur</h3>
+    <div class="row">
+      <label>Fréquence (MHz)<input id="gf" type="number" step="0.001" value="14.2"></label>
+      <button class="btn o" id="gon">Allumer</button>
+      <button class="btn g" id="goff">Éteindre</button>
+    </div>
+    <div class="msg" id="gmsg"></div>
+  </div>
+</section>
+
+<section id="screen">
+  <div class="card">
+    <p style="margin-top:0"><small>L'écran du Mini1300 en direct. Un clic sur l'image appuie sur l'écran tactile à cet endroit : toutes les fonctions sont pilotables d'ici.</small></p>
+    <canvas id="scr" width="480" height="272"></canvas>
+    <div class="row" style="margin-top:10px">
+      <label>Rafraîchissement<select id="rate"><option value="250">4 / s</option><option value="500" selected>2 / s</option><option value="1000">1 / s</option><option value="0">arrêt</option></select></label>
+      <label>Durée d'appui<select id="tms"><option value="150" selected>court</option><option value="800">long</option></select></label>
+      <button class="btn g" id="shot">Capture PNG</button>
+    </div>
+  </div>
+</section>
+
+<section id="cfg">
+  <div class="card">
+    <div class="row">
+      <label>Câble à soustraire (cm)<input id="cab" type="number" min="0" step="1"></label>
+      <label>Moyennage (scans)<input id="nsc" type="number" min="1" max="255"></label>
+      <button class="btn" id="cset">Enregistrer</button>
+    </div>
+    <p><small>Le câble est soustrait avec le coefficient de vélocité du TDR (<span id="vf"></span> %).
+    Protocole série par le réseau : port TCP <b>5025</b> (NanoVNA-Saver : TCP, adresse <span id="ip2"></span>, port 5025).</small></p>
+    <div class="msg" id="cmsg"></div>
+  </div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let info=null,data=null,busy=false;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.s));
+});
+async function api(p){const r=await fetch(p,{cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.msg||j.error||('HTTP '+r.status));return j}
+async function refreshInfo(){
+  try{info=await api('/api/info');$('ver').textContent=info.version;$('dot').classList.toggle('ok',info.main);
+    $('state').textContent=(info.main?'prêt':'menu principal fermé : mesures en attente')+' · '+info.ip;
+    $('ip2').textContent=info.ip;$('vf').textContent=info.vf;
+    if(document.activeElement!==$('cab'))$('cab').value=info.cable_cm;
+    if(document.activeElement!==$('nsc'))$('nsc').value=info.nscans;
+  }catch(e){$('dot').classList.remove('ok');$('state').textContent='hors ligne'}
+}
+setInterval(refreshInfo,2000);refreshInfo();
+
+const BANDS=[['160m',1.81,2.0],['80m',3.5,3.8],['60m',5.35,5.37],['40m',7.0,7.2],['30m',10.1,10.15],['20m',14.0,14.35],
+['17m',18.068,18.168],['15m',21.0,21.45],['12m',24.89,24.99],['10m',28.0,29.7],['6m',50,52],['4m',70,70.5],['2m',144,146],['70cm',430,440],['1–30 MHz',1,30]];
+BANDS.forEach(b=>{const e=document.createElement('button');e.textContent=b[0];e.onclick=()=>{const m=(b[2]-b[1])*0.1;
+  $('f1').value=(b[1]-(b[0].includes('MHz')?0:m)).toFixed(3);$('f2').value=(b[2]+(b[0].includes('MHz')?0:m)).toFixed(3);sweep()};$('bands').appendChild(e)});
+
+function calc(d){const n=d.f.length,r0=d.r0||50,out=[];for(let i=0;i<n;i++){const R=d.r[i],X=d.x[i];
+  const nr=R-r0,dr=R+r0,den=dr*dr+X*X,gr=(nr*dr+X*X)/den,gi=(X*dr-nr*X)/den,g=Math.hypot(gr,gi);
+  const swr=g<0.999?(1+g)/(1-g):999;out.push({f:d.f[i],R,X,Z:Math.hypot(R,X),gr,gi,g,swr,rl:g>0?-20*Math.log10(g):60})}return out}
+function fmtF(f){return f>=1e6?(f/1e6).toFixed(4)+' MHz':(f/1e3).toFixed(1)+' kHz'}
+
+function axes(ctx,W,H,pad,x0,x1,y0,y1,ylab){ctx.clearRect(0,0,W,H);ctx.strokeStyle='#2b303c';ctx.fillStyle='#aab0be';ctx.font='20px system-ui';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){const y=pad.t+(H-pad.t-pad.b)*i/5;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
+    const v=y1-(y1-y0)*i/5;ctx.textAlign='right';ctx.fillText(ylab?ylab(v):v.toFixed(1),pad.l-6,y+6)}
+  for(let i=0;i<=4;i++){const x=pad.l+(W-pad.l-pad.r)*i/4;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,H-pad.b);ctx.stroke();
+    ctx.textAlign='center';ctx.fillText(((x0+(x1-x0)*i/4)/1e6).toFixed(3),x,H-pad.b+24)}}
+function line(ctx,W,H,pad,pts,x0,x1,y0,y1,key,col){ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();
+  pts.forEach((p,i)=>{const x=pad.l+(W-pad.l-pad.r)*(p.f-x0)/(x1-x0);let v=Math.max(y0,Math.min(y1,p[key]));const y=pad.t+(H-pad.t-pad.b)*(1-(v-y0)/(y1-y0));i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()}
+let cursor=-1;
+function draw(){if(!data)return;const P=calc(data),x0=P[0].f,x1=P[P.length-1].f,pad={l:70,r:20,t:16,b:36};
+  // SWR
+  let c=$('cS'),ctx=c.getContext('2d'),W=c.width,H=c.height;const sm=Math.min(10,Math.max(2,Math.ceil(Math.min(...P.map(p=>p.swr))+2)));
+  axes(ctx,W,H,pad,x0,x1,1,sm);
+  ctx.fillStyle='rgba(67,160,71,.12)';const y2=pad.t+(H-pad.t-pad.b)*(1-(2-1)/(sm-1));ctx.fillRect(pad.l,y2,W-pad.l-pad.r,H-pad.b-y2);
+  line(ctx,W,H,pad,P,x0,x1,1,sm,'swr','#2196f3');mark(ctx,W,H,pad,P,x0,x1,1,sm,'swr');
+  // Z
+  c=$('cZ');ctx=c.getContext('2d');W=c.width;H=c.height;let zmax=Math.max(60,...P.map(p=>Math.min(1000,p.Z)));let zmin=Math.min(0,...P.map(p=>Math.max(-1000,p.X)));
+  zmax=Math.ceil(zmax/50)*50;zmin=Math.floor(zmin/50)*50;axes(ctx,W,H,pad,x0,x1,zmin,zmax,v=>v.toFixed(0));
+  line(ctx,W,H,pad,P,x0,x1,zmin,zmax,'R','#43a047');line(ctx,W,H,pad,P,x0,x1,zmin,zmax,'X','#ff9800');line(ctx,W,H,pad,P,x0,x1,zmin,zmax,'Z','#e91e63');
+  ctx.font='18px system-ui';[['R','#43a047'],['X','#ff9800'],['|Z|','#e91e63']].forEach((l,i)=>{ctx.fillStyle=l[1];ctx.fillText(l[0],W-pad.r-110+i*42,pad.t+22)});
+  mark(ctx,W,H,pad,P,x0,x1,zmin,zmax,'R');
+  // RL
+  c=$('cR');ctx=c.getContext('2d');W=c.width;H=c.height;const rm=Math.min(60,Math.ceil(Math.max(...P.map(p=>p.rl))/5)*5+5);
+  axes(ctx,W,H,pad,x0,x1,-rm,0,v=>v.toFixed(0));line(ctx,W,H,pad,P.map(p=>({f:p.f,v:-p.rl})),x0,x1,-rm,0,'v','#00a896');
+  // Smith
+  c=$('cSm');ctx=c.getContext('2d');W=c.width;H=c.height;ctx.clearRect(0,0,W,H);const cx=W/2,cy=H/2,R0=Math.min(W,H)/2-20;
+  ctx.strokeStyle='#343a48';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy,R0,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(cx-R0,cy);ctx.lineTo(cx+R0,cy);ctx.stroke();
+  [0.2,0.5,1,2,5].forEach(r=>{const rr=R0/(1+r);ctx.beginPath();ctx.arc(cx+R0-rr,cy,rr,0,7);ctx.stroke()});
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R0,0,7);ctx.clip();
+  [0.2,0.5,1,2,5].forEach(x=>{const rr=R0/x;[1,-1].forEach(s=>{ctx.beginPath();ctx.arc(cx+R0,cy-s*rr,rr,0,7);ctx.stroke()})});ctx.restore();
+  ctx.strokeStyle='#9c27b0';ctx.lineWidth=3;ctx.beginPath();P.forEach((p,i)=>{const x=cx+p.gr*R0,y=cy-p.gi*R0;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+  const k=cursor>=0?cursor:P.reduce((b,p,i)=>p.swr<P[b].swr?i:b,0);ctx.fillStyle='#ffc107';ctx.beginPath();ctx.arc(cx+P[k].gr*R0,cy-P[k].gi*R0,7,0,7);ctx.fill();
+  // résumé
+  const q=P[k],best=P.reduce((b,p)=>p.swr<b.swr?p:b,P[0]);let lo=null,hi=null;P.forEach(p=>{if(p.swr<=2){if(!lo)lo=p;hi=p}});
+  $('sum').innerHTML=kv(fmtF(best.f),'ROS mini '+best.swr.toFixed(2))+kv(lo?((hi.f-lo.f)/1e3).toFixed(0)+' kHz':'—','bande ROS ≤ 2')+
+   kv(fmtF(q.f),cursor>=0?'curseur':'au ROS mini')+kv(q.swr.toFixed(2),'ROS')+kv(q.R.toFixed(1)+(q.X>=0?' + j':' − j')+Math.abs(q.X).toFixed(1),'Z (Ω)')+kv(q.rl.toFixed(1)+' dB','pertes de retour');
+}
+function mark(ctx,W,H,pad,P,x0,x1,y0,y1,key){const k=cursor>=0?cursor:P.reduce((b,p,i)=>p.swr<P[b].swr?i:b,0);const x=pad.l+(W-pad.l-pad.r)*(P[k].f-x0)/(x1-x0);
+  ctx.strokeStyle='#ffc107';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,H-pad.b);ctx.stroke();ctx.setLineDash([])}
+function kv(a,b){return `<div class="kv"><b>${a}</b><span>${b}</span></div>`}
+['cS','cZ','cR'].forEach(id=>{const c=$(id);c.onmousemove=e=>{if(!data)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*c.width/r.width;
+  const n=data.f.length,i=Math.round((x-70)/(c.width-90)*(n-1));cursor=Math.max(0,Math.min(n-1,i));draw()};c.onmouseleave=()=>{cursor=-1;draw()}});
+
+async function sweep(){if(busy)return;busy=true;$('go').disabled=true;$('smsg').textContent='balayage en cours…';
+  const f1=Math.round(parseFloat($('f1').value)*1e6),f2=Math.round(parseFloat($('f2').value)*1e6),n=$('np').value;
+  try{const t=performance.now();data=await api(`/api/sweep?f1=${f1}&f2=${f2}&n=${n}`);draw();$('smsg').textContent=`${n} points en ${((performance.now()-t)/1000).toFixed(1)} s`}
+  catch(e){$('smsg').textContent=e.message}
+  busy=false;$('go').disabled=false;if($('loop').checked&&$('sweep').classList.contains('on'))setTimeout(sweep,200)}
+$('go').onclick=sweep;$('loop').onchange=()=>{if($('loop').checked)sweep()};
+function dl(name,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt]));a.download=name;a.click()}
+$('csv').onclick=()=>{if(!data)return;dl('mini1300.csv','f_Hz;R;X;SWR\n'+calc(data).map(p=>[p.f,p.R,p.X,p.swr.toFixed(3)].join(';')).join('\n'))};
+$('s1p').onclick=()=>{if(!data)return;dl('mini1300.s1p','! Mini1300\n# Hz S RI R '+(data.r0||50)+'\n'+calc(data).map(p=>`${p.f} ${p.gr.toFixed(6)} ${p.gi.toFixed(6)}`).join('\n'))};
+
+async function meas(){const f=Math.round(parseFloat($('mf').value)*1e6);
+  try{const d=await api('/api/measure?f='+f);const p=calc({f:[d.f],r:[d.r],x:[d.x],r0:d.r0})[0];$('mmsg').textContent='';
+    const w=2*Math.PI*d.f;const eq=p.X>=0?(p.X/w*1e6).toFixed(3)+' µH':(-1/(w*p.X)*1e12).toFixed(1)+' pF';
+    $('mres').innerHTML=kv(p.swr.toFixed(2),'ROS')+kv(p.R.toFixed(1),'R (Ω)')+kv(p.X.toFixed(1),'X (Ω)')+kv(p.Z.toFixed(1),'|Z| (Ω)')+kv(p.rl.toFixed(1)+' dB','pertes de retour')+kv(eq,p.X>=0?'L équivalente':'C équivalente')}
+  catch(e){$('mmsg').textContent=e.message}
+  if($('mloop').checked&&$('meas').classList.contains('on'))setTimeout(meas,300)}
+$('mgo').onclick=meas;$('mloop').onchange=()=>{if($('mloop').checked)meas()};
+$('gon').onclick=async()=>{try{const d=await api('/api/gen?f='+Math.round(parseFloat($('gf').value)*1e6));$('gmsg').textContent='générateur sur '+fmtF(d.gen)}catch(e){$('gmsg').textContent=e.message}};
+$('goff').onclick=async()=>{try{await api('/api/gen?f=0');$('gmsg').textContent='générateur éteint'}catch(e){$('gmsg').textContent=e.message}};
+$('cset').onclick=async()=>{try{const d=await api(`/api/config?cable=${parseInt($('cab').value)||0}&nscans=${parseInt($('nsc').value)||1}`);$('cmsg').textContent=`enregistré : câble ${d.cable_cm} cm, ${d.nscans} scans`}catch(e){$('cmsg').textContent=e.message}};
+
+// écran à distance
+const sc=$('scr'),sctx=sc.getContext('2d'),img=sctx.createImageData(480,272);let stimer=null;
+async function screen(){clearTimeout(stimer);const rate=+$('rate').value;
+  if($('screen').classList.contains('on')&&rate){try{const r=await fetch('/api/screen',{cache:'no-store'});if(r.ok){const b=new Uint16Array(await r.arrayBuffer());
+    let o=0;const px=img.data;for(let i=2;i+1<b.length;i+=2){const n=b[i],c=b[i+1],R=(c>>8)&0xF8,G=(c>>3)&0xFC,B=(c<<3)&0xF8;for(let k=0;k<n;k++){px[o]=R;px[o+1]=G;px[o+2]=B;px[o+3]=255;o+=4}}
+    sctx.putImageData(img,0,0)}}catch(e){}}
+  stimer=setTimeout(screen,rate||500)}
+screen();
+sc.onclick=async e=>{const r=sc.getBoundingClientRect();const x=Math.round((e.clientX-r.left)*480/r.width),y=Math.round((e.clientY-r.top)*272/r.height);
+  try{await api(`/api/touch?x=${x}&y=${y}&ms=${$('tms').value}`)}catch(e){};setTimeout(screen,150)};
+$('shot').onclick=()=>{const a=document.createElement('a');a.href=sc.toDataURL('image/png');a.download='mini1300-ecran.png';a.click()};
+</script>
+</body>
+</html>

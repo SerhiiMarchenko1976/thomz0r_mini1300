@@ -3,6 +3,7 @@
 #include "stm32746g_discovery_lcd.h"
 #include "lcd.h"
 #include "config.h"
+#include "netmain.h"
 
 void TOUCH_Init(void)
 {
@@ -28,6 +29,15 @@ static uint32_t wakeup_touch(void)
 
 uint8_t TOUCH_Poll(LCDPoint* pCoord)
 {
+    uint16_t vx, vy;
+    if (NET_TouchVirtual(&vx, &vy))
+    {//1.0G : touch sent from the web page
+        if (wakeup_touch())
+            return 0;
+        pCoord->x = vx;
+        pCoord->y = vy;
+        return 1;
+    }
     TS_StateTypeDef ts = { 0 };
     BSP_TS_GetState(&ts);
     if (ts.touchDetected)
@@ -42,6 +52,9 @@ uint8_t TOUCH_Poll(LCDPoint* pCoord)
 
 uint8_t TOUCH_IsPressed(void)
 {
+    uint16_t vx, vy;
+    if (NET_TouchVirtual(&vx, &vy))
+        return wakeup_touch() ? 0 : 1;
     TS_StateTypeDef ts = { 0 };
     BSP_TS_GetState(&ts);
     if (ts.touchDetected)

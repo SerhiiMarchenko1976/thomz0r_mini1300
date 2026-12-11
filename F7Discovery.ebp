@@ -214,6 +214,108 @@
 			<Add option="-eb_lib=n" />
 			<Add option="-TSrc\Sys\STM32F746NGHx_FLASH.ld" />
 		</Linker>
+		<Unit filename="Src\net\ethernetif.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\httpd_mini.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\apps\mdns\mdns.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\altcp.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\altcp_alloc.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\altcp_tcp.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\def.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\dns.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\inet_chksum.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\init.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\ip.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\ipv4\autoip.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\ipv4\dhcp.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\ipv4\etharp.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\ipv4\icmp.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\ipv4\igmp.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\ipv4\ip4.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\ipv4\ip4_addr.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\ipv4\ip4_frag.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\mem.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\memp.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\netif.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\pbuf.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\raw.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\stats.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\sys.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\tcp.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\tcp_in.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\tcp_out.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\timeouts.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\core\udp.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\lwip\src\netif\ethernet.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\netmain.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\tcpcons.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="Src\analyzer\adc\stm32_ub_adc3_single.c">
 			<Option compilerVar="CC" />
 		</Unit>

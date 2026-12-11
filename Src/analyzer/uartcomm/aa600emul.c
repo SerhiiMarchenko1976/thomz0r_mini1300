@@ -11,6 +11,7 @@
 #include <stdint.h>
 
 #include "aauart.h"
+#include "tcpcons.h"
 #include "dsp.h"
 #include "config.h"
 #include "ctype.h"
@@ -27,8 +28,28 @@
 
 extern void Sleep(uint32_t);
 
-static char rxstr[RXB_SIZE+1];
-static uint32_t rx_ctr = 0;
+//1.0G : the same protocol is served on the UART and on a TCP client (port 5025).
+//Each channel has its own receive buffer; io points to the channel being handled.
+typedef struct
+{
+    int (*getch)(void);
+    void (*puts)(const char*);
+    uint32_t (*busy)(void);
+    char rxstr[RXB_SIZE+1];
+    uint32_t rx_ctr;
+    int lastWasCR;
+    int nvMode;
+} PROTO_CHAN;
+
+static PROTO_CHAN chanUart = { AAUART_Getchar, AAUART_PutString, AAUART_IsBusy, {0}, 0, 0, 0 };
+static PROTO_CHAN chanTcp = { TCPCONS_Getchar, TCPCONS_PutString, TCPCONS_IsBusy, {0}, 0, 0, 0 };
+static PROTO_CHAN *io = &chanUart;
+#define rxstr (io->rxstr)
+#define rx_ctr (io->rx_ctr)
+#define nvMode (io->nvMode)
+#define AAUART_Getchar() (io->getch())
+#define AAUART_PutString(s) (io->puts(s))
+#define AAUART_IsBusy() (io->busy())
 static char* rxstr_p;
 static uint32_t _fCenter = 10000000ul;
 static uint32_t _fSweep = 100000ul;
@@ -56,7 +77,7 @@ static void Wait_proc(void){
 
 static int PROTOCOL_RxCmd(void)
 {
-    static int lastWasCR = 0;
+#define lastWasCR (io->lastWasCR)
     int ch = AAUART_Getchar();
     if (ch == EOF)
         return 0;
@@ -84,6 +105,7 @@ static int PROTOCOL_RxCmd(void)
     rxstr[rx_ctr++] = (char)(ch & 0xFF);
     rxstr[rx_ctr] = '\0';
     return 0;
+#undef lastWasCR
 }
 
 
@@ -98,7 +120,6 @@ static int PROTOCOL_RxCmd(void)
 #define NV_MAX_POINTS 401
 #define NV_Z0 50.0f
 
-static int nvMode = 0;
 static uint32_t nvStart = 1000000ul;
 static uint32_t nvStop = 30000000ul;
 static uint32_t nvPoints = 101;
@@ -318,13 +339,31 @@ static int NV_Handle(char *cmd)
 
 void PROTOCOL_Reset(void)
 {
+    io = &chanUart;
     rxstr[0] = '\0';
     rx_ctr = 0;
     //Purge contents of RX buffer
     while (EOF != AAUART_Getchar());
+    io = &chanUart;
 }
 
+static void PROTOCOL_HandleChan(void);
+
 void PROTOCOL_Handler(void)
+{
+    io = &chanUart;
+    PROTOCOL_HandleChan();
+    if (TCPCONS_IsConnected())
+    {
+        io = &chanTcp;
+        for (int i = 0; i < 256 && TCPCONS_Available(); i++)
+            PROTOCOL_HandleChan();
+        TCPCONS_Flush();
+    }
+    io = &chanUart;
+}
+
+static void PROTOCOL_HandleChan(void)
 {
     if (!PROTOCOL_RxCmd())
         return;
