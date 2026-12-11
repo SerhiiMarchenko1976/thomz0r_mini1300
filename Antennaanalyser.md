@@ -1,7 +1,7 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-11.
+Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`).
 
 ## 1. Matériel et état actuel
 
@@ -80,10 +80,10 @@ Code applicatif = `Src/analyzer/` (le reste : HAL ST, BSP Discovery, CMSIS-DSP, 
 - 38400 bauds, fin de commande `\r` (ou `\n`). Insensible à la casse. **Actif seulement sur l'écran du menu principal.**
 - `ver` → `AA-600 401` · `on`/`off` · `am`/`ph`/`de` (ignorés, OK) · `fq<Hz>` centre · `sw<Hz>` span ·
   `frx<n>` → n+1 lignes `MHz,R,X` puis `OK`. Erreur → `ERROR`.
-- Pièges : `\r\n` donne une commande vide → `ERROR` en plus ; `frx` mesure avec `MEAS_NSCANS` (lent) ;
+- Pièges (firmware d'origine ; corrigés sur `fix/revue-2026-12`) : `\r\n` donne une commande vide → `ERROR` en plus ; `frx` mesure avec `MEAS_NSCANS` (lent) ;
   hors bande, `DSP_Measure` renvoie 50+j0 sans mesurer ; si span/2 > centre, le balayage part de 10 Hz.
 
-## 6. Revue de code (2026-12-11) — rien n'est encore corrigé
+## 6. Revue de code (2026-12-11)
 
 Compilation avec `-Wall -Wextra` : ~350 avertissements dans `analyzer/` (190 variables inutilisées,
 53 formats printf, presque tous sans effet sur ARM 32 bits). Ce qui compte :
@@ -126,6 +126,31 @@ Compilation avec `-Wall -Wextra` : ~350 avertissements dans `analyzer/` (190 var
 - `OSL_NUM_VALID_ENTRIES`/`MID_IDX` sont des macros qui appellent `CFG_GetParam` à chaque usage (boucles) → cache.
 - `frx` : bloque toute l'UI ; on pourrait envoyer une ligne pendant l'acquisition suivante (TX déjà asynchrone).
 - Compilation : avec GCC 10.3 le binaire fait ~573 Ko contre 616 Ko (EmBitz) ; `-Wall` propre = chantier séparé.
+
+### État des corrections — branche `fix/revue-2026-12` (non flashée, non testée sur l'appareil)
+
+Compile sans erreur (~574 Ko). `main` reste identique au firmware d'origine.
+
+| Commit | Correction |
+|---|---|
+| UART | `DBG_Printf` borné + `return` ; `CLEAR_BIT` de TCIE (points 1 et 6) |
+| OSL | `OSL_CorrectErr` réécrite : interpolation entre fréquences exactes idx/idx+1, plus de lecture hors tableau, repli de phase (point 2) |
+| Audio | `Audio_Status` / `Audio_Play_Status` en `volatile` (point 3) |
+| Fréquencemètre/police | `Delta()` renvoie 0 + `breaker=9` si aucun cas ; `FONT_Write_RightAlign` renvoie X (point 4) |
+| miniVNA | bornage 0–4095 en float ; l'amplitude n'écrit plus la phase (point 5) |
+| DSP phase | `DSP_FilterPhase` (déroulement autour de ±π) pour les 5 variantes de mesure (point 7) — testé sur PC |
+| DSP retry | re-mesure limitée à 3 essais (avant : blocage infini si signal nul) |
+| Mineures | fftwnd, audiodsp (vol > 100), measurelcr, panvswr2, recandplay, num_keypad, trackspectr, adf4350 |
+| Aliasing | `memcpy` / `f2u()` `u2f()` dans config.c et dsp.c |
+| Protocole | LF après CR ignoré (plus d'`ERROR` parasite), `fq` ≤ BAND_FMAX, `frx` ≤ 10000, `strtoul` |
+| Optimisation | FFT initialisée une fois ; puissance sans `cabsf`/`powf` |
+
+Laissé tel quel volontairement : `Sys/syscalls.c:49` (code SWO de debug, le bit testé est douteux, sans effet
+en usage normal) ; factorisation des 5 `DSP_Measure*` (gros changement, à faire avec tests sur l'appareil) ;
+nettoyage des ~300 avertissements cosmétiques.
+
+**Avant de flasher cette branche** : sauvegarde déjà faite ; refaire la calibration matérielle et OSL ensuite
+(la correction d'interpolation change légèrement les valeurs) ; vérifier balayage, Voice Keyer, fréquencemètre.
 
 ## 7. Mesures
 
