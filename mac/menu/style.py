@@ -264,3 +264,31 @@ def texte_espace(d, xy, txt, font, fill, espace=1.0, anchor="mm"):
     for c, lw in zip(txt, largeurs):
         d.text((x, xy[1]), c, font=font, fill=fill, anchor="l" + anchor[1])
         x += lw + espace
+
+
+# ------------------------------------------------------------------ thème A (1.0F) : une couleur vive par fonction
+A_FOND = (18, 20, 26)
+A_BARRE = (30, 33, 42)        # en-tête et barre d'état (= STATUS_BG de mainwnd.c)
+A_TEXTE2 = (170, 176, 190)
+A_COULEURS = [[(33, 150, 243), (0, 150, 136), (103, 58, 183), (233, 30, 99), (255, 152, 0)],
+              [(76, 175, 80), (121, 85, 72), (0, 188, 212), (255, 87, 34), (156, 39, 176)],
+              [(96, 125, 139), (63, 81, 181), (244, 67, 54), (175, 190, 40), (3, 169, 244)]]
+A_BOUTON = (55, 71, 79)       # boutons « vides » des sous-écrans (gris bleuté)
+
+
+def clair(c, f):
+    return tuple(min(255, int(v + (255 - v) * f)) for v in c)
+
+
+def sombre(c, f):
+    return tuple(int(v * (1 - f)) for v in c)
+
+
+def tuile_ronde(img, x0, y0, x1, y1, couleur, r=8):
+    """Tuile pleine arrondie avec léger dégradé vertical, coins lissés sur le fond existant."""
+    w, h = x1 - x0 + 1, y1 - y0 + 1
+    big = img.crop((x0, y0, x1 + 1, y1 + 1)).resize((w * SS, h * SS), Image.NEAREST)
+    m = Image.new("L", big.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, w * SS - 1, h * SS - 1), radius=r * SS, fill=255)
+    big.paste(degrade(big.width, big.height, clair(couleur, .08), sombre(couleur, .25)), (0, 0), m)
+    img.paste(big.resize((w, h), Image.LANCZOS), (x0, y0))

@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 - **Appareil** : Mini1300 du commerce (0,1–1300 MHz), carte STM32F746G-Discovery (écran tactile 480×272,
   codec WM8994, micro-SD, ST-Link V2-1 intégré). Générateur **Si5351 uniquement** (`gen.c` force le Si5351 ;
   le code ADF4350/4351/Si5338 est mort). RTC DS3231 si présente.
-- **Firmware installé** : **1.0E** (tag `v1.0E` : 1.0D + style « cyberpunk clean » + écran de démarrage TomZ) depuis le 2026-12-11. D'origine : « AA EU1KY v3 mod
+- **Firmware installé** : **1.0F** (tag `v1.0F` : thème A coloré choisi par Tom + écran de démarrage TomZ) depuis le 2026-12-11. D'origine : « AA EU1KY v3 mod
   DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
 - **Mac** : le ST-Link apparaît comme `/dev/cu.usbmodem*` (VID 0483, PID 374B) + un disque `DIS_F746NG`
   (DETAILS.TXT/mbed.htm du ST-Link, **pas** la carte SD). Puce non protégée (RDP 0xAA).
@@ -30,7 +30,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 | `.venv/` | Python avec pyocd (lecture/écriture flash via ST-Link) |
 | `eu1ky.py` | outil de mesure : balayage, ROS, résonance, correction de longueur, réseau L, CSV/PNG |
 | `nanovna_pont.py` | pont TCP 127.0.0.1:5025 ↔ série pour NanoVNA-Saver (envoi espacé, lignes entières) |
-| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`), `mini1300-1.0D.bin` (`f33213a9…b79fa`), `mini1300-1.0E.bin` (`9d451347…d12d7`) |
+| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`), `mini1300-1.0D.bin` (`f33213a9…b79fa`), `mini1300-1.0E.bin` (`9d451347…d12d7`), `mini1300-1.0F.bin` (`48b376dd…c0d51`) |
 | `x50_2m.csv`, `x50_70cm.csv` | mesures Diamond X50 sans calibration OSL |
 
 ## 3. Commandes utiles
@@ -135,6 +135,15 @@ Code applicatif = `Src/analyzer/` (le reste : HAL ST, BSP Discovery, CMSIS-DSP, 
   logo.bmp/logo.png de la carte SD** (`ShowLogo()` n'est plus appelée).
 - Limite connue : en mode jour (`CFG_PARAM_Daylight`), certains écrans écrivent leur texte en noir sur les
   boutons-images vides, désormais sombres → peu lisible ; à corriger si Tom utilise ce mode.
+
+### Interface 1.0F : thème A (choisi par Tom parmi 4 maquettes A–D ; il n'aimait pas le néon de la 1.0E)
+
+- Tuiles pleines arrondies, **une couleur vive par fonction** (`style.A_COULEURS`), icônes et textes blancs,
+  fond sombre (18, 20, 26), en-tête/barre d'état `A_BARRE` = `STATUS_BG` (30, 33, 42).
+- `genboutons.py` : HOME bleu, zoom sarcelle, Scan orange, Freq violet, Snap rose, boutons vides gris bleuté (55, 71, 79).
+- Boutons texte (`TB_DrawButton`) : remplis et arrondis, noir → gris bleuté, primaires → couleurs « material ».
+- Les autres maquettes (B : couleur par section, C : clair, D : vintage ambre/turquoise) se refont avec les mêmes
+  outils si Tom change d'avis ; style 1.0E toujours dans l'historique git (tag v1.0E).
 
 ## 6. Revue de code (2026-12-11)
 
