@@ -1,0 +1,146 @@
+# Antennaanalyser — mémoire du projet (à lire avant de relire le code)
+
+Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
+Dernière mise à jour : 2026-12-11.
+
+## 1. Matériel et état actuel
+
+- **Appareil** : Mini1300 du commerce (0,1–1300 MHz), carte STM32F746G-Discovery (écran tactile 480×272,
+  codec WM8994, micro-SD, ST-Link V2-1 intégré). Générateur **Si5351 uniquement** (`gen.c` force le Si5351 ;
+  le code ADF4350/4351/Si5338 est mort). RTC DS3231 si présente.
+- **Firmware installé** : « AA EU1KY v3 mod DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 = ce dépôt
+  (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
+- **Mac** : le ST-Link apparaît comme `/dev/cu.usbmodem*` (VID 0483, PID 374B) + un disque `DIS_F746NG`
+  (DETAILS.TXT/mbed.htm du ST-Link, **pas** la carte SD). Puce non protégée (RDP 0xAA).
+
+## 2. Dossiers (racine `Analyser_EU1KY/`)
+
+| Chemin | Contenu |
+|---|---|
+| `firmware-mini1300/` | ce dépôt git (local, pas de remote GitHub ; `upstream` = maker99, push désactivé) |
+| `sauvegarde/flash_origine_F746.bin` | dump flash interne 1 Mo d'origine, SHA-256 `fc25a122…3ed1ab` |
+| `sauvegarde/option_bytes.bin`, `otp.bin` | option bytes et OTP |
+| `sauvegarde/sources_origine/` | bundle git maker99 (13 branches), tar.gz 1.0A, bundle EU1KY original (shallow) |
+| `outils/gcc-arm-none-eabi-10.3-2021.10/` | compilateur ARM (le 13.3 x86_64 exige libzstd Homebrew → échoue) |
+| `.venv/` | Python avec pyocd (lecture/écriture flash via ST-Link) |
+| `eu1ky.py` | outil de mesure : balayage, ROS, résonance, correction de longueur, réseau L, CSV/PNG |
+| `x50_2m.csv`, `x50_70cm.csv` | mesures Diamond X50 sans calibration OSL |
+
+## 3. Commandes utiles
+
+```bash
+./build.sh                       # → bin/Release/F7Discovery.elf.bin (~573 Ko ; l'original EmBitz faisait ~616 Ko)
+./build.sh clean
+# Sauvegarde flash (lecture seule) :
+../.venv/bin/pyocd cmd -t cortex_m -O connect_mode=attach -c "savemem 0x08000000 0x100000 dump.bin"
+# Flash (SEULEMENT avec l'accord explicite de Tom) :
+../.venv/bin/pyocd flash -t stm32f746xx --base-address 0x08000000 bin/Release/F7Discovery.elf.bin
+#   (cible stm32f746xx : nécessite `pyocd pack install stm32f746` ; ou copier le .bin sur le disque DIS_F746NG)
+python3 ../eu1ky.py --debut 140 --fin 150 --points 51 --cible 145 --csv m.csv
+```
+
+## 4. Carte du code (`Src/`)
+
+Code applicatif = `Src/analyzer/` (le reste : HAL ST, BSP Discovery, CMSIS-DSP, FatFs, USB MSC = à ne pas relire).
+
+- `main.c` : init (MPU, cache, horloge, LCD, ADC3, SPI2, touch, PTT, SD, `CFG_Init`, `GEN_Init`, `DSP_Init`,
+  `AAUART_Init`, RTC) puis `MainWnd()` qui ne revient jamais.
+- **config/** `config.c` (963 l.) : table des paramètres `CFG_PARAM_*`, lecture/écriture sur SD (`CFG_Flush`).
+  Défauts : BAND_FMIN 100 kHz, BAND_FMAX 600 MHz (MAX_BAND_FREQ 1450 MHz), SI5351_MAX_FREQ 200 MHz.
+  Les floats (pont Rm/Radd/Rload) sont stockés en `uint32_t` et relus par cast de pointeur.
+- **gen/** `gen.c` : `GEN_SetMeasurementFreq(f)` → F0 = f, LO = f − IF ; au-dessus de SI5351_MAX_FREQ :
+  F0/LO divisés par 3 (harmonique 3), au-dessus de 3×MAX : par 5. `si5351.c` = pilote I2C. `si5351_hs.c` = CLK2.
+- **dsp/** `dsp.c` (745 l.) : cœur de la mesure.
+  - Constantes (`dsp.h`) : NSAMPLES 512, FSAMPLE 48 kHz, FFTBIN 107 → **IF = 10 031 Hz**, NDUMMY 32, MAXNMEAS 20.
+  - `DSP_Measure(f, errCorr, osl, n)` : fixe f, n× [`DSP_Sample` (SAI bloquant, 2 voies) → `DSP_FFT` voie I et V
+    (fenêtre Blackman, rfft, magnitude sur ±2 bins, phase du bin 107)], filtre les aberrations
+    (`DSP_FilterArray`, ±0,75 σ, 3 reprises), corrige le matériel (`OSL_CorrectErr`), calcule Z (`DSP_CalcR/X`),
+    puis l'OSL (`OSL_CorrectZ`). Résultat : `DSP_MeasuredZ()`.
+  - Variantes quasi copiées : `DSP_Measure2`, `DSP_Measure_DET`, `DSP_MeasureTrack`, `DSP_MeasureLC`.
+  - `audioirq.c` : callbacks DMA audio (`Audio_Play_Status`, utilisé par recandplay/audiodsp).
+- **osl/** `oslfile.c` (1097 l.) : calibrations sur SD (`/aa/osl/…`).
+  - `errcorr.osl` : correction matérielle (mag0, phase0) par point ; pas de 100 kHz jusqu'à 150 MHz, puis 300 kHz.
+    `GetIndexForFreq` / `OSL_GetCalFreqByIdx`, interpolation linéaire dans `OSL_CorrectErr` (l. 207).
+  - OSL utilisateur (Short/Load/Open) : `OSL_ScanShort/Load/Open`, règle de Cramer, `OSL_CorrectZ` (l. 628).
+  - `txcorr.osl` (S21) et LC partagent un tampon `WORK_BUFF` (sélection par `WorkBuffMode` 2/3).
+  - `match.c` : calcul de réseau d'adaptation (`MATCH_Calc`).
+- **uartcomm/** : `aauart.c` (UART du ST-Link, RX par IRQ dans une FIFO 128 o, TX asynchrone par IRQ TC),
+  `aa600emul.c` (protocole RigExpert, voir §5), `minivnaemul.c` (protocole miniVNA, autre mode), `fifo.c`.
+- **window/** (une fenêtre = une fonction `*_Proc`/`*Window` bloquante, boucle tactile) :
+  `mainwnd.c` (menu, appelle `PROTOCOL_Handler()` l. 590), `panvswr2.c` (3160 l., balayage panoramique/ROS/Smith),
+  `measurement.c` (mesure 1 fréquence), `oslcal.c` (assistant OSL), `tdr.c`, `measurelcr.c` (L/C), `trackspectr.c`
+  (S21/générateur suivi), `spectr.c` (fréquencemètre par FFT), `generator.c`, `weaksignal.c` (WSPR/FT8/JT65,
+  via `digital/JTEncode.c`), `audiodsp.c` (filtres audio biquad, config `/aa/audiodsp.bin`),
+  `recandplay.c` (Voice Keyer : enregistre/lit `/aa/recplay/x%d.pcm`, PTT par `gpio/gpio_control.c`),
+  `fftwnd.c`, `screenshot.c` (BMP/PNG sur SD), `keyboard.c`, `num_keypad.c`, `panfreq.c`, `rtc2.c`.
+- **lcd/** : pilote LCD, polices (fichiers énormes de données : bdigits, consbig, fran, franbig, menufont), lodepng, libnsbmp.
+
+## 5. Protocole série (pour `eu1ky.py`)
+
+- 38400 bauds, fin de commande `\r` (ou `\n`). Insensible à la casse. **Actif seulement sur l'écran du menu principal.**
+- `ver` → `AA-600 401` · `on`/`off` · `am`/`ph`/`de` (ignorés, OK) · `fq<Hz>` centre · `sw<Hz>` span ·
+  `frx<n>` → n+1 lignes `MHz,R,X` puis `OK`. Erreur → `ERROR`.
+- Pièges : `\r\n` donne une commande vide → `ERROR` en plus ; `frx` mesure avec `MEAS_NSCANS` (lent) ;
+  hors bande, `DSP_Measure` renvoie 50+j0 sans mesurer ; si span/2 > centre, le balayage part de 10 Hz.
+
+## 6. Revue de code (2026-12-11) — rien n'est encore corrigé
+
+Compilation avec `-Wall -Wextra` : ~350 avertissements dans `analyzer/` (190 variables inutilisées,
+53 formats printf, presque tous sans effet sur ARM 32 bits). Ce qui compte :
+
+### Bugs réels (priorité haute)
+1. **Débordement de tampon** `uartcomm/aauart.c:76` `DBG_Printf` : `tmpBuf[np]` avec np = longueur *voulue*
+   par vsnprintf (peut être ≥ 256) ; et pas de `return`. → borner np.
+2. **Lecture hors tableau** `osl/oslfile.c:219` et `:232` `OSL_CorrectErr` : lit `osl_errCorr[idx+1]` sur le
+   dernier point (ex. FMAX = 1300 MHz, entre 1299,9 et 1300 MHz) ; la mag teste `>= FMAX` mais la phase `== FMAX`.
+   Au point frontière 150 MHz, la fraction d'interpolation utilise le petit pas pour un intervalle de 300 kHz.
+3. **`Audio_Play_Status` non volatile** `dsp/audioirq.c:23` (modifié en IRQ, attendu en boucle dans
+   `recandplay.c`/`audiodsp.c`) : avec `-Os -flto`, risque de boucle infinie. → `volatile`.
+4. **Fonction sans `return`** `window/spectr.c:421-467` `Delta()` : valeur indéfinie si aucun cas ne correspond
+   (fréquencemètre). Idem `lcd/font.c:121` (sans conséquence, valeur non utilisée).
+5. **Bornage impossible** `uartcomm/minivnaemul.c:250-255` : `adcphs/adcamp` non signés, `< 0` toujours faux
+   → une valeur négative devient énorme et est bornée à 4095 au lieu de 0 (mode miniVNA).
+6. **Désactivation d'IRQ inversée** `uartcomm/aauart.c:133` : `MODIFY_REG(CR1, 0, TCIE)` *active* TCIE au
+   lieu de l'effacer (`CLEAR_BIT`). Fonctionne par chance car TC est effacé dans l'ICR.
+7. **Phase moyennée sans gérer le repli ±π** `dsp/dsp.c` (`DSP_FilterArray` sur `phdif_buf`) et
+   `OSL_CorrectErr` (interpolation de phase) : près de ±180°, la moyenne est fausse. À vérifier sur mesure.
+
+### Bugs mineurs
+- `window/fftwnd.c:264` `lasty_left` en `uint16_t` : les valeurs négatives tracent en bas au lieu d'en haut.
+- `window/audiodsp.c:252` test `*DSP_OUT_VOL > 256` sur un `uint8_t` (toujours faux).
+- `window/measurelcr.c:469` test `< 0` sur un paramètre non signé.
+- `window/panvswr2.c:1606` `if (PanFreqWindow(...));` point-virgule parasite (annulation ignorée).
+- `window/recandplay.c:868` `readSendCount;` sans effet (incrément oublié ?) ; le dernier bloc partiel du
+  fichier n'est jamais joué.
+- `window/num_keypad.c:232` `while(TOUCH_IsPressed()); Sleep(0);` : le `Sleep` est hors de la boucle.
+- `window/trackspectr.c:1007` priorité `||`/`&&` ambiguë.
+- `gen/adf4350.c:43` `*rfdiv_out--` décrémente le pointeur (code mort sur Mini1300).
+- `Sys/syscalls.c:49` `(x & (1<<22)) == 1` toujours faux.
+- `aa600emul.c:145/170/190` : `atoi` sans contrôle de fin, pas de borne haute pour `fq` ni pour `frx`.
+- Cast de pointeur float↔uint32 (`config.c:423-427,692`, `dsp.c:116-121`) : violation d'aliasing → `memcpy`.
+
+### Optimisations
+- `dsp/dsp.c:89` : `arm_rfft_fast_init_f32` refait à chaque FFT (2 par échantillon) → une seule fois dans `DSP_Init`.
+- `dsp/dsp.c:98` : `powf(cabsf(x)/k, 2)` → `(re²+im²)/k²` (évite sqrt et powf).
+- Les 5 variantes de `DSP_Measure*` dupliquent la boucle d'acquisition → une fonction commune.
+- `OSL_NUM_VALID_ENTRIES`/`MID_IDX` sont des macros qui appellent `CFG_GetParam` à chaque usage (boucles) → cache.
+- `frx` : bloque toute l'UI ; on pourrait envoyer une ligne pendant l'acquisition suivante (TX déjà asynchrone).
+- Compilation : avec GCC 10.3 le binaire fait ~573 Ko contre 616 Ko (EmBitz) ; `-Wall` propre = chantier séparé.
+
+## 7. Mesures
+
+- Diamond X50 (bibande 2 m/70 cm, à la masse en continu → quasi court-circuit en HF, normal).
+  Sans calibration OSL : 2 m résonance ~146,3 MHz mais R ≈ 9 Ω, ROS 5,5–6 ; 70 cm meilleur ROS 1,83 à 440,6 MHz,
+  ondulations de R tous les ~15 MHz (coax ?). **À refaire après calibration OSL au bout du coax.**
+
+## 8. Idées en attente
+
+- Balise audio : message vocal/CW enregistré envoyé en boucle avec PTT (base : `recandplay.c`, `gpio_control.c`).
+- Interface type AIOC : USB OTG en carte son + PTT pour APRS/FT8 (USB actuel = MSC seulement, `Src/USBD/`).
+- Nouvelles commandes série (lancer l'OSL, lire la config, balayage plus rapide) dans `aa600emul.c`.
+
+## 9. Règles
+
+- Ne jamais flasher sans accord explicite de Tom ; garder `sauvegarde/` intacte.
+- `/Users/tm` est lui-même un dépôt git : ne jamais lancer git dans un dossier qui pourrait ne pas exister.
+- Licence GPL v3 (le code KD8CEC porte aussi des en-têtes WTFPL).
