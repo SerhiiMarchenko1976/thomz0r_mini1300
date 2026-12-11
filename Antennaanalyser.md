@@ -8,8 +8,8 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 - **Appareil** : Mini1300 du commerce (0,1–1300 MHz), carte STM32F746G-Discovery (écran tactile 480×272,
   codec WM8994, micro-SD, ST-Link V2-1 intégré). Générateur **Si5351 uniquement** (`gen.c` force le Si5351 ;
   le code ADF4350/4351/Si5338 est mort). RTC DS3231 si présente.
-- **Firmware installé** : « AA EU1KY v3 mod DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 = ce dépôt
-  (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
+- **Firmware installé** : **1.0B** (nos corrections, tag `v1.0B`) depuis le 2026-12-11. D'origine : « AA EU1KY v3 mod
+  DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
 - **Mac** : le ST-Link apparaît comme `/dev/cu.usbmodem*` (VID 0483, PID 374B) + un disque `DIS_F746NG`
   (DETAILS.TXT/mbed.htm du ST-Link, **pas** la carte SD). Puce non protégée (RDP 0xAA).
 
@@ -127,7 +127,12 @@ Compilation avec `-Wall -Wextra` : ~350 avertissements dans `analyzer/` (190 var
 - `frx` : bloque toute l'UI ; on pourrait envoyer une ligne pendant l'acquisition suivante (TX déjà asynchrone).
 - Compilation : avec GCC 10.3 le binaire fait ~573 Ko contre 616 Ko (EmBitz) ; `-Wall` propre = chantier séparé.
 
-### État des corrections — branche `fix/revue-2026-12` (non flashée, non testée sur l'appareil)
+### État des corrections — branche `fix/revue-2026-12`, tag `v1.0B`
+
+**Flashée le 2026-12-11** (copie sur le disque DIS_F746NG, relecture flash identique). Binaire :
+`../firmwares/mini1300-1.0B.bin` (SHA-256 `414505fb…32cff`). Testé : démarrage OK, `VER` sans ERROR parasite
+en CR+LF, `fq` hors bande → ERROR, balayage `frx` OK. À tester : Voice Keyer, fréquencemètre, calibrations.
+Retour arrière : copier `../sauvegarde/flash_origine_F746.bin` sur DIS_F746NG.
 
 Compile sans erreur (~574 Ko). `main` reste identique au firmware d'origine.
 
