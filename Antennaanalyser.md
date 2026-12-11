@@ -192,6 +192,26 @@ nettoyage des ~300 avertissements cosmétiques.
 - **Alternative sans toucher au firmware** : un ESP32 branché sur l'UART (ou un petit programme sur le Mac/Pi)
   qui fait passerelle série ↔ Wi-Fi/TCP et sert la page web. Beaucoup plus simple pour les points 1 et 2.
 
+## 8ter. Idées à reprendre d'autres projets (étude 2026-12-11, rien de codé)
+
+Licences vérifiées : NanoVNA (edy555) et NanoVNA-D (DiSlord) = GPL v3+ (en-têtes de main.c) ; UHSDR (ex-mcHF) =
+GPL v3 ; AIOC (skuep) = MIT ; NanoVNA-Saver = GPL. Tout est compatible avec notre GPL v3 (le MIT s'intègre,
+garder les mentions). Malahit = firmware fermé → idées d'ergonomie seulement.
+
+| # | Idée | Source | Intérêt | Effort | Remarques |
+|---|---|---|---|---|---|
+| 1 | Commandes série compatibles NanoVNA (`info`, `version`, `frequencies`, `data 0`, `sweep`, `scan start stop points outmask`) en plus de l'AA-600 | NanoVNA-D `main.c` (cmd_scan l.1384, cmd_data l.753) | ★★★ : NanoVNA-Saver sur le Mac (Smith, TDR, Touchstone, calcul d'adaptation) sans écrire d'appli | 1–2 j | convertir Z → Γ = (Z−50)/(Z+50) ; s'insère dans `aa600emul.c` ; choix du protocole par config |
+| 2 | Mode « type AIOC » : USB composite carte son + port série, PTT par DTR/RTS ou HID CM108 | AIOC (MIT) | ★★★ : APRS/FT8/balise depuis le Mac | ~1 sem. | USB actuel = MSC sur le port HS (`Src/USBD/`) ; RAM à libérer (cf. 8bis) ; codec partagé avec la mesure |
+| 3 | DSP audio (réduction de bruit, notch auto, AGC) pour le menu Audio DSP | UHSDR | ★★ | 3–5 j | nos filtres sont des biquads simples (`audiodsp.c`) ; CMSIS-DSP déjà présent |
+| 4 | Correction de délai électrique / extension de port (soustraire le coax) | NanoVNA-D | ★★ : mesurer l'antenne au bout du câble sans refaire l'OSL | 1 j | dans `OSL_CorrectZ` (rotation de Γ de −2βl) |
+| 5 | Recherche de marqueurs (ROS mini, résonance X=0, bande passante ROS<2) à l'écran | NanoVNA-D | ★★ | 1–2 j | `panvswr2.c` (3160 l., à manipuler prudemment) |
+| 6 | Fenêtrage / gating temporel pour le TDR | NanoVNA-D | ★ | 2 j | `tdr.c` existe déjà |
+| 7 | Ergonomie : grands boutons, cascade (waterfall), réglage à l'encodeur | Malahit (idées) | ★ | variable | pas de code à reprendre |
+
+Non transposable : la chaîne de mesure et la vitesse du NanoVNA (mélangeur et échantillonnage différents),
+le CAT FT-817 d'UHSDR (pas de récepteur dans le Mini1300).
+Ordre conseillé : 1 (gain immédiat avec NanoVNA-Saver) → 4 → 2.
+
 ## 9. Règles
 
 - Ne jamais flasher sans accord explicite de Tom ; garder `sauvegarde/` intacte.
