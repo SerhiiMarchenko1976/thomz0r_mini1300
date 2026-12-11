@@ -85,6 +85,9 @@ Found by a review of the 1.0A sources; also proposed upstream
   screen, and a guard zone separates the display from the Ethernet buffers.
 - **Colourful theme extended** to Settings and its sub-screens (Colours, Configuration, Calibration, Accu), Quartz,
   TDR, RF Generator and Snapshots: title bar, dark background, rounded buttons.
+- **Network code review**: abandoned HTTP connections are always released (the API can no longer lock up), no
+  more "SYSTEM HALTED" when the cable length is set remotely without an SD card, requests started by other web
+  sites are refused (firmware and app), overflow fixed in the battery display.
 
 ### Memory (2.0)
 Calibration tables and work buffers moved from internal RAM to SDRAM, freeing 263 KB for the network stack.

@@ -90,6 +90,9 @@ Trouvées en relisant les sources de la 1.0A ; proposées aussi au dépôt d'ori
   de dessin sont maintenant bornées à l'écran, et une zone de garde sépare l'écran des tampons Ethernet.
 - **Thème coloré étendu** à Settings et ses sous-écrans (Colours, Configuration, Calibration, Accu), Quartz, TDR,
   RF Generator et Snapshots : bandeau de titre, fond sombre, boutons arrondis.
+- **Revue du code réseau** : les connexions HTTP abandonnées sont toujours libérées (l'API ne peut plus se
+  bloquer), plus d'arrêt « SYSTEM HALTED » si on règle le câble à distance sans carte SD, requêtes lancées par
+  d'autres sites web refusées (firmware et appli), débordement corrigé à l'affichage de la batterie.
 
 ### Mémoire (2.0)
 Tables de calibration et tampons de travail déplacés de la RAM interne vers la SDRAM : 263 Ko libérés pour le réseau.
