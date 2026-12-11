@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mini1300 — Manuel d'utilisation, firmware 2.0</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<div class="cover">
+  <img src="img/menu.png" alt="Menu principal 2.0">
+  <h1>Mini1300</h1>
+  <div class="sub">Analyseur d'antenne 0,1 – 1300 MHz<br>Manuel d'utilisation — firmware 2.0</div>
+  <div class="meta">
+    Firmware EU1KY AA v3 · DH1AKF · KD8CEC, édition TomZ<br>
+    https://github.com/thomz0r/mini1300-firmware<br>
+    Texte original sous licence GPL v3, comme le firmware. Ce manuel remplace, pour la version 2.0,<br>
+    les notices fournies avec l'appareil (voir « Références » en fin de document).
+  </div>
+</div>
+
+<div class="section toc">
+<h2>Sommaire</h2>
+<ol>
+  <li>Présentation et caractéristiques</li>
+  <li>Prise en main</li>
+  <li>Le menu principal</li>
+  <li>Mesures : Single Freq., Sweep, Multi SWR, Tune SWR</li>
+  <li>S21 Gain (mode VNA deux ports)</li>
+  <li>Outils : Find Freq., Quartz, TDR, L/C Meter</li>
+  <li>Audio : Audio DSP et Voice Keyer</li>
+  <li>Générateur RF et WSPR/FT8</li>
+  <li>Snapshots (captures d'écran)</li>
+  <li>Settings (réglages)</li>
+  <li>Étalonnage</li>
+  <li>NanoVNA-Saver et compensation de câble</li>
+  <li>Réseau : Ethernet, API et appli de pilotage</li>
+  <li>Mise à jour du firmware</li>
+  <li>Limites de l'appareil et dépannage</li>
+  <li>Nouveautés de la version 2.0 et références</li>
+</ol>
+
+<h3 style="--c:#e91e63">Conventions</h3>
+<p>Les noms des boutons sont écrits tels qu'ils apparaissent à l'écran, en anglais : <b>Set Frequency</b>,
+<b>Exit</b>, etc. La pastille <span class="new">2.0</span> signale une fonction nouvelle ou modifiée par le
+firmware 2.0. « ANT » désigne la prise de mesure principale (S11), « VNA » la seconde prise utilisée pour les
+mesures de transmission (S21).</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#2196f3">
+<h2>1. Présentation et caractéristiques</h2>
+<p>Le Mini1300 est un analyseur d'antenne à écran tactile construit autour d'une carte STM32F746G-Discovery
+(microcontrôleur Cortex-M7, écran 4,3 pouces) et d'un pont de mesure piloté par un synthétiseur Si5351. Il mesure
+l'impédance complexe d'une charge sur une prise, en déduit le ROS (SWR), la résistance et la réactance, le module
+|Z| et les pertes de retour, et affiche le tout en valeurs numériques, en courbes ou sur un abaque de Smith.</p>
+<p>Le firmware d'origine est celui de Yury Kuchura (EU1KY), enrichi par DH1AKF et KD8CEC. La version 2.0
+décrite ici corrige des défauts de mesure et des plantages, modernise l'interface et ajoute le pilotage par réseau.</p>
+
+<h3>Caractéristiques principales</h3>
+<table>
+<tr><th>Gamme de fréquence</th><td>0,1 à 1300 MHz en continu (au-delà d'environ 200 à 300 MHz la mesure utilise les
+harmoniques du synthétiseur, voir chapitre 15)</td></tr>
+<tr><th>Impédance de référence</th><td>50 Ω (réglable : paramètre <code>Z0</code>)</td></tr>
+<tr><th>Grandeurs mesurées</th><td>ROS, R, ±jX, |Z|, pertes de retour, L ou C équivalente, Q</td></tr>
+<tr><th>Modes</th><td>point unique, balayage (panoramique), plusieurs fréquences, TDR, S21, L/C-mètre, quartz</td></tr>
+<tr><th>Plage de ROS</th><td>1,0 à 1999 en point unique, 1,0 à 20 en balayage</td></tr>
+<tr><th>Prises</th><td>ANT : N femelle (mesure S11) ; VNA : SMA (mesure S21)</td></tr>
+<tr><th>Écran</th><td>TFT 4,3 pouces, 480 × 272 pixels, tactile capacitif (aucun bouton physique)</td></tr>
+<tr><th>Alimentation</th><td>USB ou batterie Li-ion interne avec chargeur (5 V, 1,5 A max.)</td></tr>
+<tr><th>Stockage</th><td>carte microSD (étalonnages, réglages, captures, fichiers de mesure)</td></tr>
+<tr><th>Interfaces</th><td>USB (port série virtuel, lecteur de carte), Ethernet RJ45 <span class="new">2.0</span>,
+prises audio de la carte</td></tr>
+<tr><th>Dimensions, masse</th><td>environ 133 × 85 × 29 mm, 550 g</td></tr>
+<tr><th>Accessoires</th><td>kit d'étalonnage SMA court-circuit / charge / circuit ouvert</td></tr>
+</table>
+<p class="legend">Valeurs indicatives du constructeur ; elles varient selon les séries de fabrication.</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#009688">
+<h2>2. Prise en main</h2>
+<h3>Mise sous tension</h3>
+<p>L'appareil démarre dès qu'il est alimenté par l'USB ou par sa batterie. L'écran de démarrage TomZ s'affiche
+quelques secondes, puis le menu principal. Si la carte microSD est absente, l'appareil fonctionne mais ne peut pas
+enregistrer d'étalonnage ni de capture : laissez la carte en place.</p>
+<h3>Charge de la batterie</h3>
+<p>Branchez un chargeur USB de 5 V capable de fournir 1,5 A. La tension de la batterie et son pourcentage
+apparaissent en bas à droite du menu principal. Le seuil d'affichage se règle dans <b>Settings → Accu Settings</b>.</p>
+<h3>Premier usage</h3>
+<ol>
+  <li>Vissez le câble ou l'antenne à mesurer sur la prise <b>ANT</b>.</li>
+  <li>Vérifiez que l'étalonnage est valide : dans <b>Single Freq.</b>, le coin supérieur droit doit indiquer
+      <code>OSL: A, OK</code> et <code>HW cal: OK</code>. Sinon, faites l'étalonnage du chapitre 11.</li>
+  <li>Choisissez une fonction dans le menu principal. Le bouton <b>Home</b> ou <b>Exit</b> ramène au menu.</li>
+</ol>
+<div class="note">Ne mesurez jamais une antenne pendant qu'un émetteur proche est en service : quelques volts sur la
+prise ANT suffisent à détruire le pont de mesure. Déchargez aussi l'antenne (électricité statique) en reliant
+brièvement l'âme du câble à la masse avant de le brancher.</div>
+<h3>L'écran tactile</h3>
+<p>L'écran est capacitif : un effleurement suffit. Les boutons réagissent au relâchement du doigt. Dans les écrans de
+réglage de fréquence, maintenir le doigt sur un bouton <b>+</b> ou <b>−</b> répète l'action de plus en plus vite.</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#673ab7">
+<h2>3. Le menu principal</h2>
+<div class="shot"><img src="img/menu.png" alt=""><div class="cap">Menu principal du firmware 2.0 (l'adresse IP est
+masquée sur cette capture)</div></div>
+<p>Chaque fonction a sa couleur ; les sous-écrans reprennent cette couleur dans leur bandeau de titre.</p>
+<table>
+<tr><th>Ligne</th><th>Tuiles</th></tr>
+<tr><td>Measurement</td><td>Single Freq. · Sweep · Multi SWR · Tune SWR · S21 Gain</td></tr>
+<tr><td>Tools</td><td>Find Freq. · Quartz · TDR · L/C Meter · Audio DSP</td></tr>
+<tr><td>Setup / Signal Generator</td><td>Settings · Snapshots · Voice Keyer · RF Gen. · WSPR/FT8</td></tr>
+</table>
+<h3>Barre d'état</h3>
+<ul>
+  <li>À gauche : l'état du réseau <span class="new">2.0</span> : <code>LAN</code> suivi de l'adresse IP,
+      <code>DHCP...</code> pendant l'attribution de l'adresse, ou <code>pas de cable</code>.</li>
+  <li>Au centre : la date et l'heure (horloge interne, ou module RTC s'il est présent).</li>
+  <li>À droite : la tension et la charge de la batterie.</li>
+  <li>En haut à droite : le numéro de version du firmware.</li>
+</ul>
+<p>Le protocole série (USB ou réseau) et les mesures demandées par le réseau ne sont servis que pendant que le menu
+principal est affiché. L'écran à distance et le toucher à distance fonctionnent partout.</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#2196f3">
+<h2>4. Mesures</h2>
+<div class="fn"><img src="img/single.png" alt=""><div class="txt">
+<h3>Single Freq. : mesure sur une fréquence</h3>
+<p>Affiche en continu, à la fréquence choisie, le ROS, la résistance série Rs et la réactance Xs, et la capacité ou
+l'inductance équivalente (Cs ou Ls). La ligne MCL donne les pertes du câble supposé adapté, et |Z| le module.</p>
+<ul>
+  <li>La rangée du haut décale la fréquence de ±10 kHz, ±100 kHz ou ±500 kHz ; <b>Set Frequency</b> ouvre le
+      pavé numérique.</li>
+  <li>Toucher la zone des valeurs bascule entre le schéma équivalent série et parallèle.</li>
+  <li><b>LC match</b> (ou un appui sur l'abaque) calcule les deux réseaux L-C qui ramènent l'impédance mesurée à 50 Ω.</li>
+  <li>La petite courbe du bas trace le ROS sur ±500 kHz autour de la fréquence.</li>
+  <li>En haut à droite : présence du signal et validité des étalonnages OSL et matériel.</li>
+  <li><b>Save Snapshot</b> enregistre l'écran sur la carte microSD.</li>
+</ul>
+</div></div>
+
+<div class="fn"><img src="img/sweep.png" alt=""><div class="txt">
+<h3>Sweep : balayage panoramique</h3>
+<p>Trace une grandeur sur une plage de fréquences : ROS, R/X, |Z|, pertes de retour ou abaque de Smith.</p>
+<ul>
+  <li>Toucher le haut de la courbe ouvre le choix de la plage : une bande radioamateur, ou une fréquence centrale
+      et une largeur au choix.</li>
+  <li>Toucher le milieu de la courbe change de type de graphique.</li>
+  <li><b>&lt;</b> et <b>&gt;</b> déplacent le curseur ; ses valeurs s'affichent en haut.</li>
+  <li><b>Z−</b> / <b>Z+</b> zooment ; <b>M1</b> à <b>M3</b> mémorisent puis rappellent des balayages.</li>
+  <li><b>Scan</b> lance un balayage, <b>Auto(fast)</b> balaie en continu.</li>
+  <li><b>Load</b> relit un balayage enregistré, <b>Save Snapshot</b> enregistre l'écran et, selon le paramètre <code>S1P FILE TYPE</code>, le fichier de mesure.</li>
+  <li><b>Menu2</b> donne accès aux options secondaires.</li>
+</ul>
+</div></div>
+</div>
+
+<div class="section" style="--c:#673ab7">
+<div class="fn"><img src="img/multi.png" alt=""><div class="txt">
+<h3>Multi SWR : plusieurs fréquences à la fois</h3>
+<p>Surveille le ROS et l'impédance sur cinq fréquences, par exemple les bandes d'une antenne multibande. Chaque ligne
+montre la fréquence, le ROS, une petite courbe et R + jX.</p>
+<ul>
+  <li>Toucher une fréquence (ou une ligne vide) permet de la changer ; <b>Cancel</b> dans la fenêtre de fréquence
+      supprime la ligne.</li>
+  <li>Les fréquences sont enregistrées. <b>Antenna Prior</b> / <b>Antenna Next</b> passent d'un jeu de fréquences
+      à l'autre (un jeu par antenne).</li>
+</ul>
+</div></div>
+
+<div class="fn"><img src="img/tune.png" alt=""><div class="txt">
+<h3 style="--c:#e91e63">Tune SWR : réglage à l'oreille</h3>
+<p>Conçu pour régler une antenne ou une boîte d'accord sans regarder l'écran. Une barre suit le ROS et un son est
+émis : plus le ROS est bas, plus le son est grave.</p>
+<ul>
+  <li><b>SWR &gt; 2.0</b> et <b>SWR &gt; 3.0</b> choisissent le seuil : la barre est verte sous le seuil et rouge
+      au-dessus.</li>
+  <li><b>Gen Tone</b> active ou coupe le son.</li>
+</ul>
+</div></div>
+
+<h2 style="--c:#ff9800">5. S21 Gain (mesure de transmission)</h2>
+<div class="fn"><img src="img/s21.png" alt=""><div class="txt">
+<p>Mesure le gain ou l'atténuation entre la prise ANT (émission) et la prise VNA (réception), par exemple pour un
+filtre, un atténuateur ou un amplificateur. L'échelle est en dB.</p>
+<ol>
+  <li>Faites une fois l'étalonnage <b>|S21| Gain Calibration</b> (chapitre 11), ANT et VNA reliées par un câble court.</li>
+  <li>Insérez l'élément à mesurer entre ANT et VNA.</li>
+  <li><b>Freq</b> règle la plage, <b>Scan</b> lance la mesure, <b>Auto</b> la répète, les loupes zooment et
+      <b>Snap</b> enregistre l'écran.</li>
+</ol>
+</div></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#4caf50">
+<h2>6. Outils</h2>
+<div class="fn"><img src="img/find.png" alt=""><div class="txt">
+<h3>Find Freq. : recherche de fréquence</h3>
+<p>Repère la fréquence d'un signal présent sur la prise (oscillateur, émetteur de faible puissance à travers un
+atténuateur) en analysant le spectre reçu.</p>
+<ul>
+  <li><b>Full Scale</b> balaie toute la gamme, <b>One Band</b> une seule bande.</li>
+  <li><b>Auto</b> balaie en continu, <b>Frequency</b> choisit la plage, <b>Spectrum</b> affiche le spectre.</li>
+  <li><b>Test</b> active un signal d'essai de 3,5 MHz pour vérifier le fonctionnement.</li>
+</ul>
+<div class="note">Respectez un niveau d'entrée très faible : utilisez un atténuateur généreux.</div>
+</div></div>
+
+<div class="fn"><img src="img/quartz.png" alt=""><div class="txt">
+<h3 style="--c:#795548">Quartz : paramètres d'un cristal <span class="new">2.0</span></h3>
+<p>Mesure les paramètres du schéma équivalent d'un quartz : fréquences série Fs et parallèle Fp, capacité motionnelle
+Cs, inductance Ls, résistance Rs, facteur de qualité Q et capacité parallèle C0.</p>
+<ol>
+  <li><b>Set Frequency</b> : entrez la fréquence approximative du quartz.</li>
+  <li><b>Calibrate OPEN</b> : support vide, l'appareil mesure la capacité parasite du montage.</li>
+  <li>Insérez le quartz, puis <b>Start</b>. Touchez l'écran pour passer de la première mesure (±500 kHz) à la
+      mesure fine.</li>
+</ol>
+</div></div>
+</div>
+
+<div class="section" style="--c:#00bcd4">
+<div class="fn"><img src="img/tdr.png" alt=""><div class="txt">
+<h3>TDR : réflectométrie temporelle <span class="new">2.0</span></h3>
+<p>Calcule, à partir d'un balayage, la réponse d'un câble dans le temps : on y lit sa longueur électrique et la
+position d'un défaut (court-circuit, coupure, connecteur abîmé). L'échelle de droite donne l'impédance rencontrée.</p>
+<ul>
+  <li><b>10m</b>, <b>50m</b>, <b>150m</b>, <b>300m</b> : longueur maximale analysée (la plage active est en couleur).</li>
+  <li><b>Scan</b> lance la mesure ; le curseur se place sur la plus forte discontinuité. Les flèches sur les bords
+      gauche et droit du graphique le déplacent.</li>
+  <li><b>Chg.Vf</b> règle le coefficient de vélocité du câble (0,66 pour le RG58 plein, environ 0,8 pour un
+      diélectrique mousse), à garder pour la session ou à enregistrer.</li>
+  <li><b>Variant</b> change le mode d'affichage, <b>Save</b> enregistre l'écran.</li>
+</ul>
+</div></div>
+
+<div class="fn"><img src="img/lc.png" alt=""><div class="txt">
+<h3 style="--c:#ff5722">L/C Meter : inductance-mètre et capacimètre</h3>
+<p>Mesure une bobine ou un condensateur branché sur la prise ou sur la sonde L/C, à une fréquence de test choisie
+dans la rangée du haut (0,1 à 25 MHz).</p>
+<ul>
+  <li>Avant usage, faites l'étalonnage de la sonde : <b>SET SHORT</b>, <b>SET LOAD</b> (50 Ω), <b>SET OPEN</b>,
+      puis <b>Apply &amp; Save</b>.</li>
+  <li><b>Mode L/C</b> choisit inductance ou capacité ; <b>Probe Prior</b> / <b>Probe Next</b> choisissent la sonde
+      (plusieurs jeux d'étalonnage possibles).</li>
+  <li>Choisissez une fréquence de test où la réactance du composant reste modérée (quelques ohms à quelques
+      centaines d'ohms) pour une meilleure précision.</li>
+</ul>
+</div></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#9c27b0">
+<h2>7. Audio</h2>
+<div class="fn"><img src="img/dsp.png" alt=""><div class="txt">
+<h3>Audio DSP</h3>
+<p>Filtre audio numérique pour la réception : le son entrant sur la carte est filtré puis renvoyé sur la sortie
+casque, avec un affichage du spectre et de la cascade.</p>
+<ul>
+  <li><b>Pass through</b> : sans filtre ; <b>BPF(50Hz)</b> : passe-bande étroit pour la télégraphie ;
+      <b>User Filter</b> : filtre personnalisé.</li>
+  <li><b>Fine Tune ±1Hz</b> déplace le centre du filtre ; <b>Save Config</b> enregistre les réglages.</li>
+</ul>
+<div class="note">Pendant Audio DSP, le firmware 2.0 ne répond plus au réseau : revenez au menu principal pour le
+retrouver.</div>
+</div></div>
+
+<div class="fn"><img src="img/voice.png" alt=""><div class="txt">
+<h3 style="--c:#f44336">Voice Keyer</h3>
+<p>Enregistreur de messages pour l'émission (appels CQ, contests) : quatorze emplacements, lecture avec commande du
+PTT et répétition automatique.</p>
+<ul>
+  <li>Choisissez un emplacement, puis <b>Record</b> pour enregistrer et <b>Play</b> pour diffuser.</li>
+  <li><b>PTT Control</b> active la commande d'émission pendant la lecture.</li>
+  <li><b>Repeat</b> et l'intervalle règlent la répétition ; les volumes d'enregistrement et de lecture se règlent
+      au-dessous.</li>
+</ul>
+</div></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#afbe28">
+<h2>8. Générateur RF et WSPR/FT8</h2>
+<div class="fn"><img src="img/rfgen.png" alt=""><div class="txt">
+<h3>RF Generator <span class="new">2.0</span></h3>
+<p>Transforme l'appareil en générateur de signal (signal carré du Si5351, riche en harmoniques).</p>
+<ul>
+  <li>Les boutons de droite changent la fréquence de ±10 Hz à ±0,5 MHz ; <b>Frequency</b> ouvre le pavé numérique.</li>
+  <li><b>AM</b> module le signal à 500 Hz, <b>FM</b> le décale de ±150 Hz ; le bouton actif est en orange.
+      Toucher l'écran arrête la modulation.</li>
+  <li>La partie gauche affiche en continu les mesures brutes et la présence du signal.</li>
+</ul>
+</div></div>
+
+<div class="fn"><img src="img/wspr.png" alt=""><div class="txt">
+<h3 style="--c:#03a9f4">WSPR/FT8</h3>
+<p>Émetteur de balise de très faible puissance pour les modes numériques WSPR, FT8, FT4 et JT65.</p>
+<ul>
+  <li>Choisissez le mode, la bande (<b>Prior Band</b> / <b>Next Band</b>) et la fréquence audio (<b>AF ±10Hz</b>).</li>
+  <li>Renseignez l'indicatif (CALL SIGN), le locator et la puissance annoncée en dBm.</li>
+  <li><b>Manual Send</b> émet une fois, <b>RTC Send</b> aux créneaux horaires, <b>Continuous TX</b> en boucle.
+      Une horloge à l'heure exacte est indispensable.</li>
+</ul>
+<div class="note">L'émission sur une antenne demande une licence radioamateur et un filtre passe-bas, car le signal
+carré contient des harmoniques.</div>
+</div></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#3f51b5">
+<h2>9. Snapshots</h2>
+<div class="fn"><img src="img/snapshots.png" alt=""><div class="txt">
+<p>Liste les captures d'écran enregistrées sur la carte microSD (12 par page).</p>
+<ul>
+  <li>Touchez un nom, ou utilisez <b>Up</b> / <b>Down</b>, pour le sélectionner.</li>
+  <li><b>Show</b> affiche la capture, <b>Delete</b> la supprime, <b>Next Page</b> passe à la page suivante.</li>
+  <li>Le format des captures (BMP ou PNG) se règle dans la configuration (<code>SCREENSHOT_FORMAT</code>).</li>
+</ul>
+<p>Les captures peuvent aussi être copiées sur un ordinateur avec <b>Settings → USB Transfer</b>, ou, depuis la
+2.0, faites directement depuis l'appli de pilotage (chapitre 13).</p>
+</div></div>
+
+<h2 style="--c:#607d8b">10. Settings (réglages) <span class="new">2.0</span></h2>
+<div class="fn"><img src="img/settings.png" alt=""><div class="txt">
+<ul>
+  <li><b>Colours/Beep</b> : couleurs Inhouse (fond sombre) ou Daylight (fond clair, pour l'extérieur), traits
+      épais ou fins, bip des touches.</li>
+  <li><b>Configuration</b> : éditeur de tous les paramètres (voir ci-dessous).</li>
+  <li><b>Calibration</b> : étalonnages (chapitre 11).</li>
+  <li><b>DSP</b> : niveau et bruit à l'entrée de la carte de mesure (diagnostic).</li>
+  <li><b>Accu Settings</b> : seuils d'affichage de la batterie.</li>
+  <li><b>Date/Time</b> : réglage de la date et de l'heure.</li>
+  <li><b>Snapshots</b> : gestion des captures (chapitre 9).</li>
+  <li><b>USB Transfer</b> : la carte microSD devient un disque USB sur l'ordinateur ; débranchez puis
+      redémarrez pour quitter ce mode.</li>
+</ul>
+</div></div>
+</div>
+
+<div class="section" style="--c:#607d8b">
+<div class="fn"><img src="img/colours.png" alt=""><div class="txt">
+<h3>Colours / Beep</h3>
+<p>La ligne sous le titre rappelle les réglages en cours. Le mode Inhouse utilise le fond sombre du thème 2.0 ;
+Daylight passe en fond blanc pour la lecture en plein soleil.</p>
+</div></div>
+<div class="fn"><img src="img/configedit.png" alt=""><div class="txt">
+<h3>Configuration</h3>
+<p><b>&lt; Prev param</b> et <b>Next param &gt;</b> parcourent les paramètres ; les flèches <b>&lt;</b> et
+<b>&gt;</b> changent la valeur. <b>Save and exit</b> enregistre (certains paramètres demandent un redémarrage).
+Paramètres utiles :</p>
+<table>
+<tr><td><code>OSL_SELECTED</code></td><td>jeu d'étalonnage actif (A, B, C…), un par câble ou montage</td></tr>
+<tr><td><code>Z0</code></td><td>impédance de référence</td></tr>
+<tr><td><code>OSL_RLOAD/RSHORT/ROPEN</code></td><td>valeurs des étalons</td></tr>
+<tr><td><code>MEAS_NSCANS</code>, <code>PAN_NSCANS</code></td><td>moyennage (précision contre vitesse)</td></tr>
+<tr><td><code>CABLE_LEN</code></td><td>compensation de câble en cm <span class="new">2.0</span></td></tr>
+<tr><td><code>TDR Vf</code></td><td>coefficient de vélocité</td></tr>
+</table>
+</div></div>
+<div class="fn"><img src="img/accu.png" alt=""><div class="txt">
+<h3>Accu Settings</h3>
+<p>Réglez la tension de batterie pleine (MaxV) et vide (MinV) avec les boutons ±0,01, ±0,1 et ±1,0 V, puis
+<b>Set Max Value</b>. <b>Voltage Display Off</b> masque la tension dans la barre d'état.</p>
+</div></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#009688">
+<h2>11. Étalonnage</h2>
+<div class="fn"><img src="img/calib.png" alt=""><div class="txt">
+<p>Le menu <b>Settings → Calibration</b> regroupe quatre étalonnages. Seul le premier est à refaire de temps en
+temps ; les autres sont faits en usine.</p>
+<h3>OSL Calibration (with the kit)</h3>
+<p>Corrige les erreurs du pont et des câbles jusqu'au plan de mesure. Faites-le au bout du câble que vous utilisez
+pour mesurer, avec le kit SMA fourni.</p>
+<ol>
+  <li>Vérifiez dans <b>Configuration</b> les valeurs des étalons (<code>OSL_RSHORT</code>, <code>OSL_RLOAD</code>,
+      <code>OSL_ROPEN</code> : 0 Ω, 50 Ω et « Open » pour le kit fourni) et choisissez le jeu (<code>OSL_SELECTED</code>).</li>
+  <li>Lancez <b>OSL Calibration</b>, branchez le court-circuit, touchez <b>Scan short</b>.</li>
+  <li>Branchez la charge 50 Ω, touchez <b>Scan load</b> ; puis le circuit ouvert et <b>Scan open</b>.</li>
+  <li><b>Save and exit</b>. L'écran Single Freq. doit afficher <code>OSL: A, OK</code>.</li>
+</ol>
+</div></div>
+<h3>HW Calibration (first run only!)</h3>
+<p>Étalonnage matériel du pont, fait une fois en usine avec un cavalier sur la carte. Ne le relancez pas sans raison :
+un étalonnage matériel raté fausse toutes les mesures.</p>
+<h3>|S21| Gain Calibration for VNA</h3>
+<p>Référence 0 dB pour la mesure S21 : reliez ANT et VNA par un câble court, puis <b>Start</b>.</p>
+<h3>Oscillator Test (Fmax)</h3>
+<p>Cherche la fréquence fondamentale maximale que votre Si5351 atteint, puis propose de l'enregistrer
+(<code>SI5351_MAX_FREQ</code>). Au-delà, l'appareil travaille sur les harmoniques.</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#e91e63">
+<h2>12. NanoVNA-Saver et compensation de câble <span class="new">2.0</span></h2>
+<h3>Compatibilité NanoVNA</h3>
+<p>Le port série USB du Mini1300 (et le port TCP 5025 du réseau) comprend les commandes du shell NanoVNA :
+<code>info</code>, <code>version</code>, <code>sweep</code>, <code>scan</code> avec masque de sortie,
+<code>frequencies</code>, <code>data</code>, <code>pause</code>, <code>resume</code>, <code>cable</code>…
+Les logiciels écrits pour le NanoVNA, en premier lieu <b>NanoVNA-Saver</b>, peuvent donc piloter l'analyseur pour
+les mesures S11 : balayages, abaque de Smith, export Touchstone.</p>
+<ul>
+  <li><b>Par le réseau</b> : dans NanoVNA-Saver, choisissez la connexion TCP avec l'adresse du Mini1300 et le port
+      5025.</li>
+  <li><b>Par l'USB</b> : le script <code>tools/nanovna_pont.py</code> relaie le port série vers un port TCP local.</li>
+  <li>Le Mini1300 répond aussi au protocole AA-600 historique (logiciels AntScope et équivalents).</li>
+</ul>
+<h3>Compensation de câble (extension de port)</h3>
+<p>Indiquez la longueur du câble entre l'analyseur et l'antenne (0 à 3000 cm) dans le paramètre
+<code>CABLE_LEN</code>, ou par la commande <code>cable N</code>. L'appareil retire alors le déphasage de ce câble
+de chaque mesure, en utilisant le coefficient de vélocité du TDR : vous lisez l'impédance de l'antenne elle-même,
+et non celle de l'ensemble câble plus antenne. Les pertes du câble ne sont pas compensées.</p>
+
+<h2 style="--c:#00bcd4">13. Réseau <span class="new">2.0</span></h2>
+<p>Branchez un câble Ethernet sur la prise RJ45 de la carte. L'adresse est obtenue par DHCP et s'affiche en bas du
+menu principal ; l'appareil répond aussi au nom <code>mini1300.local</code>.</p>
+<table>
+<tr><th>Service</th><th>Port</th><th>Usage</th></tr>
+<tr><td>Protocole série</td><td>TCP 5025</td><td>commandes AA-600 et NanoVNA (NanoVNA-Saver, scripts)</td></tr>
+<tr><td>API JSON</td><td>HTTP 80</td><td>balayage, mesure, générateur, réglages, écran et toucher à distance</td></tr>
+</table>
+<h3>L'appli de pilotage</h3>
+<p>Le script <code>tools/mini1300_app.py</code> (Python 3, aucun module à installer) ouvre dans le navigateur une
+interface complète : courbes de ROS, R/X/|Z|, abaque de Smith et pertes de retour, bandes radioamateur
+prédéfinies, export CSV et <code>.s1p</code>, mesure ponctuelle avec L ou C équivalente, commande du générateur, et
+surtout l'<b>écran du Mini1300 en direct</b> : un clic sur l'image est un appui sur l'écran de l'analyseur.</p>
+<pre>python3 tools/mini1300_app.py                   # trouve mini1300.local et ouvre http://127.0.0.1:8130
+python3 tools/mini1300_app.py --ip 192.168.1.50 # ou l'adresse affichée par l'analyseur</pre>
+<p>Les routes de l'API sont décrites en tête du fichier <code>tools/mini1300_app.py</code>. Exemples :
+<code>/api/info</code>, <code>/api/sweep?f1=3500000&amp;f2=3800000&amp;n=101</code>, <code>/api/measure?f=7100000</code>,
+<code>/api/screen</code>, <code>/api/touch?x=240&amp;y=136</code>.</p>
+<div class="note">Le réseau n'a ni mot de passe ni chiffrement : ne branchez l'analyseur que sur un réseau local de
+confiance, jamais directement sur Internet.</div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#546e7a">
+<h2>14. Mise à jour du firmware</h2>
+<p>Le firmware se trouve dans les « releases » du dépôt GitHub (fichier <code>mini1300-2.0.bin</code>). La carte
+Discovery intègre un programmateur ST-Link accessible par la prise USB.</p>
+<ol>
+  <li>Installez <b>pyOCD</b> (<code>pip install pyocd</code>) ou l'outil STM32CubeProgrammer de ST.</li>
+  <li><b>Sauvegardez d'abord la flash d'origine</b> :
+  <pre>pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 sauvegarde.bin"</pre></li>
+  <li>Programmez le nouveau firmware :
+  <pre>pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.0.bin</pre></li>
+  <li>Relisez la flash et comparez-la au fichier pour vérifier l'écriture.</li>
+  <li>Débranchez puis rebranchez le câble USB : le port série virtuel ne revient qu'après cela.</li>
+</ol>
+<div class="note">La copie du fichier <code>.bin</code> sur le disque <code>DIS_F746NG</code> qui apparaît à
+l'ordinateur a donné chez nous une écriture incomplète : préférez pyOCD ou STM32CubeProgrammer et vérifiez
+toujours. Les étalonnages et réglages, stockés sur la carte microSD, sont conservés.</div>
+
+<h2 style="--c:#f44336">15. Limites de l'appareil et dépannage</h2>
+<h3>Ce que le Mini1300 fait bien, et moins bien</h3>
+<ul>
+  <li><b>HF et bas de la VHF</b> : mesures fiables et précises une fois l'étalonnage OSL fait, c'est l'usage idéal
+      (antennes décamétriques, boîtes d'accord, câbles, filtres).</li>
+  <li><b>Au-delà d'environ 200 à 300 MHz</b> : le Si5351 ne produit plus le signal directement, l'appareil utilise
+      ses harmoniques (3e, 5e…). Le signal est bien plus faible, la dynamique et la précision baissent : en UHF et
+      jusqu'à 1300 MHz, les mesures restent utiles pour trouver une résonance ou comparer, mais pas pour des valeurs
+      précises.</li>
+  <li><b>Un seul port de réflexion</b> : la mesure S21 existe mais n'est pas étalonnée comme celle d'un VNA à deux
+      ports complet.</li>
+  <li><b>Signal carré</b> : en mode générateur, la sortie contient des harmoniques ; filtrez-la.</li>
+</ul>
+<h3>Dépannage</h3>
+<table>
+<tr><th>Symptôme</th><th>Cause probable et remède</th></tr>
+<tr><td><code>OSL</code> non valide, mesures fausses</td><td>refaire l'étalonnage OSL (chapitre 11), vérifier le jeu
+<code>OSL_SELECTED</code></td></tr>
+<tr><td>« No signal »</td><td>fréquence au-delà de <code>SI5351_MAX_FREQ</code>, ou prise mal serrée</td></tr>
+<tr><td>Pas d'adresse réseau</td><td>câble, DHCP de la box ; le bas du menu indique l'état</td></tr>
+<tr><td>503 dans l'appli</td><td>revenir au menu principal : les mesures réseau n'y sont servies que là</td></tr>
+<tr><td>Port série USB muet après un flash</td><td>débrancher et rebrancher le câble USB</td></tr>
+<tr><td>Écran figé</td><td>appuyer sur le bouton RESET de la carte ; signaler le cas sur GitHub</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#e91e63">
+<h2>16. Nouveautés de la version 2.0</h2>
+<ul>
+  <li><b>Corrections de mesure</b> : moyennage correct des phases proches de ±180° (le signe de la réactance
+      pouvait s'inverser sur les charges à fort ROS), interpolation exacte de l'étalonnage OSL en haut de bande,
+      boucle de remesure bornée, protocole AA-600 et émulation miniVNA corrigés.</li>
+  <li><b>Plantages corrigés</b> : dessins hors de l'écran qui écrasaient la mémoire, notamment dans Single Freq.
+      et Find Freq.</li>
+  <li><b>Nouvelle interface</b> : polices lissées Roboto, menu principal en couleurs avec icônes, boutons arrondis,
+      bandeaux de titre, écran de démarrage.</li>
+  <li><b>Fonctions reprises des VNA</b> : shell compatible NanoVNA (NanoVNA-Saver), extension de port
+      (compensation de câble).</li>
+  <li><b>Réseau</b> : Ethernet, DHCP, <code>mini1300.local</code>, protocole série sur TCP 5025, API JSON, appli de
+      pilotage avec écran et toucher à distance.</li>
+</ul>
+<h3>Références</h3>
+<ul>
+  <li>Firmware et sources : https://github.com/thomz0r/mini1300-firmware</li>
+  <li>Projet d'origine EU1KY AA v3 : https://github.com/EU1KY/eu1ky_aa_v3</li>
+  <li>Version KD8CEC / DH1AKF (1.0A) : https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf</li>
+  <li>Notice française du Mini1300 (REF) : https://arpa.r-e-f.org/wp-content/uploads/2022/02/Mini1300.pdf</li>
+  <li>Notice anglaise du constructeur : https://www.radiomanual.info/schemi/ACC_instrument/Mini-1300_user.pdf</li>
+  <li>NanoVNA-Saver : https://github.com/NanoVNA-Saver/nanovna-saver</li>
+</ul>
+<p class="legend">Ce manuel est un texte original écrit pour le firmware 2.0 ; les notices citées appartiennent à
+leurs auteurs. Mini1300 désigne l'appareil commercial ; ce document n'est pas publié par son fabricant.</p>
+</div>
+
+</body>
+</html>

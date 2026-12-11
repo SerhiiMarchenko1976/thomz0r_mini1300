@@ -11,6 +11,14 @@ analyzer can be driven entirely from a computer over the network.
 |---|---|
 | ![Original main menu](docs/img/menu_original.png) | ![2.0 main menu](docs/img/menu_v2.png) |
 
+## User manual
+
+Complete manual for version 2.0 (every screen, calibration, network, firmware update, limits of the instrument):
+
+- **English**: [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
+- **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
+- **Firmware**: [mini1300-2.0.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0.bin)
+
 ## What's new
 
 ### Network (2.0)
@@ -70,6 +78,13 @@ Found by a review of the 1.0A sources; also proposed upstream
 - **Audio**: status flags shared with DMA interrupts were not `volatile`.
 - Functions that did not always return a value, strict-aliasing violations, a pointer decremented instead of its
   value (`adf4350.c`), and other small fixes. FFT initialised once and power computed without `sqrt`/`powf`.
+
+### Stability and remaining screens (2.0 update)
+- **Crashes fixed**: some original screens (Single Freq., Find Freq.) drew outside the screen; an empty rectangle
+  gave a negative size, hence a huge fill that overwrote the network memory. Drawing functions are now clipped to the
+  screen, and a guard zone separates the display from the Ethernet buffers.
+- **Colourful theme extended** to Settings and its sub-screens (Colours, Configuration, Calibration, Accu), Quartz,
+  TDR, RF Generator and Snapshots: title bar, dark background, rounded buttons.
 
 ### Memory (2.0)
 Calibration tables and work buffers moved from internal RAM to SDRAM, freeing 263 KB for the network stack.

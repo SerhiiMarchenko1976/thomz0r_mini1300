@@ -11,6 +11,14 @@ une interface tactile modernisée, la compatibilité NanoVNA-Saver, la compensat
 |---|---|
 | ![Menu d'origine](docs/img/menu_original.png) | ![Menu 2.0](docs/img/menu_v2.png) |
 
+## Manuel d'utilisation
+
+Manuel complet de la version 2.0 (tous les écrans, étalonnage, réseau, mise à jour, limites de l'appareil) :
+
+- **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
+- **English** : [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
+- **Firmware** : [mini1300-2.0.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0.bin)
+
 ## Nouveautés
 
 ### Réseau (2.0)
@@ -75,6 +83,13 @@ Trouvées en relisant les sources de la 1.0A ; proposées aussi au dépôt d'ori
 - Fonctions qui ne renvoyaient pas toujours de valeur, violations de l'aliasing strict, un pointeur décrémenté à la
   place de sa valeur (`adf4350.c`) et autres petites corrections. FFT initialisée une seule fois et puissance
   calculée sans `sqrt`/`powf`.
+
+### Stabilité et écrans restants (mise à jour de la 2.0)
+- **Plantages corrigés** : certains écrans d'origine (Single Freq., Find Freq.) dessinaient hors de l'écran ; un
+  rectangle vide donnait une taille négative, donc un remplissage géant qui écrasait la mémoire réseau. Les fonctions
+  de dessin sont maintenant bornées à l'écran, et une zone de garde sépare l'écran des tampons Ethernet.
+- **Thème coloré étendu** à Settings et ses sous-écrans (Colours, Configuration, Calibration, Accu), Quartz, TDR,
+  RF Generator et Snapshots : bandeau de titre, fond sombre, boutons arrondis.
 
 ### Mémoire (2.0)
 Tables de calibration et tampons de travail déplacés de la RAM interne vers la SDRAM : 263 Ko libérés pour le réseau.

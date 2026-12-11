@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mini1300 — User manual, firmware 2.0</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<div class="cover">
+  <img src="img/menu.png" alt="2.0 main menu">
+  <h1>Mini1300</h1>
+  <div class="sub">Antenna analyzer 0.1 – 1300 MHz<br>User manual — firmware 2.0</div>
+  <div class="meta">
+    EU1KY AA v3 · DH1AKF · KD8CEC firmware, TomZ edition<br>
+    https://github.com/thomz0r/mini1300-firmware<br>
+    Original text under the GPL v3 licence, like the firmware. For version 2.0, this manual replaces<br>
+    the leaflets supplied with the unit (see "References" at the end).
+  </div>
+</div>
+
+<div class="section toc">
+<h2>Contents</h2>
+<ol>
+  <li>Overview and specifications</li>
+  <li>Getting started</li>
+  <li>The main menu</li>
+  <li>Measurements: Single Freq., Sweep, Multi SWR, Tune SWR</li>
+  <li>S21 Gain (two-port mode)</li>
+  <li>Tools: Find Freq., Quartz, TDR, L/C Meter</li>
+  <li>Audio: Audio DSP and Voice Keyer</li>
+  <li>RF generator and WSPR/FT8</li>
+  <li>Snapshots (screen captures)</li>
+  <li>Settings</li>
+  <li>Calibration</li>
+  <li>NanoVNA-Saver and cable compensation</li>
+  <li>Network: Ethernet, API and desktop app</li>
+  <li>Firmware update</li>
+  <li>Limits of the instrument and troubleshooting</li>
+  <li>What's new in 2.0, and references</li>
+</ol>
+
+<h3 style="--c:#e91e63">Conventions</h3>
+<p>Button names are written as they appear on the screen: <b>Set Frequency</b>, <b>Exit</b>, and so on. The
+<span class="new">2.0</span> badge marks a function that is new or changed in firmware 2.0. "ANT" is the main
+measurement connector (S11), "VNA" the second connector used for transmission measurements (S21).</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#2196f3">
+<h2>1. Overview and specifications</h2>
+<p>The Mini1300 is a touch-screen antenna analyzer built around an STM32F746G-Discovery board (Cortex-M7
+microcontroller, 4.3-inch display) and a measurement bridge driven by an Si5351 synthesizer. It measures the complex
+impedance of a load on its connector, derives SWR, resistance and reactance, |Z| and return loss, and shows them as
+numbers, graphs or a Smith chart.</p>
+<p>The original firmware is by Yury Kuchura (EU1KY), extended by DH1AKF and KD8CEC. Version 2.0, described here,
+fixes measurement errors and crashes, modernises the interface and adds network control.</p>
+
+<h3>Main specifications</h3>
+<table>
+<tr><th>Frequency range</th><td>0.1 to 1300 MHz, continuous (above roughly 200 to 300 MHz the analyzer works on the
+synthesizer's harmonics, see chapter 15)</td></tr>
+<tr><th>Reference impedance</th><td>50 Ω (adjustable: <code>Z0</code> setting)</td></tr>
+<tr><th>Measured values</th><td>SWR, R, ±jX, |Z|, return loss, equivalent L or C, Q</td></tr>
+<tr><th>Modes</th><td>single point, sweep (panoramic), multiple frequencies, TDR, S21, L/C meter, crystal</td></tr>
+<tr><th>SWR range</th><td>1.0 to 1999 in single point, 1.0 to 20 in sweep</td></tr>
+<tr><th>Connectors</th><td>ANT: N female (S11); VNA: SMA (S21)</td></tr>
+<tr><th>Display</th><td>4.3-inch TFT, 480 × 272 pixels, capacitive touch (no physical buttons)</td></tr>
+<tr><th>Power</th><td>USB or internal Li-ion battery with charger (5 V, 1.5 A max.)</td></tr>
+<tr><th>Storage</th><td>microSD card (calibrations, settings, captures, measurement files)</td></tr>
+<tr><th>Interfaces</th><td>USB (virtual serial port, card reader), Ethernet RJ45 <span class="new">2.0</span>,
+board audio jacks</td></tr>
+<tr><th>Size, weight</th><td>about 133 × 85 × 29 mm, 550 g</td></tr>
+<tr><th>Accessories</th><td>SMA short / load / open calibration kit</td></tr>
+</table>
+<p class="legend">Manufacturer's indicative values; they vary between production batches.</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#009688">
+<h2>2. Getting started</h2>
+<h3>Power on</h3>
+<p>The unit starts as soon as it is powered from USB or its battery. The TomZ boot screen shows for a few seconds,
+then the main menu. Without a microSD card the analyzer works but cannot store calibrations or captures: keep the
+card in place.</p>
+<h3>Charging the battery</h3>
+<p>Use a 5 V USB charger able to deliver 1.5 A. Battery voltage and percentage are shown at the bottom right of the
+main menu. The display thresholds are set in <b>Settings → Accu Settings</b>.</p>
+<h3>First use</h3>
+<ol>
+  <li>Connect the cable or antenna to be measured to the <b>ANT</b> connector.</li>
+  <li>Check that the calibration is valid: in <b>Single Freq.</b>, the top right corner must read
+      <code>OSL: A, OK</code> and <code>HW cal: OK</code>. Otherwise run the calibration in chapter 11.</li>
+  <li>Pick a function in the main menu. <b>Home</b> or <b>Exit</b> returns to the menu.</li>
+</ol>
+<div class="note">Never measure an antenna while a nearby transmitter is on the air: a few volts on the ANT
+connector are enough to destroy the bridge. Discharge the antenna (static) by briefly shorting the cable's centre
+conductor to ground before connecting it.</div>
+<h3>The touch screen</h3>
+<p>The screen is capacitive: a light touch is enough. Buttons act when the finger is lifted. In frequency screens,
+holding a <b>+</b> or <b>−</b> button repeats the step faster and faster.</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#673ab7">
+<h2>3. The main menu</h2>
+<div class="shot"><img src="img/menu.png" alt=""><div class="cap">Firmware 2.0 main menu (the IP address is masked
+in this capture)</div></div>
+<p>Each function has its own colour; sub-screens repeat that colour in their title bar.</p>
+<table>
+<tr><th>Row</th><th>Tiles</th></tr>
+<tr><td>Measurement</td><td>Single Freq. · Sweep · Multi SWR · Tune SWR · S21 Gain</td></tr>
+<tr><td>Tools</td><td>Find Freq. · Quartz · TDR · L/C Meter · Audio DSP</td></tr>
+<tr><td>Setup / Signal Generator</td><td>Settings · Snapshots · Voice Keyer · RF Gen. · WSPR/FT8</td></tr>
+</table>
+<h3>Status bar</h3>
+<ul>
+  <li>Left: network state <span class="new">2.0</span>: <code>LAN</code> and the IP address, <code>DHCP...</code>
+      while the address is being obtained, or <code>pas de cable</code> (no cable).</li>
+  <li>Centre: date and time (internal clock, or RTC module if fitted).</li>
+  <li>Right: battery voltage and charge.</li>
+  <li>Top right: firmware version.</li>
+</ul>
+<p>The serial protocol (USB or network) and measurements requested over the network are served only while the main
+menu is displayed. The remote screen and remote touch work everywhere.</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#2196f3">
+<h2>4. Measurements</h2>
+<div class="fn"><img src="img/single.png" alt=""><div class="txt">
+<h3>Single Freq.: one frequency</h3>
+<p>Continuously shows, at the chosen frequency, the SWR, series resistance Rs and reactance Xs, and the equivalent
+capacitance or inductance (Cs or Ls). The MCL line gives the matched cable loss, |Z| the magnitude.</p>
+<ul>
+  <li>The top row moves the frequency by ±10 kHz, ±100 kHz or ±500 kHz; <b>Set Frequency</b> opens the keypad.</li>
+  <li>Touching the values area toggles between the series and parallel equivalent circuits.</li>
+  <li><b>LC match</b> (or a tap on the chart) computes the two L-C networks that transform the measured impedance
+      to 50 Ω.</li>
+  <li>The small bottom graph plots SWR over ±500 kHz around the frequency.</li>
+  <li>Top right: signal present, and validity of the OSL and hardware calibrations.</li>
+  <li><b>Save Snapshot</b> stores the screen on the microSD card.</li>
+</ul>
+</div></div>
+
+<div class="fn"><img src="img/sweep.png" alt=""><div class="txt">
+<h3>Sweep: panoramic sweep</h3>
+<p>Plots a value over a frequency range: SWR, R/X, |Z|, return loss or Smith chart.</p>
+<ul>
+  <li>Touching the top of the graph opens the range selection: a ham band, or any centre frequency and span.</li>
+  <li>Touching the middle of the graph changes the graph type.</li>
+  <li><b>&lt;</b> and <b>&gt;</b> move the cursor; its values appear at the top.</li>
+  <li><b>Z−</b> / <b>Z+</b> zoom; <b>M1</b> to <b>M3</b> store and recall sweeps.</li>
+  <li><b>Scan</b> runs one sweep, <b>Auto(fast)</b> sweeps continuously.</li>
+  <li><b>Load</b> reloads a stored sweep; <b>Save Snapshot</b> stores the screen and, depending on the
+      <code>S1P FILE TYPE</code> setting, the measurement file.</li>
+  <li><b>Menu2</b> gives access to secondary options.</li>
+</ul>
+</div></div>
+</div>
+
+<div class="section" style="--c:#673ab7">
+<div class="fn"><img src="img/multi.png" alt=""><div class="txt">
+<h3>Multi SWR: several frequencies at once</h3>
+<p>Watches SWR and impedance on five frequencies, for example the bands of a multiband antenna. Each row shows the
+frequency, SWR, a small graph and R + jX.</p>
+<ul>
+  <li>Touch a frequency (or an empty row) to change it; <b>Cancel</b> in the frequency window removes the row.</li>
+  <li>Frequencies are saved. <b>Antenna Prior</b> / <b>Antenna Next</b> switch between frequency sets (one set per
+      antenna).</li>
+</ul>
+</div></div>
+
+<div class="fn"><img src="img/tune.png" alt=""><div class="txt">
+<h3 style="--c:#e91e63">Tune SWR: tuning by ear</h3>
+<p>Made for adjusting an antenna or a tuner without looking at the screen. A bar follows the SWR and a tone is
+played: the lower the SWR, the lower the pitch.</p>
+<ul>
+  <li><b>SWR &gt; 2.0</b> and <b>SWR &gt; 3.0</b> set the threshold: the bar is green below it, red above.</li>
+  <li><b>Gen Tone</b> turns the tone on or off.</li>
+</ul>
+</div></div>
+
+<h2 style="--c:#ff9800">5. S21 Gain (transmission)</h2>
+<div class="fn"><img src="img/s21.png" alt=""><div class="txt">
+<p>Measures gain or loss between the ANT connector (output) and the VNA connector (input), for a filter, an
+attenuator or an amplifier. The scale is in dB.</p>
+<ol>
+  <li>Run the <b>|S21| Gain Calibration</b> once (chapter 11), with ANT and VNA joined by a short cable.</li>
+  <li>Insert the device under test between ANT and VNA.</li>
+  <li><b>Freq</b> sets the range, <b>Scan</b> measures, <b>Auto</b> repeats, the magnifiers zoom and <b>Snap</b>
+      stores the screen.</li>
+</ol>
+</div></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#4caf50">
+<h2>6. Tools</h2>
+<div class="fn"><img src="img/find.png" alt=""><div class="txt">
+<h3>Find Freq.: frequency finder</h3>
+<p>Finds the frequency of a signal present on the connector (oscillator, low-power transmitter through an
+attenuator) by analysing the received spectrum.</p>
+<ul>
+  <li><b>Full Scale</b> scans the whole range, <b>One Band</b> a single band.</li>
+  <li><b>Auto</b> scans continuously, <b>Frequency</b> sets the range, <b>Spectrum</b> shows the spectrum.</li>
+  <li><b>Test</b> turns on a 3.5 MHz test signal to check operation.</li>
+</ul>
+<div class="note">Keep the input level very low: use a generous attenuator.</div>
+</div></div>
+
+<div class="fn"><img src="img/quartz.png" alt=""><div class="txt">
+<h3 style="--c:#795548">Quartz: crystal parameters <span class="new">2.0</span></h3>
+<p>Measures a crystal's equivalent circuit: series and parallel frequencies Fs and Fp, motional capacitance Cs,
+inductance Ls, resistance Rs, quality factor Q and shunt capacitance C0.</p>
+<ol>
+  <li><b>Set Frequency</b>: enter the crystal's approximate frequency.</li>
+  <li><b>Calibrate OPEN</b>: with the socket empty, the analyzer measures the fixture's stray capacitance.</li>
+  <li>Insert the crystal, then <b>Start</b>. Touch the screen to go from the first measurement (±500 kHz) to the
+      fine one.</li>
+</ol>
+</div></div>
+</div>
+
+<div class="section" style="--c:#00bcd4">
+<div class="fn"><img src="img/tdr.png" alt=""><div class="txt">
+<h3>TDR: time-domain reflectometry <span class="new">2.0</span></h3>
+<p>Computes, from a sweep, the response of a cable over time: it shows the electrical length and the position of a
+fault (short, open, damaged connector). The right scale gives the impedance encountered.</p>
+<ul>
+  <li><b>10m</b>, <b>50m</b>, <b>150m</b>, <b>300m</b>: maximum length analysed (the active range is coloured).</li>
+  <li><b>Scan</b> measures; the cursor jumps to the largest discontinuity. The arrows at the left and right edges
+      of the graph move it.</li>
+  <li><b>Chg.Vf</b> sets the cable's velocity factor (0.66 for solid RG58, about 0.8 for foam dielectric), for the
+      session or stored permanently.</li>
+  <li><b>Variant</b> changes the display mode, <b>Save</b> stores the screen.</li>
+</ul>
+</div></div>
+
+<div class="fn"><img src="img/lc.png" alt=""><div class="txt">
+<h3 style="--c:#ff5722">L/C Meter</h3>
+<p>Measures a coil or capacitor on the connector or on the L/C probe, at a test frequency chosen in the top row
+(0.1 to 25 MHz).</p>
+<ul>
+  <li>Calibrate the probe first: <b>SET SHORT</b>, <b>SET LOAD</b> (50 Ω), <b>SET OPEN</b>, then
+      <b>Apply &amp; Save</b>.</li>
+  <li><b>Mode L/C</b> selects inductance or capacitance; <b>Probe Prior</b> / <b>Probe Next</b> select the probe
+      (several calibration sets).</li>
+  <li>Pick a test frequency where the component's reactance stays moderate (a few ohms to a few hundred ohms) for
+      best accuracy.</li>
+</ul>
+</div></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#9c27b0">
+<h2>7. Audio</h2>
+<div class="fn"><img src="img/dsp.png" alt=""><div class="txt">
+<h3>Audio DSP</h3>
+<p>Digital audio filter for reception: the sound entering the board is filtered and sent to the headphone output,
+with a spectrum and waterfall display.</p>
+<ul>
+  <li><b>Pass through</b>: no filter; <b>BPF(50Hz)</b>: narrow band-pass for CW; <b>User Filter</b>: custom filter.</li>
+  <li><b>Fine Tune ±1Hz</b> moves the filter centre; <b>Save Config</b> stores the settings.</li>
+</ul>
+<div class="note">While Audio DSP runs, firmware 2.0 stops answering on the network: go back to the main menu to
+get it back.</div>
+</div></div>
+
+<div class="fn"><img src="img/voice.png" alt=""><div class="txt">
+<h3 style="--c:#f44336">Voice Keyer</h3>
+<p>Message recorder for transmitting (CQ calls, contests): fourteen slots, playback with PTT control and automatic
+repeat.</p>
+<ul>
+  <li>Pick a slot, then <b>Record</b> to record and <b>Play</b> to send it.</li>
+  <li><b>PTT Control</b> keys the transmitter during playback.</li>
+  <li><b>Repeat</b> and the interval set the repetition; record and play volumes are set below.</li>
+</ul>
+</div></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#afbe28">
+<h2>8. RF generator and WSPR/FT8</h2>
+<div class="fn"><img src="img/rfgen.png" alt=""><div class="txt">
+<h3>RF Generator <span class="new">2.0</span></h3>
+<p>Turns the unit into a signal generator (square wave from the Si5351, rich in harmonics).</p>
+<ul>
+  <li>The right-hand buttons change the frequency by ±10 Hz to ±0.5 MHz; <b>Frequency</b> opens the keypad.</li>
+  <li><b>AM</b> modulates the signal at 500 Hz, <b>FM</b> shifts it by ±150 Hz; the active button turns orange.
+      Touch the screen to stop the modulation.</li>
+  <li>The left side continuously shows raw measurements and whether a signal is present.</li>
+</ul>
+</div></div>
+
+<div class="fn"><img src="img/wspr.png" alt=""><div class="txt">
+<h3 style="--c:#03a9f4">WSPR/FT8</h3>
+<p>Very low power beacon transmitter for the WSPR, FT8, FT4 and JT65 digital modes.</p>
+<ul>
+  <li>Choose the mode, the band (<b>Prior Band</b> / <b>Next Band</b>) and the audio frequency (<b>AF ±10Hz</b>).</li>
+  <li>Enter the call sign, locator and announced power in dBm.</li>
+  <li><b>Manual Send</b> transmits once, <b>RTC Send</b> at the time slots, <b>Continuous TX</b> in a loop. An
+      accurate clock is essential.</li>
+</ul>
+<div class="note">Transmitting on an antenna requires an amateur licence and a low-pass filter, because the square
+wave carries harmonics.</div>
+</div></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#3f51b5">
+<h2>9. Snapshots</h2>
+<div class="fn"><img src="img/snapshots.png" alt=""><div class="txt">
+<p>Lists the screen captures stored on the microSD card (12 per page).</p>
+<ul>
+  <li>Touch a name, or use <b>Up</b> / <b>Down</b>, to select it.</li>
+  <li><b>Show</b> displays the capture, <b>Delete</b> deletes it, <b>Next Page</b> goes to the next page.</li>
+  <li>The capture format (BMP or PNG) is set in the configuration (<code>SCREENSHOT_FORMAT</code>).</li>
+</ul>
+<p>Captures can also be copied to a computer with <b>Settings → USB Transfer</b>, or, since 2.0, taken directly from
+the desktop app (chapter 13).</p>
+</div></div>
+
+<h2 style="--c:#607d8b">10. Settings <span class="new">2.0</span></h2>
+<div class="fn"><img src="img/settings.png" alt=""><div class="txt">
+<ul>
+  <li><b>Colours/Beep</b>: Inhouse colours (dark background) or Daylight (white background, for outdoors), thick or
+      thin lines, key beep.</li>
+  <li><b>Configuration</b>: editor for all parameters (see below).</li>
+  <li><b>Calibration</b>: calibrations (chapter 11).</li>
+  <li><b>DSP</b>: level and noise at the measurement board input (diagnostics).</li>
+  <li><b>Accu Settings</b>: battery display thresholds.</li>
+  <li><b>Date/Time</b>: set date and time.</li>
+  <li><b>Snapshots</b>: capture manager (chapter 9).</li>
+  <li><b>USB Transfer</b>: the microSD card becomes a USB drive on the computer; unplug and restart to leave this
+      mode.</li>
+</ul>
+</div></div>
+</div>
+
+<div class="section" style="--c:#607d8b">
+<div class="fn"><img src="img/colours.png" alt=""><div class="txt">
+<h3>Colours / Beep</h3>
+<p>The line under the title shows the current settings. Inhouse mode uses the dark background of the 2.0 theme;
+Daylight switches to a white background for reading in sunlight.</p>
+</div></div>
+<div class="fn"><img src="img/configedit.png" alt=""><div class="txt">
+<h3>Configuration</h3>
+<p><b>&lt; Prev param</b> and <b>Next param &gt;</b> step through the parameters; the <b>&lt;</b> and <b>&gt;</b>
+arrows change the value. <b>Save and exit</b> saves (some parameters need a restart). Useful parameters:</p>
+<table>
+<tr><td><code>OSL_SELECTED</code></td><td>active calibration set (A, B, C…), one per cable or fixture</td></tr>
+<tr><td><code>Z0</code></td><td>reference impedance</td></tr>
+<tr><td><code>OSL_RLOAD/RSHORT/ROPEN</code></td><td>calibration standard values</td></tr>
+<tr><td><code>MEAS_NSCANS</code>, <code>PAN_NSCANS</code></td><td>averaging (accuracy versus speed)</td></tr>
+<tr><td><code>CABLE_LEN</code></td><td>cable compensation in cm <span class="new">2.0</span></td></tr>
+<tr><td><code>TDR Vf</code></td><td>velocity factor</td></tr>
+</table>
+</div></div>
+<div class="fn"><img src="img/accu.png" alt=""><div class="txt">
+<h3>Accu Settings</h3>
+<p>Set the full (MaxV) and empty (MinV) battery voltages with the ±0.01, ±0.1 and ±1.0 V buttons, then
+<b>Set Max Value</b>. <b>Voltage Display Off</b> hides the voltage in the status bar.</p>
+</div></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#009688">
+<h2>11. Calibration</h2>
+<div class="fn"><img src="img/calib.png" alt=""><div class="txt">
+<p><b>Settings → Calibration</b> holds four calibrations. Only the first needs to be redone from time to time; the
+others are done at the factory.</p>
+<h3>OSL Calibration (with the kit)</h3>
+<p>Corrects bridge and cable errors up to the measurement plane. Do it at the end of the cable you measure with,
+using the supplied SMA kit.</p>
+<ol>
+  <li>In <b>Configuration</b>, check the standard values (<code>OSL_RSHORT</code>, <code>OSL_RLOAD</code>,
+      <code>OSL_ROPEN</code>: 0 Ω, 50 Ω and "Open" for the supplied kit) and choose the set (<code>OSL_SELECTED</code>).</li>
+  <li>Start <b>OSL Calibration</b>, connect the short, touch <b>Scan short</b>.</li>
+  <li>Connect the 50 Ω load, touch <b>Scan load</b>; then the open and <b>Scan open</b>.</li>
+  <li><b>Save and exit</b>. The Single Freq. screen must show <code>OSL: A, OK</code>.</li>
+</ol>
+</div></div>
+<h3>HW Calibration (first run only!)</h3>
+<p>Hardware calibration of the bridge, done once at the factory with a jumper on the board. Do not run it without a
+reason: a failed hardware calibration spoils every measurement.</p>
+<h3>|S21| Gain Calibration for VNA</h3>
+<p>0 dB reference for S21: join ANT and VNA with a short cable, then <b>Start</b>.</p>
+<h3>Oscillator Test (Fmax)</h3>
+<p>Finds the highest fundamental frequency your Si5351 reaches and offers to store it (<code>SI5351_MAX_FREQ</code>).
+Above it, the analyzer works on harmonics.</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#e91e63">
+<h2>12. NanoVNA-Saver and cable compensation <span class="new">2.0</span></h2>
+<h3>NanoVNA compatibility</h3>
+<p>The Mini1300's USB serial port (and network port TCP 5025) understands the NanoVNA shell commands:
+<code>info</code>, <code>version</code>, <code>sweep</code>, <code>scan</code> with output mask,
+<code>frequencies</code>, <code>data</code>, <code>pause</code>, <code>resume</code>, <code>cable</code>…
+Software written for the NanoVNA, first of all <b>NanoVNA-Saver</b>, can therefore drive the analyzer for S11
+measurements: sweeps, Smith chart, Touchstone export.</p>
+<ul>
+  <li><b>Over the network</b>: in NanoVNA-Saver, choose the TCP connection with the Mini1300's address and port 5025.</li>
+  <li><b>Over USB</b>: the <code>tools/nanovna_pont.py</code> script bridges the serial port to a local TCP port.</li>
+  <li>The Mini1300 also answers the historic AA-600 protocol (AntScope and similar software).</li>
+</ul>
+<h3>Cable compensation (port extension)</h3>
+<p>Enter the length of the cable between the analyzer and the antenna (0 to 3000 cm) in the <code>CABLE_LEN</code>
+parameter or with the <code>cable N</code> command. The analyzer then removes that cable's phase shift from every
+measurement, using the TDR velocity factor: you read the impedance of the antenna itself, not of cable plus
+antenna. Cable loss is not compensated.</p>
+
+<h2 style="--c:#00bcd4">13. Network <span class="new">2.0</span></h2>
+<p>Plug an Ethernet cable into the board's RJ45 jack. The address is obtained by DHCP and shown at the bottom of the
+main menu; the analyzer also answers as <code>mini1300.local</code>.</p>
+<table>
+<tr><th>Service</th><th>Port</th><th>Use</th></tr>
+<tr><td>Serial protocol</td><td>TCP 5025</td><td>AA-600 and NanoVNA commands (NanoVNA-Saver, scripts)</td></tr>
+<tr><td>JSON API</td><td>HTTP 80</td><td>sweep, measurement, generator, settings, remote screen and touch</td></tr>
+</table>
+<h3>The desktop app</h3>
+<p>The <code>tools/mini1300_app.py</code> script (Python 3, nothing to install) opens a complete interface in the
+browser: SWR, R/X/|Z|, Smith chart and return-loss plots, ham-band presets, CSV and <code>.s1p</code> export,
+single-frequency measurement with equivalent L or C, generator control and, above all, the <b>Mini1300 screen
+live</b>: a click on the picture is a touch on the analyzer's screen.</p>
+<pre>python3 tools/mini1300_app.py                   # finds mini1300.local, opens http://127.0.0.1:8130
+python3 tools/mini1300_app.py --ip 192.168.1.50 # or the address shown on the analyzer</pre>
+<p>The API routes are described at the top of <code>tools/mini1300_app.py</code>. Examples: <code>/api/info</code>,
+<code>/api/sweep?f1=3500000&amp;f2=3800000&amp;n=101</code>, <code>/api/measure?f=7100000</code>,
+<code>/api/screen</code>, <code>/api/touch?x=240&amp;y=136</code>.</p>
+<div class="note">The network has no password and no encryption: connect the analyzer only to a trusted local
+network, never directly to the Internet.</div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#546e7a">
+<h2>14. Firmware update</h2>
+<p>The firmware is in the GitHub repository's releases (file <code>mini1300-2.0.bin</code>). The Discovery board
+has a built-in ST-Link programmer reached through the USB jack.</p>
+<ol>
+  <li>Install <b>pyOCD</b> (<code>pip install pyocd</code>) or ST's STM32CubeProgrammer.</li>
+  <li><b>Back up the original flash first</b>:
+  <pre>pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 backup.bin"</pre></li>
+  <li>Program the new firmware:
+  <pre>pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.0.bin</pre></li>
+  <li>Read the flash back and compare it with the file to check the write.</li>
+  <li>Unplug and replug the USB cable: the virtual serial port only comes back after that.</li>
+</ol>
+<div class="note">Copying the <code>.bin</code> file to the <code>DIS_F746NG</code> drive that appears on the computer
+gave us an incomplete write: prefer pyOCD or STM32CubeProgrammer and always check. Calibrations and settings, stored
+on the microSD card, are kept.</div>
+
+<h2 style="--c:#f44336">15. Limits of the instrument and troubleshooting</h2>
+<h3>What the Mini1300 does well, and less well</h3>
+<ul>
+  <li><b>HF and low VHF</b>: reliable, accurate measurements once the OSL calibration is done; this is the ideal use
+      (HF antennas, tuners, cables, filters).</li>
+  <li><b>Above roughly 200 to 300 MHz</b>: the Si5351 no longer produces the signal directly and the analyzer uses
+      its harmonics (3rd, 5th…). The signal is much weaker and dynamic range and accuracy drop: in UHF and up to
+      1300 MHz, measurements are still useful to find a resonance or compare, not for precise values.</li>
+  <li><b>One reflection port</b>: the S21 measurement exists but is not calibrated like that of a full two-port VNA.</li>
+  <li><b>Square wave</b>: in generator mode, the output carries harmonics; filter it.</li>
+</ul>
+<h3>Troubleshooting</h3>
+<table>
+<tr><th>Symptom</th><th>Likely cause and fix</th></tr>
+<tr><td><code>OSL</code> not valid, wrong readings</td><td>redo the OSL calibration (chapter 11), check the
+<code>OSL_SELECTED</code> set</td></tr>
+<tr><td>"No signal"</td><td>frequency above <code>SI5351_MAX_FREQ</code>, or loose connector</td></tr>
+<tr><td>No network address</td><td>cable, router DHCP; the bottom of the menu shows the state</td></tr>
+<tr><td>503 in the app</td><td>go back to the main menu: network measurements are served only there</td></tr>
+<tr><td>USB serial port silent after flashing</td><td>unplug and replug the USB cable</td></tr>
+<tr><td>Frozen screen</td><td>press the board's RESET button; report it on GitHub</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<div class="section" style="--c:#e91e63">
+<h2>16. What's new in 2.0</h2>
+<ul>
+  <li><b>Measurement fixes</b>: correct averaging of phases near ±180° (the reactance sign could flip on high-SWR
+      loads), exact OSL calibration interpolation at the top of the band, bounded re-measure loop, AA-600 protocol and
+      miniVNA emulation fixed.</li>
+  <li><b>Crashes fixed</b>: drawing outside the screen that overwrote memory, notably in Single Freq. and Find Freq.</li>
+  <li><b>New interface</b>: anti-aliased Roboto fonts, colourful main menu with icons, rounded buttons, title bars,
+      boot screen.</li>
+  <li><b>Functions taken from VNAs</b>: NanoVNA-compatible shell (NanoVNA-Saver), port extension (cable
+      compensation).</li>
+  <li><b>Network</b>: Ethernet, DHCP, <code>mini1300.local</code>, serial protocol on TCP 5025, JSON API, desktop app
+      with remote screen and touch.</li>
+</ul>
+<h3>References</h3>
+<ul>
+  <li>Firmware and sources: https://github.com/thomz0r/mini1300-firmware</li>
+  <li>Original EU1KY AA v3 project: https://github.com/EU1KY/eu1ky_aa_v3</li>
+  <li>KD8CEC / DH1AKF version (1.0A): https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf</li>
+  <li>French Mini1300 leaflet (REF): https://arpa.r-e-f.org/wp-content/uploads/2022/02/Mini1300.pdf</li>
+  <li>Manufacturer's English leaflet: https://www.radiomanual.info/schemi/ACC_instrument/Mini-1300_user.pdf</li>
+  <li>NanoVNA-Saver: https://github.com/NanoVNA-Saver/nanovna-saver</li>
+</ul>
+<p class="legend">This manual is an original text written for firmware 2.0; the leaflets cited belong to their
+authors. Mini1300 is the name of the commercial unit; this document is not published by its manufacturer.</p>
+</div>
+
+</body>
+</html>

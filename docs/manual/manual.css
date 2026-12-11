@@ -1,0 +1,40 @@
+/* Mini1300 2.0 user manual, print stylesheet (A4) */
+@page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+* { box-sizing: border-box; }
+body { font-family: "Roboto", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.2pt; line-height: 1.42;
+       color: #1d2128; margin: 0; }
+h1, h2, h3 { font-weight: 700; color: #12151b; }
+h2 { font-size: 16pt; margin: 0 0 6pt; padding: 4pt 0 4pt 10pt; border-left: 6pt solid var(--c, #607d8b);
+     background: #f1f3f6; page-break-after: avoid; }
+h3 { font-size: 12pt; margin: 12pt 0 4pt; color: var(--c, #37474f); page-break-after: avoid; }
+p { margin: 0 0 6pt; }
+ul, ol { margin: 0 0 7pt; padding-left: 16pt; }
+li { margin: 1.5pt 0; }
+code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.8pt; background: #eef0f3; padding: 0 2pt;
+       border-radius: 2pt; }
+pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.6pt; background: #1d2128; color: #e8ecf1;
+      padding: 7pt 9pt; border-radius: 4pt; white-space: pre-wrap; page-break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 9pt; font-size: 9.4pt; page-break-inside: avoid; }
+th, td { border: 0.6pt solid #cfd5dc; padding: 3pt 6pt; text-align: left; vertical-align: top; }
+th { background: #eef0f3; }
+.section { page-break-before: always; }
+.fn { display: flex; gap: 12pt; align-items: flex-start; margin: 8pt 0 12pt; page-break-inside: avoid; }
+.fn img { width: 82mm; flex: none; border-radius: 3pt; box-shadow: 0 0 0 0.6pt #9aa3ad; }
+.fn .txt { flex: 1; }
+.fn .txt h3 { margin-top: 0; }
+.shot { text-align: center; margin: 6pt 0 10pt; page-break-inside: avoid; }
+.shot img { width: 120mm; border-radius: 3pt; box-shadow: 0 0 0 0.6pt #9aa3ad; }
+.shot .cap { font-size: 8.6pt; color: #5b6470; margin-top: 2pt; }
+.note { border-left: 3.5pt solid #ff9800; background: #fff6e8; padding: 5pt 8pt; margin: 6pt 0 9pt;
+        page-break-inside: avoid; }
+.new { display: inline-block; font-size: 7.5pt; font-weight: 700; color: #fff; background: #e91e63;
+       padding: 0.5pt 4pt; border-radius: 6pt; vertical-align: 1.5pt; margin-left: 4pt; }
+/* cover */
+.cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.cover img { width: 150mm; margin: 0 auto 14pt; border-radius: 5pt; box-shadow: 0 0 0 0.8pt #9aa3ad; }
+.cover h1 { font-size: 30pt; margin: 0 0 4pt; }
+.cover .sub { font-size: 14pt; color: #455a64; margin-bottom: 18pt; }
+.cover .meta { font-size: 9.5pt; color: #5b6470; line-height: 1.6; }
+.toc ol { columns: 2; column-gap: 14mm; font-size: 10.5pt; }
+.toc li { margin: 3pt 0; }
+.legend { font-size: 8.8pt; color: #5b6470; }
