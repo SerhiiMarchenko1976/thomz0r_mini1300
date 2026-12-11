@@ -1,30 +1,36 @@
-# antennaanalyzer
-EU1KY Antenna Analyzer Firmware CEC Version
+# Firmware Mini1300 (EU1KY AA v3 · DH1AKF · KD8CEC 1.0A)
 
-This is in preparation for source distribution.
+Firmware de l'analyseur d'antenne **Mini1300** (0,1–1300 MHz, carte STM32F746G-Discovery).
 
-Firmware information can be found in the link below.
-http://www.hamskey.com
+## Origine
 
-EU1KY site README.md
----------------------------------------------------
-# README #
+- Projet d'origine : EU1KY Antenna Analyzer V3 (https://github.com/EU1KY/eu1ky_aa_v3), modifié par DH1AKF puis KD8CEC (Ian Lee, http://www.hamskey.com).
+- Ce dépôt part de la branche `version1.0A` (commit `7732d6d`, 8 juin 2019) du miroir
+  https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf (remote `upstream`, en lecture seule).
+- C'est exactement la version installée d'usine sur notre Mini1300 (« CEC v.1.0A »), avec Audio DSP,
+  Voice Keyer, enregistrement/lecture, WSPR/FT8/JT65, TDR, S21, générateur RF.
+- Licence : GNU GPL v3 (voir `LICENSE`). Les modifications publiées doivent rester sous GPL v3 avec leur source.
 
-The EU1KY antenna analyzer V3 is an open source project to build your own, reasonably cheap but very functional antenna analyzer that is a handful tool for tuning coax-fed shortwave ham radio and CB antennas. Parameters are similar to known RigExpert AA-170, but color TFT LCD and some features outperform it in usability. Moreover, you have fun building this tool on your own and save some money.
+## Compilation sur macOS
 
-See [Wiki](https://bitbucket.org/kuchura/eu1ky_aa_v3/wiki/Home) for details.
+Prérequis : ARM GCC 10.3-2021.10 (`gcc-arm-none-eabi-10.3-2021.10`), par défaut dans `../outils/`,
+sinon indiquer son dossier `bin` dans `ARM_TOOLCHAIN`.
 
-## Contribution policy ##
+```bash
+./build.sh          # produit bin/Release/F7Discovery.elf.bin
+./build.sh clean
+```
 
-If you have something to add to the source code, some feature or an improvement:
+`mac/genmake.py` génère `Makefile.mac` à partir du projet EmBitz `F7Discovery.ebp` (le `Makefile`
+d'origine, prévu pour Windows, est incomplet).
 
-* fork the repository to your bitbucket account (create it if you don't have any)
-* clone your fork to your computer
-* create your own branch in the forked repo
-* implement and test your changes thoroughly
-* commit your changes to your branch
-* pull and merge in latest changes from **EU1KY** branch (which is actually the main development branch with all the features being tested)
-* push your branch to your bitbucket fork
-* in the bitbucket account, create pull request to the **EU1KY** branch of the parent repo (this one). I will review and test it and, if everything is OK, will include your code to the **default** branch which is considered an official pre-release now and all the binaries are built from it
+## Port série
 
-*Please don't use TAB characters in the code, always use 4 spaces instead. Turn on showing whitespaces in your editor and check your changes before commiting.*
+Le firmware émule un RigExpert AA-600 sur le port virtuel du ST-Link (38400 bauds, fin de ligne `\r`).
+Commandes : `ver`, `on`, `off`, `am`, `ph`, `de`, `fq<Hz>`, `sw<Hz>`, `frx<n>`
+(voir `Src/analyzer/uartcomm/aa600emul.c`).
+
+## Flash
+
+Ne flasher qu'après sauvegarde. Le firmware d'origine (dump complet de 1 Mo) est conservé hors dépôt,
+dans `../sauvegarde/`.
