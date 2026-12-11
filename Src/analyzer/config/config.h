@@ -19,7 +19,7 @@
 
 #include "LCD.h"
 #define AAVERSION "3.0d"        //Must be 4 characters
-#define AAVERSION_CECV "1.0B"   //Must be 4 characters
+#define AAVERSION_CECV "1.0C"   //Must be 4 characters
 
 
 //#define BAND_FMIN 500000ul    //BAND_FMIN must be multiple 100000
@@ -170,6 +170,9 @@ typedef enum
     //AUTO SPEED
     CFG_PARAM_PAN_AUTOSPEED,          //Panorama Auto Speed
     CFG_PARAM_S21_AUTOSPEED,          //Panorama Auto Speed
+
+    //Added for Mini1300 1.0C (keep new parameters at the end: the SD file is read by index)
+    CFG_PARAM_CABLE_LEN_CM,           //Port extension: coax length to subtract, cm (0 = off), uses TDR_VF
 
     //For count of params ---------------------
     CFG_NUM_PARAMS

@@ -366,6 +366,15 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .repeatdelay = 100,
     },
     {
+        .id = CFG_PARAM_CABLE_LEN_CM,
+        .idstring = "CABLE_LEN",
+        .nvalues = 31,
+        .values = CFG_IARR(0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 200, 250, 300, 400,
+                           500, 600, 700, 800, 900, 1000, 1200, 1500, 2000, 2500, 3000),
+        .type = CFG_PARAM_T_U32,
+        .dstring = "Coax length (cm) removed from measurements, uses TDR Vf. 0 = off",
+    },
+    {
         .id = CFG_PARAM_SHOW_HIDDEN,
         .idstring = "SHOW_HIDDEN",
         .type = CFG_PARAM_T_U32,
@@ -481,6 +490,7 @@ void CFG_Init(void)
 
     CFG_SetParam(CFG_PARAM_PAN_AUTOSPEED, 8);
     CFG_SetParam(CFG_PARAM_S21_AUTOSPEED, 8);
+    CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, 0);
 
     //Load parameters from file on SD card
     FRESULT res;

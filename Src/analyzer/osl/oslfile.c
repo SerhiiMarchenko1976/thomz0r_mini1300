@@ -627,10 +627,28 @@ static float complex OSL_CorrectG(uint32_t fhz, float complex gMeasured)
     return gResult;
 }
 
+//Port extension (Mini1300 1.0C): remove a lossless coax of CFG_PARAM_CABLE_LEN_CM, velocity
+//factor CFG_PARAM_TDR_VF, between the calibration plane and the antenna.
+//G at the antenna = G measured * exp(+j * 4*pi*f*L / (Vf*c))
+static COMPLEX OSL_PortExtension(uint32_t fhz, COMPLEX g)
+{
+    uint32_t lcm = CFG_GetParam(CFG_PARAM_CABLE_LEN_CM);
+    if (lcm == 0)
+        return g;
+    uint32_t vf = CFG_GetParam(CFG_PARAM_TDR_VF);
+    if (vf < 1 || vf > 100)
+        vf = 66;
+    float tau = ((float)lcm * 0.01f) / (((float)vf * 0.01f) * 299792458.0f); //one-way delay, s
+    float phi = 4.0f * (float)M_PI * (float)fhz * tau;
+    phi = fmodf(phi, 2.0f * (float)M_PI); //keep float precision for long cables / high f
+    return g * (cosf(phi) + sinf(phi) * I);
+}
+
 float complex OSL_CorrectZ(uint32_t fhz, float complex zMeasured)
 {
     COMPLEX g = OSL_GFromZ(zMeasured, OSL_BASE_R0);
     g = OSL_CorrectG(fhz, g);
+    g = OSL_PortExtension(fhz, g);
     if (crealf(g) > 1.0f)
         g = 1.0f + cimagf(g)*I;
     else if (crealf(g) < -1.0f)

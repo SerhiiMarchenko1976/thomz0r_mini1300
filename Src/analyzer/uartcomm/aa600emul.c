@@ -16,6 +16,7 @@
 #include "ctype.h"
 #include "stdlib.h"
 #include "gen.h"
+#include <complex.h>
 
 //==========================================================================================
 // Serial remote control protocol state machine implementation (emulates RigExpert AA-170)
@@ -85,6 +86,236 @@ static int PROTOCOL_RxCmd(void)
     return 0;
 }
 
+
+//==========================================================================================
+// NanoVNA compatible shell (subset), so that NanoVNA-Saver can drive the analyzer.
+// Added for Mini1300 1.0C. Commands: info, version, help, sweep, scan (with outmask),
+// frequencies, data 0/1, bandwidth, pause, resume, cable.
+// The analyzer is identified as "NanoVNA-H"; lines end with CR LF, each command ends with
+// the "ch> " prompt. Once a NanoVNA command has been received, an empty line answers the
+// prompt instead of ERROR. Any AA-600 command switches back to AA-600 behaviour.
+//==========================================================================================
+#define NV_MAX_POINTS 401
+#define NV_Z0 50.0f
+
+static int nvMode = 0;
+static uint32_t nvStart = 1000000ul;
+static uint32_t nvStop = 30000000ul;
+static uint32_t nvPoints = 101;
+static uint32_t nvBandwidth = 0;        //0 = use MEAS_NSCANS
+static uint32_t nvCount = 0;            //points stored by the last scan
+static float complex __attribute__((section (".user_sdram"))) nvS11[NV_MAX_POINTS];
+static char nvTx[96];
+
+static void nv_put(const char *str)
+{
+    while (AAUART_IsBusy())
+        Sleep(0); //nvTx is still being transmitted
+    strncpy(nvTx, str, sizeof(nvTx) - 1);
+    nvTx[sizeof(nvTx) - 1] = '\0';
+    AAUART_PutString(nvTx);
+}
+
+static void nv_prompt(void)
+{
+    nv_put("ch> ");
+}
+
+static uint32_t nv_freq(uint32_t i)
+{
+    if (nvPoints < 2)
+        return nvStart;
+    return nvStart + (uint32_t)(((uint64_t)(nvStop - nvStart) * i) / (nvPoints - 1));
+}
+
+static int nv_nscans(void)
+{
+    switch (nvBandwidth)
+    {
+    case 1000: return 1;
+    case 333:  return 3;
+    case 100:  return 5;
+    case 33:   return 9;
+    case 10:   return 15;
+    default:   return (int)CFG_GetParam(CFG_PARAM_MEAS_NSCANS);
+    }
+}
+
+static float complex nv_measure(uint32_t fhz)
+{
+    DSP_Measure(fhz, 1, 1, nv_nscans());
+    float complex z = DSP_MeasuredZ();
+    return (z - NV_Z0) / (z + NV_Z0);
+}
+
+//Parse up to 4 unsigned arguments after the command word. Returns their count.
+static int nv_args(const char *p, uint32_t *a, int maxn)
+{
+    int n = 0;
+    while (n < maxn)
+    {
+        while (*p == ' ')
+            p++;
+        if (*p == '\0')
+            break;
+        if (p[0] == '0' && p[1] == 'b')
+            a[n++] = (uint32_t)strtoul(p + 2, (char **)&p, 2);
+        else if (isdigit((int)*p))
+            a[n++] = (uint32_t)strtoul(p, (char **)&p, 10);
+        else
+            break;
+        while (*p && *p != ' ')
+            p++;
+    }
+    return n;
+}
+
+static int nv_set_range(uint32_t *a, int n)
+{
+    if (n < 2 || a[0] < BAND_FMIN || a[1] < a[0] || a[1] > CFG_GetParam(CFG_PARAM_BAND_FMAX))
+        return 0;
+    nvStart = a[0];
+    nvStop = a[1];
+    nvCount = 0; //stored data no longer matches
+    if (n >= 3)
+    {
+        if (a[2] < 1 || a[2] > NV_MAX_POINTS)
+            return 0;
+        nvPoints = a[2];
+        nvCount = 0;
+    }
+    return 1;
+}
+
+static void nv_scan(uint32_t mask)
+{
+    char line[80];
+    uint32_t i;
+    for (i = 0; i < nvPoints; i++)
+    {
+        uint32_t f = nv_freq(i);
+        line[0] = '\0';
+        if (mask & 6)
+        {
+            nvS11[i] = nv_measure(f);
+            nvCount = i + 1;
+        }
+        if (mask & 1)
+            sprintf(line + strlen(line), "%lu ", (unsigned long)f);
+        if (mask & 2)
+            sprintf(line + strlen(line), "%.6f %.6f ", crealf(nvS11[i]), cimagf(nvS11[i]));
+        if (mask & 4)
+            strcat(line, "0.000000 0.000000 "); //no S21 path in SWR mode
+        if (mask & 7)
+        {
+            strcat(line, "\r\n");
+            nv_put(line);
+        }
+    }
+}
+
+//Returns 1 if the command was a NanoVNA command (and has been answered)
+static int NV_Handle(char *cmd)
+{
+    char line[80];
+    uint32_t a[4];
+    char *arg = strchr(cmd, ' ');
+    size_t len = arg ? (size_t)(arg - cmd) : strlen(cmd);
+    if (!arg)
+        arg = cmd + len;
+
+#define NV_IS(w) (len == strlen(w) && 0 == strncmp(cmd, w, len))
+    if (NV_IS("info"))
+    {
+        nv_put("Board: NanoVNA-H compatible (Mini1300, EU1KY AA)\r\n");
+        nv_put("Firmware: EU1KY AA v3 mod DH1AKF & KD8CEC, CEC v." AAVERSION_CECV "\r\n");
+        sprintf(line, "Range: %lu-%lu Hz, S11 only\r\n", (unsigned long)BAND_FMIN,
+                (unsigned long)CFG_GetParam(CFG_PARAM_BAND_FMAX));
+        nv_put(line);
+    }
+    else if (NV_IS("version"))
+        nv_put("1.2.0-Mini1300-" AAVERSION_CECV "\r\n");
+    else if (NV_IS("help"))
+        nv_put("Commands: info version help sweep scan frequencies data bandwidth pause resume cable\r\n");
+    else if (NV_IS("pause") || NV_IS("resume"))
+        ;
+    else if (NV_IS("sweep"))
+    {
+        int n = nv_args(arg, a, 3);
+        if (n == 0)
+        {
+            sprintf(line, "%lu %lu %lu\r\n", (unsigned long)nvStart, (unsigned long)nvStop, (unsigned long)nvPoints);
+            nv_put(line);
+        }
+        else if (!nv_set_range(a, n))
+            nv_put("error\r\n");
+    }
+    else if (NV_IS("scan"))
+    {
+        int n = nv_args(arg, a, 4);
+        if (!nv_set_range(a, n))
+            nv_put("error\r\n");
+        else
+            nv_scan(n >= 4 ? a[3] : 0x2); //without outmask: measure, print nothing
+    }
+    else if (NV_IS("frequencies"))
+    {
+        uint32_t i;
+        for (i = 0; i < nvPoints; i++)
+        {
+            sprintf(line, "%lu\r\n", (unsigned long)nv_freq(i));
+            nv_put(line);
+        }
+    }
+    else if (NV_IS("data"))
+    {
+        int n = nv_args(arg, a, 1);
+        uint32_t ch = n ? a[0] : 0;
+        uint32_t i;
+        if (nvCount != nvPoints)
+        {//no complete scan yet with the current settings: measure now
+            nv_scan(0x2);
+        }
+        for (i = 0; i < nvPoints; i++)
+        {
+            if (ch == 0)
+                sprintf(line, "%.6f %.6f\r\n", crealf(nvS11[i]), cimagf(nvS11[i]));
+            else
+                strcpy(line, "0.000000 0.000000\r\n");
+            nv_put(line);
+        }
+    }
+    else if (NV_IS("bandwidth"))
+    {
+        int n = nv_args(arg, a, 1);
+        if (n == 0)
+        {
+            sprintf(line, "bandwidth %lu {10|33|100|333|1000}\r\n", (unsigned long)(nvBandwidth ? nvBandwidth : 1000));
+            nv_put(line);
+        }
+        else
+            nvBandwidth = a[0]; //nothing printed: NanoVNA-Saver treats any answer as an error
+    }
+    else if (NV_IS("cable"))
+    {//Port extension: length of coax to subtract, in cm (uses TDR Vf)
+        int n = nv_args(arg, a, 1);
+        if (n == 1 && a[0] <= 100000)
+        {
+            CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, a[0]);
+            CFG_Flush();
+        }
+        sprintf(line, "cable %lu cm, Vf %lu%%\r\n", (unsigned long)CFG_GetParam(CFG_PARAM_CABLE_LEN_CM),
+                (unsigned long)CFG_GetParam(CFG_PARAM_TDR_VF));
+        nv_put(line);
+    }
+    else
+        return 0;
+#undef NV_IS
+    nvMode = 1;
+    nv_prompt();
+    return 1;
+}
+
 void PROTOCOL_Reset(void)
 {
     rxstr[0] = '\0';
@@ -103,9 +334,16 @@ void PROTOCOL_Handler(void)
 
     if (rxstr_p[0] == '\0') //empty command
     {
-        AAUART_PutString(ERR);
+        if (nvMode)
+            nv_prompt();
+        else
+            AAUART_PutString(ERR);
         return;
     }
+
+    if (NV_Handle(rxstr_p))
+        return;
+    nvMode = 0; //AA-600 command from here on
 
     if (0 == strcmp("ver", rxstr_p))
     {
