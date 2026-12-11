@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 - **Appareil** : Mini1300 du commerce (0,1–1300 MHz), carte STM32F746G-Discovery (écran tactile 480×272,
   codec WM8994, micro-SD, ST-Link V2-1 intégré). Générateur **Si5351 uniquement** (`gen.c` force le Si5351 ;
   le code ADF4350/4351/Si5338 est mort). RTC DS3231 si présente.
-- **Firmware installé** : **2.0** (tag `v2.0`, = 1.0G renommée à la demande de Tom : le réseau est un cap ; la suite sera 2.1, 2.2…) depuis le 2026-12-11. Adresse par DHCP, nom `mini1300.local`. D'origine : « AA EU1KY v3 mod
+- **Firmware installé** : **2.0** mise à jour sur place le 2026-12-11 (binaire `mini1300-2.0.bin` de la release, SHA-256 `e8a883da…c012`, tag `v2.0` déplacé). Contenu ajouté depuis la première 2.0 : zone de garde 128 Ko après les couches LCD + primitives LCD/BSP bornées (les rectangles vides donnaient une taille négative → remplissage DMA2D géant qui écrasait les descripteurs Ethernet : HardFault dans `low_level_input`, BFAR = une couleur), thème A sur Settings et sous-écrans, Quartz, TDR, RF Gen, Snapshots (`Src/analyzer/lcd/uitheme.c`), manuels FR/EN dans `docs/manual/` (HTML → PDF par Chrome headless), corrections de la revue de code ci-dessous. Audio DSP : le réseau ne répond pas pendant cet écran (pas de Sleep), normal. Wiki GitHub : Home, Le-Mini1300-et-moi, The-Mini1300-and-me. Adresse par DHCP, nom `mini1300.local`.
   DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
 - **Mac** : le ST-Link apparaît comme `/dev/cu.usbmodem*` (VID 0483, PID 374B) + un disque `DIS_F746NG`
   (DETAILS.TXT/mbed.htm du ST-Link, **pas** la carte SD). Puce non protégée (RDP 0xAA).
@@ -314,3 +314,17 @@ Ordre conseillé : 1 (gain immédiat avec NanoVNA-Saver) → 4 → 2. **1 et 4 f
 - Ne jamais flasher sans accord explicite de Tom ; garder `sauvegarde/` intacte.
 - Le dossier personnel du Mac est lui-même un dépôt git : ne jamais lancer git dans un dossier qui pourrait ne pas exister.
 - Licence GPL v3 (le code KD8CEC porte aussi des en-têtes WTFPL).
+
+## Revue de code de la 2.0 (2026-12-11) — corrigée, flashée et publiée le même jour (feu vert de Tom)
+
+Lecture de `Src/net/*` (Ethernet, LwIP, TCP 5025, API HTTP), shell NanoVNA, intégration (Sleep → NET_Poll, touch virtuel), dessin, `tools/mini1300_app.py` et `tools/app/index.html`, sur `maint-2.0`. Les 7 points sont corrigés (commit `318cc6a`, tag `v2.0` = `50bf863`, binaire SHA-256 `e8a883da…c012`). Tests sur l'appareil : 18 requêtes abandonnées + un balayage abandonné en 3 cycles, API toujours vivante ; Sec-Fetch-Site cross-site → 403 (firmware et relais) ; HTTP/0.9 une ligne OK ; câble > 3000 → 400 ; nouveau client 5025 repart en mode AA-600. Le firmware attend maintenant la fin des en-têtes (ou une requête d'une seule ligne), REQ_MAX 1536. Le test a remis CABLE_LEN à 0.
+
+1. **Élevée — créneaux HTTP perdus** (`httpd_mini.c`) : si un client abandonne une requête en file (ST_JOB) pendant qu'un autre travail tourne, `cb_recv`/`cb_err` la passent en ST_CLOSING, et plus rien ne la libère (HTTPD_Process ne traite que ST_JOB). Si c'est le travail en cours, `run_job` fait `slot_free` sans fermer le pcb : connexion jamais fermée, rappels LwIP qui pointent encore sur le créneau réutilisé. Après 4 fois, toute l'API (info, écran, mesures) refuse les connexions jusqu'au redémarrage. Cas réel : appli avec mesure en boucle + balayage long (délai du relais 15 s), rechargement de page. Correction : comparer au créneau en cours (pas `jobRunning` global), fermer le pcb s'il existe, libérer les ST_CLOSING dans HTTPD_Process/cb_poll.
+2. **Moyenne — débordement de pile à chaque affichage de la batterie** (`mainwnd.c` DisplayVoltage) : `char text1[10]` reçoit `"%5.2fV %3.0f "` = 11 caractères + 0 ; `Voltage()` idem avec `"Error: %d "`. Présent depuis KD8CEC. Correction : tampon de 24 et snprintf.
+3. **Moyenne — blocage à distance sans carte SD** : `/api/config` et la commande `cable` appellent `CFG_Flush`, qui fait `CRASHF` (« SYSTEM HALTED ») si le fichier ne s'ouvre pas.
+4. **Faible — `line[80]` du shell NanoVNA** (`nv_scan`, `data`) : sprintf de deux `%.6f` sans borne ; une valeur aberrante (Γ énorme) déborde la pile. snprintf + bornage.
+5. **Faible — port 5025** : un nouveau client hérite de l'état du précédent (mode NanoVNA, commande à moitié reçue). Réinitialiser `chanTcp` à l'acceptation.
+6. **Faible — sécurité** : `Access-Control-Allow-Origin: *` côté firmware et relais local sans contrôle d'origine : une page web quelconque peut piloter générateur, réglages et écran tactile. Retirer l'en-tête CORS, vérifier Host/Origin dans le relais.
+7. **Cosmétique** : réponse 400 « GET seulement » tronquée (longueur 13 au lieu de 14) ; commentaire « 2.0.1 » dans le script de lien ; câble accepté jusqu'à 100 000 cm par l'API et `cable` contre 3000 dans l'éditeur et le manuel.
+
+Vérifié sans problème : descripteurs Ethernet en SDRAM non cachée, zone de garde, primitives de dessin bornées, tailles des tampons écran/réponses, réentrance de NET_Poll, aucune interruption n'appelle Sleep ni le réseau.
