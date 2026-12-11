@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 - **Appareil** : Mini1300 du commerce (0,1–1300 MHz), carte STM32F746G-Discovery (écran tactile 480×272,
   codec WM8994, micro-SD, ST-Link V2-1 intégré). Générateur **Si5351 uniquement** (`gen.c` force le Si5351 ;
   le code ADF4350/4351/Si5338 est mort). RTC DS3231 si présente.
-- **Firmware installé** : **1.0G** (tag `v1.0G` : 1.0F + Ethernet, API réseau, protocole série sur TCP) depuis le 2026-12-11. Adresse par DHCP, nom `mini1300.local`. D'origine : « AA EU1KY v3 mod
+- **Firmware installé** : **2.0** (tag `v2.0`, = 1.0G renommée à la demande de Tom : le réseau est un cap ; la suite sera 2.1, 2.2…) depuis le 2026-12-11. Adresse par DHCP, nom `mini1300.local`. D'origine : « AA EU1KY v3 mod
   DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
 - **Mac** : le ST-Link apparaît comme `/dev/cu.usbmodem*` (VID 0483, PID 374B) + un disque `DIS_F746NG`
   (DETAILS.TXT/mbed.htm du ST-Link, **pas** la carte SD). Puce non protégée (RDP 0xAA).
@@ -30,7 +30,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 | `.venv/` | Python avec pyocd (lecture/écriture flash via ST-Link) |
 | `eu1ky.py` | outil de mesure : balayage, ROS, résonance, correction de longueur, réseau L, CSV/PNG |
 | `nanovna_pont.py` | pont TCP 127.0.0.1:5025 ↔ série pour NanoVNA-Saver (envoi espacé, lignes entières) |
-| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`), `mini1300-1.0D.bin` (`f33213a9…b79fa`), `mini1300-1.0E.bin` (`9d451347…d12d7`), `mini1300-1.0F.bin` (`48b376dd…c0d51`), `mini1300-1.0G.bin` (`df8fe343…ecc38`) |
+| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`), `mini1300-1.0D.bin` (`f33213a9…b79fa`), `mini1300-1.0E.bin` (`9d451347…d12d7`), `mini1300-1.0F.bin` (`48b376dd…c0d51`), `mini1300-1.0G.bin` (`df8fe343…ecc38`), `mini1300-2.0.bin` (`5dd6a484…6a44d`) |
 | `x50_2m.csv`, `x50_70cm.csv` | mesures Diamond X50 sans calibration OSL |
 
 ## 3. Commandes utiles
@@ -233,7 +233,7 @@ nettoyage des ~300 avertissements cosmétiques.
 - Interface : niveau 1 fait en 1.0D. Reste possible : icônes redessinées en vectoriel, écrans de mesure
   (couleurs des courbes, grilles). Image de démarrage : faite en 1.0E.
 
-## 8bis. Réseau (1.0G, 2026-12-11)
+## 8bis. Réseau (2.0, ex-1.0G, 2026-12-11)
 
 Choix de Tom : **pas de page web dans le firmware**, une API légère + une appli sur le Mac.
 
@@ -261,7 +261,8 @@ Choix de Tom : **pas de page web dans le firmware**, une API légère + une appl
   bloque sur les noms .local) sert `tools/app/index.html` sur http://127.0.0.1:8130 et relaie `/api/*`.
   Onglets : Balayage (ROS, R/X/|Z|, Smith, pertes de retour, bandes radioamateur, CSV, .s1p), Mesure + générateur,
   Écran (écran du Mini1300 en direct, clic = appui tactile), Réglages (câble, moyennage).
-- **À faire (1.0H)** : audio et PTT par le réseau. Le codec WM8994 sert aussi au pont de mesure.
+- **Publication** : README.md (anglais) + README.fr.md, images dans `docs/img/` (adresse IP masquée sur les captures), release GitHub v2.0 avec le binaire.
+- **À faire (2.1)** : audio et PTT par le réseau. Le codec WM8994 sert aussi au pont de mesure.
 
 ### Ancienne étude Ethernet (avant 1.0G)
 

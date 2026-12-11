@@ -19,7 +19,7 @@
 
 #include "LCD.h"
 #define AAVERSION "3.0d"        //Must be 4 characters
-#define AAVERSION_CECV "1.0G"   //Must be 4 characters
+#define AAVERSION_CECV "2.0"    //Version 2 = network (1.0G renamed)
 
 
 //#define BAND_FMIN 500000ul    //BAND_FMIN must be multiple 100000

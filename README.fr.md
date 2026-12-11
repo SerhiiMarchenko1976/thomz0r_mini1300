@@ -1,0 +1,130 @@
+# Firmware Mini1300 2.0 — EU1KY AA v3 · DH1AKF · KD8CEC, édition TomZ
+
+[English](README.md) · **Français**
+
+Firmware de l'analyseur d'antenne **Mini1300** (0,1–1300 MHz, carte STM32F746G-Discovery, générateur Si5351).
+Il part de la **1.0A** de KD8CEC, installée d'usine sur les appareils du commerce, et ajoute des corrections de bugs,
+une interface tactile modernisée, la compatibilité NanoVNA-Saver, la compensation de câble et, avec la
+**version 2.0**, l'**Ethernet** : l'analyseur se pilote entièrement depuis un ordinateur, par le réseau.
+
+| 1.0A d'origine | 2.0 |
+|---|---|
+| ![Menu d'origine](docs/img/menu_original.png) | ![Menu 2.0](docs/img/menu_v2.png) |
+
+## Nouveautés
+
+### Réseau (2.0)
+- Ethernet sur la prise RJ45 de la carte Discovery : **DHCP**, l'adresse s'affiche en bas du menu principal, et
+  l'analyseur répond aussi au nom **`mini1300.local`** (mDNS).
+- **Protocole série sur TCP, port 5025** : commandes AA-600 et NanoVNA, donc **NanoVNA-Saver se connecte
+  directement** (mode TCP, adresse de l'analyseur, port 5025). 101 points en 1,75 s.
+- **API JSON légère** sur HTTP (pas de page web dans le firmware) : balayage, mesure sur une fréquence, générateur,
+  réglages, **écran en direct** et **appui tactile à distance**.
+- **Appli pour l'ordinateur** `tools/mini1300_app.py` (Python 3, sans module à installer) : courbes de ROS, R/X/|Z|,
+  abaque de Smith et pertes de retour, boutons par bande radioamateur, export CSV et Touchstone `.s1p`, mesure sur
+  une fréquence avec L ou C équivalente, pilotage du générateur, et **l'écran du Mini1300 en direct** : un clic sur
+  l'image appuie sur l'écran tactile, donc toutes les fonctions, sous-menus compris, s'utilisent depuis l'ordinateur.
+
+| Balayage | Écran à distance |
+|---|---|
+| ![Balayage dans l'appli](docs/img/app_sweep.jpg) | ![Écran en direct dans l'appli](docs/img/app_screen.jpg) |
+
+```bash
+python3 tools/mini1300_app.py                    # cherche mini1300.local, ouvre http://127.0.0.1:8130
+python3 tools/mini1300_app.py --ip 192.168.1.50  # ou l'adresse affichée sur l'analyseur
+```
+
+Les mesures par le réseau (comme par le port série) ne se font que lorsque le menu principal est affiché ;
+l'écran et l'appui à distance marchent partout. L'API est décrite en tête de `tools/mini1300_app.py`.
+
+**Prévu en 2.1 :** l'audio et le PTT par le réseau.
+
+### NanoVNA-Saver et compensation de câble (1.0C)
+- **Shell compatible NanoVNA** sur le port série USB (et sur TCP 5025 depuis la 2.0) : `info`, `version`, `sweep`,
+  `scan` avec masque de sortie, `frequencies`, `data`, `bandwidth`, `pause`, `resume`, `cable`.
+  Par l'USB, `tools/nanovna_pont.py` relaie le port série en TCP pour NanoVNA-Saver.
+- **Extension de port** : une longueur de coax (0–3000 cm, réglage `CABLE_LEN` ou commande `cable N`) est soustraite
+  de chaque mesure, avec le coefficient de vélocité du TDR. On lit l'antenne elle-même, pas l'antenne plus son câble.
+
+### Interface modernisée (1.0D–1.0F)
+- Polices **Roboto** lissées (anti-aliasing 4 bits) à la place des anciennes polices bitmap.
+- Nouveau menu principal : une couleur vive par fonction, icônes vectorielles blanches, tuiles arrondies,
+  barre d'état épurée.
+- Boutons arrondis et pleins dans tous les sous-écrans ; nouveaux boutons-images (Home, Zoom, Scan, Freq, Snapshot).
+- Image de démarrage plein écran intégrée au firmware (plus besoin de fichier sur la carte SD).
+- Tous les graphismes sont produits par des scripts Python dans `mac/` (`genfonts.py`, `menu/genmenu.py`,
+  `menu/genboutons.py`, `logo/genlogo.py`) : le style se modifie et se régénère facilement.
+
+![Écran de démarrage](docs/img/boot.png)
+
+### Corrections de bugs (1.0B)
+Trouvées en relisant les sources de la 1.0A ; proposées aussi au dépôt d'origine
+([maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf PR 4](https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf/pull/4)).
+- **Moyenne de phase** : les phases proches de ±180° étaient moyennées comme de simples nombres et donnaient ~0°,
+  la réactance pouvait donc changer de signe sur les charges à fort ROS. La phase est maintenant « dépliée » avant
+  le filtrage.
+- **Interpolation de la calibration (OSL)** : lecture d'une case après la fin du tableau en haut de bande, et
+  mauvaises fréquences d'interpolation ; elle interpole maintenant entre les points de calibration exacts.
+- **Boucle de re-mesure infinie** en l'absence de signal ; limitée à 3 essais.
+- **Sortie de débogage série** : débordement possible du tampon ; l'interruption de fin d'émission n'était jamais
+  vraiment désactivée.
+- **Protocole AA-600** : un `ERROR` parasite après chaque commande terminée par CR+LF ; `fq` hors bande et `frx`
+  démesuré maintenant refusés.
+- **Émulation miniVNA** : mauvais bornage de l'amplitude et de la phase (le bornage de l'amplitude écrasait la phase).
+- **Audio** : indicateurs partagés avec les interruptions DMA non déclarés `volatile`.
+- Fonctions qui ne renvoyaient pas toujours de valeur, violations de l'aliasing strict, un pointeur décrémenté à la
+  place de sa valeur (`adf4350.c`) et autres petites corrections. FFT initialisée une seule fois et puissance
+  calculée sans `sqrt`/`powf`.
+
+### Mémoire (2.0)
+Tables de calibration et tampons de travail déplacés de la RAM interne vers la SDRAM : 263 Ko libérés pour le réseau.
+
+## Versions
+
+| Version | Contenu |
+|---|---|
+| 1.0A | firmware d'origine KD8CEC (branche `original-1.0A`, identique à maker99 `version1.0A`) |
+| 1.0B | corrections de la revue de code |
+| 1.0C | shell compatible NanoVNA, extension de port (compensation de câble) |
+| 1.0D | polices Roboto lissées, nouveau menu, boutons arrondis |
+| 1.0E | style néon (essai), écran de démarrage plein écran |
+| 1.0F | thème coloré : une couleur vive par fonction |
+| **2.0** | **Ethernet** : DHCP, `mini1300.local`, protocole sur TCP 5025, API JSON, appli avec écran à distance |
+
+Chaque version a son tag git. Les binaires sont joints aux releases GitHub. La branche `upstream-fixes` ne
+contient que les corrections génériques, sur la 1.0A d'origine.
+
+## Flasher
+
+**Sauvegardez d'abord la flash d'origine** (par exemple `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 sauvegarde.bin"`). Puis :
+
+```bash
+pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.0.bin
+```
+
+La copie du `.bin` sur le disque `DIS_F746NG` du ST-Link a donné chez nous une écriture incomplète : relisez
+toujours la flash pour vérifier. Sous macOS, le port série virtuel du ST-Link V2-1 (firmware 2016) se bloque sur
+les rafales envoyées par le Mac : les outils envoient octet par octet, et après un flash ou un reset par le
+débogueur il faut débrancher et rebrancher l'USB.
+
+## Compiler (macOS)
+
+Prérequis : ARM GCC 10.3-2021.10, par défaut dans `../outils/`, sinon indiquez son dossier `bin` dans `ARM_TOOLCHAIN`.
+
+```bash
+./build.sh          # produit bin/Release/F7Discovery.elf.bin
+./build.sh clean
+```
+
+`mac/genmake.py` génère `Makefile.mac` à partir du projet EmBitz `F7Discovery.ebp`.
+
+## Crédits et licence
+
+- EU1KY Antenna Analyzer V3 : https://github.com/EU1KY/eu1ky_aa_v3 (Yury Kuchura, EU1KY)
+- Modifications DH1AKF et KD8CEC (Ian Lee, http://www.hamskey.com)
+- Miroir de la version 1.0A : https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf
+- Polices Roboto (Google), licence Apache 2.0
+- LwIP 2.1.3 (Adam Dunkels et contributeurs), licence BSD (`Src/net/lwip/COPYING`)
+- Modifications 1.0B–2.0 : TomZ
+
+Licence : GNU GPL v3 (voir `LICENSE`). Certains fichiers d'origine portent aussi la licence WTFPL de leur auteur.
