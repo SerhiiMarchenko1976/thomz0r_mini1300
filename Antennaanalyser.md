@@ -169,6 +169,29 @@ nettoyage des ~300 avertissements cosmétiques.
 - Interface type AIOC : USB OTG en carte son + PTT pour APRS/FT8 (USB actuel = MSC seulement, `Src/USBD/`).
 - Nouvelles commandes série (lancer l'OSL, lire la config, balayage plus rapide) dans `aa600emul.c`.
 
+## 8bis. Étude Ethernet (2026-12-11, rien de codé)
+
+- **État** : prise RJ45 + PHY LAN8742A de la Discovery, **inutilisés**. `HAL_ETH_MODULE_ENABLED` est commenté
+  (`Src/Inc/stm32f7xx_hal_conf.h:66`), pas de LwIP ni de pilote PHY dans le dépôt.
+- **Broches RMII** (PA1, PA2, PA7, PC1, PC4, PC5, PG11, PG13, PG14) : aucun conflit avec ce que le firmware utilise
+  (ADC PA0, SPI2 PA15/PI1, PTT PB4, CW PI3, manipulateur PG6/PG7, fréquencemètre PI0, PI2). À vérifier sur la carte
+  fille du Mini1300 (PA7 / PC4 / PC5).
+- **Flash** : 574 Ko utilisés sur 1024 → ~450 Ko libres, assez pour LwIP + petit serveur HTTP (~60–100 Ko).
+- **RAM interne : quasi pleine** (pile 32 Ko + .bss 283 Ko sur 320 Ko). Gros consommateurs : `osl_data` 140 Ko,
+  `osl_errCorr` 46 Ko, `WORK_BUFF` 46 Ko. Il faudrait les déplacer en SDRAM (attribut section `.user_sdram`,
+  ~7 Mo dispo) pour loger descripteurs DMA ETH + tampons LwIP (~40–60 Ko).
+- **Architecture** : pas d'OS, chaque fenêtre est une boucle bloquante. LwIP en mode `NO_SYS` (API raw) devrait être
+  servi régulièrement : point d'accroche naturel = `Sleep()` dans `main.c` (appelé ~240 fois) + la boucle de
+  `MainWnd`. Pendant un balayage (`DSP_Measure`, SAI bloquant) le réseau serait servi entre deux points.
+- **Fonctions possibles, par difficulté** :
+  1. Protocole AA-600 sur TCP (même parseur que `aa600emul.c`, réponses vers un socket) : ~1 à 2 jours.
+     Attention : le protocole n'est traité que dans le menu principal (`mainwnd.c:590`).
+  2. Page web : HTTP minimal servant une page HTML/JS (en flash) + `/sweep?f1=&f2=&n=` en JSON : +1 à 2 jours.
+  3. Audio + PTT réseau (balise, type AIOC) : le codec WM8994 sert aussi au pont de mesure (on ne peut pas mesurer et
+     faire de l'audio en même temps) ; flux PCM UDP 8–16 kHz + commande PTT : le plus long (~1 semaine), latence à soigner.
+- **Alternative sans toucher au firmware** : un ESP32 branché sur l'UART (ou un petit programme sur le Mac/Pi)
+  qui fait passerelle série ↔ Wi-Fi/TCP et sert la page web. Beaucoup plus simple pour les points 1 et 2.
+
 ## 9. Règles
 
 - Ne jamais flasher sans accord explicite de Tom ; garder `sauvegarde/` intacte.
