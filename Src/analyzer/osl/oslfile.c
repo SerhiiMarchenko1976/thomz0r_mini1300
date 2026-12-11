@@ -88,10 +88,18 @@ typedef enum
 
 static OSL_FILE_STATUS osl_file_status = OSL_FILE_EMPTY;
 
-static OSL_ERRCORR osl_errCorr[OSL_ENTRIES] = { 0 };
-static S_OSLDATA osl_data[OSL_ENTRIES] = { 0 };
+// En SDRAM (NOLOAD, mis à zéro par OSL_InitBuffers) pour libérer la RAM interne (réseau)
+static OSL_ERRCORR __attribute__((section (".user_sdram"))) osl_errCorr[OSL_ENTRIES];
+static S_OSLDATA __attribute__((section (".user_sdram"))) osl_data[OSL_ENTRIES];
 
-static float *WORK_BUFF[OSL_ENTRIES * sizeof(OSL_ERRCORR) / sizeof(float)] = {0};
+static float *__attribute__((section (".user_sdram"))) WORK_BUFF[OSL_ENTRIES * sizeof(OSL_ERRCORR) / sizeof(float)];
+
+void OSL_InitBuffers(void)
+{
+    memset(osl_errCorr, 0, sizeof(osl_errCorr));
+    memset(osl_data, 0, sizeof(osl_data));
+    memset(WORK_BUFF, 0, sizeof(WORK_BUFF));
+}
 
 int WorkBuffMode = 0;   //0: Not use, 1:OSL, 2:VNA, 3:LC, 4...
 static OSL_ERRCORR *osl_txCorr = (OSL_ERRCORR *)WORK_BUFF;

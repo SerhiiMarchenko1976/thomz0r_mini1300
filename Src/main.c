@@ -8,6 +8,7 @@
 #include "ff_gen_drv.h"
 #include "sd_diskio.h"
 #include "config.h"
+#include "oslfile.h"
 #include "crash.h"
 #include "si5351.h"
 #include "dsp.h"
@@ -85,6 +86,7 @@ int main(void)
     SystemClock_Config();
     BSP_LED_Init(LED1);
     LCD_Init();
+    OSL_InitBuffers(); // tables de calibration en SDRAM
 
     InitTimer2_4_5(); // WK
     ADC3_Init();   // WK

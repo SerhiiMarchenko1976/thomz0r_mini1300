@@ -14,6 +14,7 @@ float complex OSL_ParabolicInterpolation(float complex y1, float complex y2, flo
 
 int32_t OSL_GetSelected(void);
 const char* OSL_GetSelectedName(void);
+void OSL_InitBuffers(void); // à appeler après LCD_Init (SDRAM prête)
 void OSL_Select(int32_t index);
 int32_t OSL_IsSelectedValid(void);
 
