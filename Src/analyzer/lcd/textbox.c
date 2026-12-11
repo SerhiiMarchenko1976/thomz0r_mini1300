@@ -11,25 +11,19 @@ extern void Sleep(uint32_t);
 static uint8_t TEXTBOX_repeats;
 
 //==========================================================================================
-// Modern buttons (1.0D): text boxes with a border are drawn as rounded buttons with softer
-// colours instead of pure primaries; the touch areas are unchanged.
+// Modern buttons: text boxes with a border are drawn as buttons with softer colours instead of
+// pure primaries; the touch areas are unchanged. 1.0D: rounded; 1.0E: "cyberpunk clean" style
+// like the menu (mac/menu/style.py): top-left and bottom-right corners cut, cyan neon edges.
 //==========================================================================================
-#define BTN_RADIUS 5
-
-static LCDColor TB_Mix(LCDColor a, LCDColor b, uint32_t wa) //wa = weight of a, 0..255
-{
-    uint32_t wb = 255 - wa;
-    uint32_t r = (((a >> 16) & 0xFF) * wa + ((b >> 16) & 0xFF) * wb) / 255;
-    uint32_t g = (((a >> 8) & 0xFF) * wa + ((b >> 8) & 0xFF) * wb) / 255;
-    uint32_t bl = ((a & 0xFF) * wa + (b & 0xFF) * wb) / 255;
-    return 0xFF000000ul | (r << 16) | (g << 8) | bl;
-}
+#define BTN_CUT 6
+#define BTN_EDGE LCD_RGB(40, 215, 255)   //style.CYAN
+#define BTN_BORDER LCD_RGB(30, 120, 160) //style.CYAN_DOUX
 
 static LCDColor TB_Soften(LCDColor c)
 {
     switch (c | 0xFF000000ul)
     {
-    case LCD_BLACK:  return LCD_RGB(32, 42, 56);
+    case LCD_BLACK:  return LCD_RGB(17, 26, 40);
     case LCD_RED:    return LCD_RGB(200, 60, 60);
     case LCD_GREEN:  return LCD_RGB(40, 155, 88);
     case LCD_BLUE:   return LCD_RGB(45, 100, 200);
@@ -48,11 +42,27 @@ static void TB_DrawButton(TEXTBOX_t* b)
         b->height = FONT_GetHeight(b->font);
     }
     LCDColor fill = TB_Soften(b->bgcolor);
-    LCDPoint p1 = LCD_MakePoint(b->x0, b->y0);
-    LCDPoint p2 = LCD_MakePoint(b->x0 + b->width, b->y0 + b->height);
-    LCD_FillRoundRect(p1, p2, BTN_RADIUS, fill);
-    LCD_RoundRect(p1, p2, BTN_RADIUS, TB_Mix(b->fgcolor, fill, 110));
-    int x = b->x0, y = b->y0;
+    int x0 = b->x0, y0 = b->y0, x1 = b->x0 + b->width, y1 = b->y0 + b->height, y;
+    int c = BTN_CUT;
+    if (c > (int)b->height / 2) c = b->height / 2;
+    if (c > (int)b->width / 2) c = b->width / 2;
+    //Body, row by row, leaving the two cut corners as they were
+    for (y = y0; y <= y1; y++)
+    {
+        int xs = x0, xe = x1;
+        if (y - y0 < c) xs = x0 + (c - (y - y0));
+        if (y1 - y < c) xe = x1 - (c - (y1 - y));
+        LCD_HLine(LCD_MakePoint(xs, y), xe - xs + 1, fill);
+    }
+    //Border, then bright neon on the cut edges
+    LCD_HLine(LCD_MakePoint(x0 + c, y0), x1 - x0 - c + 1, BTN_BORDER);
+    LCD_HLine(LCD_MakePoint(x0, y1), x1 - x0 - c + 1, BTN_BORDER);
+    LCD_VLine(LCD_MakePoint(x0, y0 + c), y1 - y0 - c + 1, BTN_BORDER);
+    LCD_VLine(LCD_MakePoint(x1, y0), y1 - y0 - c + 1, BTN_BORDER);
+    LCD_Line(LCD_MakePoint(x0, y0 + c), LCD_MakePoint(x0 + c, y0), BTN_EDGE);
+    LCD_Line(LCD_MakePoint(x1 - c, y1), LCD_MakePoint(x1, y1 - c), BTN_EDGE);
+    int x = b->x0;
+    y = b->y0;
     if (b->center)
     {
         x = (int)b->x0 + (int)b->width / 2 - FONT_GetStrPixelWidth(b->font, b->text) / 2;

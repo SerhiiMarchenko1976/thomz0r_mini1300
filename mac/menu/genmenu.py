@@ -1,13 +1,14 @@
 #!/usr/bin/python3
-"""Génère l'image du menu principal (Src/analyzer/lcd/bitmaps/mainimg.h), thème sombre moderne.
+"""Génère l'image du menu principal (Src/analyzer/lcd/bitmaps/mainimg.h), style « cyberpunk clean » (style.py).
 
 Usage : /usr/bin/python3 mac/menu/genmenu.py [--apercu fichier.png]
 
-Les icônes sont reprises de l'ancien menu (menu_1.0C.png, capture de l'écran 1.0C) et recolorées.
+Icônes vectorielles dessinées dans style.py (1.0E ; en 1.0D elles étaient reprises de menu_1.0C.png).
 Les tuiles restent sur les zones tactiles de guicontrol.h ; la barre d'état du bas garde les positions
 où mainwnd.c écrit la date, l'heure et la tension (fond STATUS_BG, à garder identique dans mainwnd.c).
 """
 import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -25,18 +26,21 @@ BORD = (52, 69, 89)
 TEXTE = (236, 241, 247)
 TEXTE2 = (140, 154, 171)
 ICONE = (214, 226, 240)
-STATUS_BG = (24, 31, 41)   # = LCD_RGB(24, 31, 41) dans mainwnd.c
+STATUS_BG = (10, 15, 24)   # = LCD_RGB(10, 15, 24) dans mainwnd.c
 ENTETE = (17, 23, 31)
-SECTIONS = [("MEASUREMENT", (64, 182, 255)), ("TOOLS", (255, 180, 67)), ("SETTINGS / SIGNAL GENERATOR", (76, 211, 138))]
+SECTIONS = [("MEASUREMENT", None), ("TOOLS", None), ("SETUP / SIGNAL GENERATOR", None)]
 
 # zones tactiles (guicontrol.h) et tuiles dessinées
 COLS = [(13, 93), (105, 187), (198, 280), (291, 371), (384, 464)]
 LIGNES = [(46, 106), (122, 182), (198, 251)]
 # rangées de l'ancien menu (icône, libellé) pour reprendre les icônes
 ANCIEN = [(47, 81), (123, 157), (199, 232)]
-LIBELLES = [["Single Freq.", "Freq. Sweep", "Multi SWR", "Tune SWR", "S21 Gain"],
-            ["Find Freq.", "Quartz Data", "TDR", "L/C Meter", "Audio DSP"],
-            ["Settings", "Snapshots", "Voice Keyer", "RF Generator", "WSPR/FT8"]]
+LIBELLES = [["SINGLE FREQ", "SWEEP", "MULTI SWR", "TUNE SWR", "S21 GAIN"],
+            ["FIND FREQ", "QUARTZ", "TDR", "L/C METER", "AUDIO DSP"],
+            ["SETTINGS", "SNAPSHOTS", "VOICE KEYER", "RF GEN", "WSPR / FT8"]]
+ICONES = [["single", "sweep", "multi", "tune", "s21"],
+          ["find", "quartz", "tdr", "lc", "dsp"],
+          ["settings", "snap", "voice", "rfgen", "wspr"]]
 
 
 def police(nom, taille):
@@ -68,64 +72,38 @@ def degrade(w, h, c1, c2):
 
 
 def main():
+    import style as S
     apercu = sys.argv[sys.argv.index("--apercu") + 1] if "--apercu" in sys.argv else None
-    ancien = Image.open(os.path.join(ICI, "menu_1.0C.png")).convert("RGB")
-
-    # formes arrondies en haute résolution
-    big = Image.new("RGB", (W * SS, H * SS), FOND)
-    d = ImageDraw.Draw(big)
-    d.rectangle((0, 0, W * SS, 30 * SS), fill=ENTETE)
-    d.rectangle((0, 254 * SS, W * SS, H * SS), fill=STATUS_BG)
-    masque = Image.new("L", (W * SS, H * SS), 0)
-    dm = ImageDraw.Draw(masque)
-    for li, (ya, yb) in enumerate(LIGNES):
-        for (xa, xb) in COLS:
-            r = (xa - 3) * SS, ya * SS, (xb + 3) * SS, yb * SS
-            d.rounded_rectangle(r, radius=8 * SS, fill=BORD)
-            dm.rounded_rectangle((r[0] + SS, r[1] + SS, r[2] - SS, r[3] - SS), radius=7 * SS, fill=255)
-    tuiles = degrade(W * SS, H * SS, (0, 0, 0), (0, 0, 0))
-    for li, (ya, yb) in enumerate(LIGNES):
-        g = degrade(W * SS, (yb - ya) * SS, TUILE_HAUT, TUILE_BAS)
-        tuiles.paste(g, (0, ya * SS))
-    big.paste(tuiles, (0, 0), masque)
-    # barre de couleur de section en haut de chaque tuile
-    for li, (ya, yb) in enumerate(LIGNES):
-        coul = SECTIONS[li][1]
-        for (xa, xb) in COLS:
-            d.rounded_rectangle(((xa + 8) * SS, (ya + 2) * SS, (xb - 8) * SS, (ya + 4) * SS), radius=SS, fill=coul)
-    img = big.resize((W, H), Image.LANCZOS)
-
+    img = Image.new("RGB", (W, H), S.FOND)
+    S.fond(img)
     d = ImageDraw.Draw(img)
     # en-tête
-    d.text((10, 15), "Mini1300", font=police("Roboto-Bold.ttf", 18), fill=TEXTE, anchor="lm")
-    d.text((98, 16), "Antenna Analyzer  ·  EU1KY v3 / DH1AKF / KD8CEC", font=police("Roboto-Regular.ttf", 12),
-           fill=TEXTE2, anchor="lm")
-    d.text((385, 16), "ver", font=police("Roboto-Regular.ttf", 12), fill=TEXTE2, anchor="lm")
-    # titres de section, sur la marge au-dessus de chaque rangée
-    f_sec = police("Roboto-Bold.ttf", 10)
-    for li, (nom, coul) in enumerate(SECTIONS):
-        y = LIGNES[li][0] - 8
-        d.text((11, y), nom, font=f_sec, fill=coul, anchor="lm")
-    # icônes et libellés
-    f_lib = police("Roboto-Medium.ttf", 12)
+    d.rectangle((0, 0, W, 29), fill=(9, 13, 22))
+    S.texte_espace(d, (10, 15), "MINI 1300", S.police("Roboto-Bold.ttf", 18), S.BLANC, 1.2, anchor="lm")
+    S.texte_espace(d, (118, 16), "EU1KY  //  ANTENNA ANALYZER", S.police("Roboto-Medium.ttf", 10), S.CYAN, 1.4, anchor="lm")
+    S.texte_espace(d, (393, 16), "FW", S.police("Roboto-Medium.ttf", 10), S.GRIS, 1.0, anchor="lm")
+    d.line((0, 30, W, 30), fill=S.CYAN_DOUX)
+    d.line((0, 30, 60, 30), fill=S.CYAN)
+    d.line((440, 30, W, 30), fill=S.MAGENTA)
+    # sections et tuiles
+    f_sec = S.police("Roboto-Bold.ttf", 9)
+    f_lib = S.police("Roboto-Medium.ttf", 10)
     for li, (ya, yb) in enumerate(LIGNES):
+        S.texte_espace(d, (11, ya - 8), "// " + SECTIONS[li][0], f_sec, S.CYAN if li != 1 else S.MAGENTA, 1.5, anchor="lm")
         for ci, (xa, xb) in enumerate(COLS):
-            m = icone(ancien, ci, li)
-            zone_h = (yb - ya) - 22
-            cx, cy = (xa + xb) // 2, ya + 5 + zone_h // 2
-            if m.height > zone_h - 4:
-                m = m.resize((max(1, m.width * (zone_h - 4) // m.height), zone_h - 4), Image.LANCZOS)
-            img.paste(ICONE, (cx - m.width // 2, cy - m.height // 2), m)
-            d.text((cx, yb - 10), LIBELLES[li][ci], font=f_lib, fill=TEXTE, anchor="mm")
-    # barre d'état : petites icônes (horloge, batterie)
-    d.ellipse((202, 257, 214, 269), outline=TEXTE2, width=2)
-    d.line((208, 260, 208, 263), fill=TEXTE2, width=1)
-    d.line((208, 263, 211, 265), fill=TEXTE2, width=1)
-    d.rounded_rectangle((376, 258, 392, 268), radius=2, outline=TEXTE2, width=2)
-    d.rectangle((393, 261, 394, 265), fill=TEXTE2)
-    d.rectangle((379, 261, 386, 265), fill=TEXTE2)
-    d.ellipse((8, 258, 20, 270), outline=TEXTE2, width=2)
-    d.text((14, 264), "i", font=police("Roboto-Bold.ttf", 9), fill=TEXTE2, anchor="mm")
+            S.tuile(img, xa - 3, ya, xb + 3, yb)
+            S.icone(img, ICONES[li][ci], (xa + xb) / 2, ya + (yb - ya - 16) / 2 + 3, hauteur=29)
+            S.texte_espace(d, ((xa + xb) / 2, yb - 9), LIBELLES[li][ci], f_lib, S.BLANC, 0.6)
+    # barre d'état
+    d.rectangle((0, 254, W, H), fill=STATUS_BG)
+    d.line((0, 253, W, 253), fill=S.CYAN_DOUX)
+    d.ellipse((8, 258, 20, 270), outline=S.GRIS, width=1)
+    d.text((14, 264), "i", font=S.police("Roboto-Bold.ttf", 9), fill=S.GRIS, anchor="mm")
+    d.ellipse((202, 257, 214, 269), outline=S.GRIS, width=1)
+    d.line((208, 260, 208, 263), fill=S.GRIS); d.line((208, 263, 211, 265), fill=S.GRIS)
+    d.rectangle((376, 258, 392, 268), outline=S.GRIS, width=1)
+    d.rectangle((393, 261, 394, 265), fill=S.GRIS)
+    d.rectangle((378, 260, 386, 266), fill=S.CYAN_DOUX)
 
     if apercu:
         img.resize((W * 2, H * 2), Image.NEAREST).save(apercu)

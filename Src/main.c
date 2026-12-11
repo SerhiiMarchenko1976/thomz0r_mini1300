@@ -116,8 +116,10 @@ int main(void)
     getDate(&date);
 
 #ifndef _DEBUG_UART
-    if (ShowLogo()==-1)// no logo.bmp or logo.png file found:
-        LCD_DrawBitmap(LCD_MakePoint(90, 24), logo_bmp, logo_bmp_size);// show original logo
+    //1.0E: full screen boot image built into the firmware (mac/logo/genlogo.py). It replaces the
+    //logo.bmp / logo.png that ShowLogo() used to load from the SD card.
+    LCD_DrawBitmap(LCD_MakePoint(0, 0), logo_bmp, logo_bmp_size);
+    Sleep(1000);
 #endif
 
     //TODO : Remove comment before Release / by KD8CEC

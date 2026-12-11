@@ -86,7 +86,7 @@ int cntr,CountMax;
 static void Colours(void);
 
 #define M_BGCOLOR LCD_RGB(0,0,64)    //Menu item background color
-#define STATUS_BG LCD_RGB(24, 31, 41) //Status bar of the main menu image (mac/menu/genmenu.py)
+#define STATUS_BG LCD_RGB(10, 15, 24) //Status bar of the main menu image (mac/menu/genmenu.py)
 #define M_FGCOLOR LCD_RGB(255,255,0) //Menu item foreground color
 
 #define COL1 10  //Column 1 x coordinate

@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 - **Appareil** : Mini1300 du commerce (0,1–1300 MHz), carte STM32F746G-Discovery (écran tactile 480×272,
   codec WM8994, micro-SD, ST-Link V2-1 intégré). Générateur **Si5351 uniquement** (`gen.c` force le Si5351 ;
   le code ADF4350/4351/Si5338 est mort). RTC DS3231 si présente.
-- **Firmware installé** : **1.0D** (tag `v1.0D` : 1.0C + interface modernisée) depuis le 2026-12-11. D'origine : « AA EU1KY v3 mod
+- **Firmware installé** : **1.0E** (tag `v1.0E` : 1.0D + style « cyberpunk clean » + écran de démarrage TomZ) depuis le 2026-12-11. D'origine : « AA EU1KY v3 mod
   DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
 - **Mac** : le ST-Link apparaît comme `/dev/cu.usbmodem*` (VID 0483, PID 374B) + un disque `DIS_F746NG`
   (DETAILS.TXT/mbed.htm du ST-Link, **pas** la carte SD). Puce non protégée (RDP 0xAA).
@@ -30,7 +30,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 | `.venv/` | Python avec pyocd (lecture/écriture flash via ST-Link) |
 | `eu1ky.py` | outil de mesure : balayage, ROS, résonance, correction de longueur, réseau L, CSV/PNG |
 | `nanovna_pont.py` | pont TCP 127.0.0.1:5025 ↔ série pour NanoVNA-Saver (envoi espacé, lignes entières) |
-| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`), `mini1300-1.0D.bin` (`f33213a9…b79fa`) |
+| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`), `mini1300-1.0D.bin` (`f33213a9…b79fa`), `mini1300-1.0E.bin` (`9d451347…d12d7`) |
 | `x50_2m.csv`, `x50_70cm.csv` | mesures Diamond X50 sans calibration OSL |
 
 ## 3. Commandes utiles
@@ -121,6 +121,21 @@ Code applicatif = `Src/analyzer/` (le reste : HAL ST, BSP Discovery, CMSIS-DSP, 
 - **Capture d'écran sans toucher l'appareil** : `pyocd cmd -t stm32f746nghx -O connect_mode=attach -c "savemem
   0xC0000000 1044480 fb.bin"` = 2 calques ARGB8888 480×272 (le calque visible est en général le 2e, 0xC007F800).
 
+### Interface 1.0E (« cyberpunk clean », demandé par Tom : néon mais épuré)
+
+- `mac/menu/style.py` : palette (fond nuit, grille discrète, cyan néon, touches magenta), tuiles à coins coupés
+  (haut-gauche / bas-droit), **icônes vectorielles** (dictionnaire `ICONES`, boîte 40×28 unités, calque trait cyan +
+  calque accent magenta). Utilisé par `genmenu.py` (menu principal, libellés en majuscules espacées) et
+  `genboutons.py` (régénère tout `bitmaps/imgbuttons.h` : HOME, zoom ±, SCAN, FREQ, SNAP, boutons vides ; mêmes
+  dimensions et palette 256 couleurs → mêmes tailles de fichier, textbox.c suppose 3430 o pour les 83×28).
+- Boutons texte (`TB_DrawButton`) : même style, coins coupés + arêtes cyan (`BTN_CUT`, `BTN_EDGE`, `BTN_BORDER`).
+- `STATUS_BG` = (10, 15, 24) des deux côtés.
+- **Écran de démarrage** : image de Tom (`mac/logo/logo_TomZ_source.png`) → `mac/logo/genlogo.py` → `bitmaps/logo.h`
+  (480×272, 8 bits tramé, rogné en haut/bas). `main.c` l'affiche en plein écran pendant ~2 s et **n'utilise plus
+  logo.bmp/logo.png de la carte SD** (`ShowLogo()` n'est plus appelée).
+- Limite connue : en mode jour (`CFG_PARAM_Daylight`), certains écrans écrivent leur texte en noir sur les
+  boutons-images vides, désormais sombres → peu lisible ; à corriger si Tom utilise ce mode.
+
 ## 6. Revue de code (2026-12-11)
 
 Compilation avec `-Wall -Wextra` : ~350 avertissements dans `analyzer/` (190 variables inutilisées,
@@ -207,7 +222,7 @@ nettoyage des ~300 avertissements cosmétiques.
 - Interface type AIOC : USB OTG en carte son + PTT pour APRS/FT8 (USB actuel = MSC seulement, `Src/USBD/`).
 - Nouvelles commandes série (lancer l'OSL, lire la config, balayage plus rapide) dans `aa600emul.c`.
 - Interface : niveau 1 fait en 1.0D. Reste possible : icônes redessinées en vectoriel, écrans de mesure
-  (couleurs des courbes, grilles). Changer l'image de démarrage (`logo.h`) : plus tard, à la demande de Tom.
+  (couleurs des courbes, grilles). Image de démarrage : faite en 1.0E.
 
 ## 8bis. Étude Ethernet (2026-12-11, rien de codé)
 
