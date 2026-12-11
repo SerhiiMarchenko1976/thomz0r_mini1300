@@ -9,6 +9,57 @@
 extern void Sleep(uint32_t);
 
 static uint8_t TEXTBOX_repeats;
+
+//==========================================================================================
+// Modern buttons (1.0D): text boxes with a border are drawn as rounded buttons with softer
+// colours instead of pure primaries; the touch areas are unchanged.
+//==========================================================================================
+#define BTN_RADIUS 5
+
+static LCDColor TB_Mix(LCDColor a, LCDColor b, uint32_t wa) //wa = weight of a, 0..255
+{
+    uint32_t wb = 255 - wa;
+    uint32_t r = (((a >> 16) & 0xFF) * wa + ((b >> 16) & 0xFF) * wb) / 255;
+    uint32_t g = (((a >> 8) & 0xFF) * wa + ((b >> 8) & 0xFF) * wb) / 255;
+    uint32_t bl = ((a & 0xFF) * wa + (b & 0xFF) * wb) / 255;
+    return 0xFF000000ul | (r << 16) | (g << 8) | bl;
+}
+
+static LCDColor TB_Soften(LCDColor c)
+{
+    switch (c | 0xFF000000ul)
+    {
+    case LCD_BLACK:  return LCD_RGB(32, 42, 56);
+    case LCD_RED:    return LCD_RGB(200, 60, 60);
+    case LCD_GREEN:  return LCD_RGB(40, 155, 88);
+    case LCD_BLUE:   return LCD_RGB(45, 100, 200);
+    case LCD_YELLOW: return LCD_RGB(222, 184, 48);
+    case LCD_PURPLE: return LCD_RGB(150, 80, 190);
+    case LCD_CYAN:   return LCD_RGB(40, 170, 200);
+    default:         return c | 0xFF000000ul;
+    }
+}
+
+static void TB_DrawButton(TEXTBOX_t* b)
+{
+    if ((0 == b->width || 0 == b->height) && IS_IN_RAM(b))
+    {
+        b->width = FONT_GetStrPixelWidth(b->font, b->text);
+        b->height = FONT_GetHeight(b->font);
+    }
+    LCDColor fill = TB_Soften(b->bgcolor);
+    LCDPoint p1 = LCD_MakePoint(b->x0, b->y0);
+    LCDPoint p2 = LCD_MakePoint(b->x0 + b->width, b->y0 + b->height);
+    LCD_FillRoundRect(p1, p2, BTN_RADIUS, fill);
+    LCD_RoundRect(p1, p2, BTN_RADIUS, TB_Mix(b->fgcolor, fill, 110));
+    int x = b->x0, y = b->y0;
+    if (b->center)
+    {
+        x = (int)b->x0 + (int)b->width / 2 - FONT_GetStrPixelWidth(b->font, b->text) / 2;
+        y = (int)b->y0 + (int)b->height / 2 - FONT_GetHeight(b->font) / 2;
+    }
+    FONT_Write(b->font, b->fgcolor, fill, x, y, b->text);
+}
 static  void* TEXTBOX_previous;
 
 
@@ -87,9 +138,17 @@ void TEXTBOX_SetText(TEXTBOX_CTX_t *ctx, uint32_t idx, const char* txt)
 {
     if (0 == ctx || 0 == txt)
         return;
-TEXTBOX_t *tb = TEXTBOX_Find(ctx, idx);
+    TEXTBOX_t *tb = TEXTBOX_Find(ctx, idx);
+    if (0 == tb)
+        return;
     if (TEXTBOX_TYPE_TEXT != tb->type)
         return;
+    if (tb->border)
+    {
+        tb->text = txt;
+        TB_DrawButton(tb);
+        return;
+    }
     TEXTBOX_Clear(ctx, idx);
     tb->text = txt;
     if(IS_IN_RAM(tb)){
@@ -126,7 +185,11 @@ void TEXTBOX_DrawContext(TEXTBOX_CTX_t *ctx)
     TEXTBOX_t* pbox = ctx->start;
     while (pbox)
     {
-        if (TEXTBOX_TYPE_TEXT == pbox->type)
+        if (TEXTBOX_TYPE_TEXT == pbox->type && pbox->border)
+        {
+            TB_DrawButton(pbox);
+        }
+        else if (TEXTBOX_TYPE_TEXT == pbox->type)
         {
             if (0 != pbox->width)
             {

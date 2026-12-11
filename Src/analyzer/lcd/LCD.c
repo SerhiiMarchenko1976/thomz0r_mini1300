@@ -124,6 +124,80 @@ void LCD_FillRect(LCDPoint p1, LCDPoint p2, LCDColor color)
     BSP_LCD_FillRect(p1.x, p1.y, p2.x - p1.x + 1, p2.y - p1.y + 1);
 }
 
+//Mix c over the pixel already on screen, cov = coverage 0..255
+static void LCD_BlendPixel(int x, int y, LCDColor c, uint32_t cov)
+{
+    if (x < 0 || y < 0 || x >= LCD_GetWidth() || y >= LCD_GetHeight() || 0 == cov)
+        return;
+    LCDPoint p = LCD_MakePoint(x, y);
+    if (cov >= 255)
+    {
+        LCD_SetPixel(p, c);
+        return;
+    }
+    LCDColor b = LCD_ReadPixel(p);
+    uint32_t n = 255 - cov;
+    uint32_t r = (((c >> 16) & 0xFF) * cov + ((b >> 16) & 0xFF) * n) / 255;
+    uint32_t g = (((c >> 8) & 0xFF) * cov + ((b >> 8) & 0xFF) * n) / 255;
+    uint32_t bl = ((c & 0xFF) * cov + (b & 0xFF) * n) / 255;
+    LCD_SetPixel(p, 0xFF000000ul | (r << 16) | (g << 8) | bl);
+}
+
+//Rounded rectangle with anti-aliased corners (1.0D). fill: 1 = filled, 0 = 1-pixel outline.
+//Corner pixels outside the curve keep what was on the screen.
+static void LCD_RoundRectImpl(LCDPoint p1, LCDPoint p2, int r, LCDColor color, int fill)
+{
+    int x0 = p1.x, y0 = p1.y, x1 = p2.x, y1 = p2.y, x, y;
+    int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if (r > w / 2) r = w / 2;
+    if (r > h / 2) r = h / 2;
+    if (r < 1)
+    {
+        if (fill) LCD_FillRect(p1, p2, color); else LCD_Rectangle(p1, p2, color);
+        return;
+    }
+    if (fill)
+    {
+        LCD_FillRect(LCD_MakePoint(x0 + r, y0), LCD_MakePoint(x1 - r, y1), color);
+        LCD_FillRect(LCD_MakePoint(x0, y0 + r), LCD_MakePoint(x0 + r - 1, y1 - r), color);
+        LCD_FillRect(LCD_MakePoint(x1 - r + 1, y0 + r), LCD_MakePoint(x1, y1 - r), color);
+    }
+    else
+    {
+        LCD_HLine(LCD_MakePoint(x0 + r, y0), w - 2 * r, color);
+        LCD_HLine(LCD_MakePoint(x0 + r, y1), w - 2 * r, color);
+        LCD_VLine(LCD_MakePoint(x0, y0 + r), h - 2 * r, color);
+        LCD_VLine(LCD_MakePoint(x1, y0 + r), h - 2 * r, color);
+    }
+    //Corners: pixel (x, y) of the r x r square, distance to the arc centre
+    for (y = 0; y < r; y++)
+    {
+        for (x = 0; x < r; x++)
+        {
+            float dx = (float)(r - x) - 0.5f, dy = (float)(r - y) - 0.5f;
+            float d = sqrtf(dx * dx + dy * dy);
+            float cov = fill ? ((float)r - d + 0.5f) : (1.0f - fabsf(d - ((float)r - 0.5f)));
+            if (cov <= 0.f)
+                continue;
+            uint32_t c8 = cov >= 1.f ? 255 : (uint32_t)(cov * 255.f);
+            LCD_BlendPixel(x0 + x, y0 + y, color, c8);
+            LCD_BlendPixel(x1 - x, y0 + y, color, c8);
+            LCD_BlendPixel(x0 + x, y1 - y, color, c8);
+            LCD_BlendPixel(x1 - x, y1 - y, color, c8);
+        }
+    }
+}
+
+void LCD_FillRoundRect(LCDPoint p1, LCDPoint p2, int r, LCDColor color)
+{
+    LCD_RoundRectImpl(p1, p2, r, color, 1);
+}
+
+void LCD_RoundRect(LCDPoint p1, LCDPoint p2, int r, LCDColor color)
+{
+    LCD_RoundRectImpl(p1, p2, r, color, 0);
+}
+
 void LCD_InvertRect(LCDPoint p1, LCDPoint p2)
 {
     if (p1.x >= LCD_GetWidth()) p1.x = LCD_GetWidth() - 1;

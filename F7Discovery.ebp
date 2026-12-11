@@ -315,6 +315,10 @@
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="Src\analyzer\lcd\font.h" />
+		<Unit filename="Src\analyzer\lcd\aafonts.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\analyzer\lcd\aafonts.h" />
 		<Unit filename="Src\analyzer\lcd\fran.c">
 			<Option compilerVar="CC" />
 		</Unit>

@@ -86,6 +86,7 @@ int cntr,CountMax;
 static void Colours(void);
 
 #define M_BGCOLOR LCD_RGB(0,0,64)    //Menu item background color
+#define STATUS_BG LCD_RGB(24, 31, 41) //Status bar of the main menu image (mac/menu/genmenu.py)
 #define M_FGCOLOR LCD_RGB(255,255,0) //Menu item foreground color
 
 #define COL1 10  //Column 1 x coordinate
@@ -425,11 +426,11 @@ char text1[20];
     }
     mon=date%10000;
     sprintf(text1, "%04d %02d %02d  ", date/10000,mon / 100, mon % 100);
-    FONT_Write(FONT_FRAN, CurvColor, LCD_RGB(64, 64, 64), 220, 257, text1);
+    FONT_Write(FONT_FRAN, CurvColor, STATUS_BG, 220, 257, text1);
 
     sprintf(text1, "%02d:%02d:%02d ", time/100, time % 100, second1);
 
-    FONT_Write(FONT_FRAN, CurvColor, LCD_RGB(64, 64, 64), 305, 257, text1);
+    FONT_Write(FONT_FRAN, CurvColor, STATUS_BG, 305, 257, text1);
 }
 
 
@@ -475,7 +476,7 @@ int counter11;
 
     //modified by KD8CEC
     hbTimestamp = (TEXTBOX_t) {.x0 = 27, .y0 = 257, .text = "" AAVERSION "," BUILD_TIMESTAMP, .font = FONT_FRAN,
-                            .fgcolor = LCD_GRAY, .bgcolor = LCD_RGB(64, 64, 64) };
+                            .fgcolor = LCD_GRAY, .bgcolor = STATUS_BG };
     TEXTBOX_Append(&main_ctx, &hbTimestamp);
 
     //Draw context
@@ -753,7 +754,7 @@ void DisplayVoltage()
     sprintf(text1,"%5.2fV %3.0f ", VoltFloat, percent);
 
     //vbg=BackGrColor;
-    vbg = LCD_RGB(64, 64, 64);  //
+    vbg = STATUS_BG;  //
 
     if(percent<=25){
         vbg=LCD_RED;

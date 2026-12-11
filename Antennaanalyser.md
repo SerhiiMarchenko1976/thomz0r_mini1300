@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 - **Appareil** : Mini1300 du commerce (0,1–1300 MHz), carte STM32F746G-Discovery (écran tactile 480×272,
   codec WM8994, micro-SD, ST-Link V2-1 intégré). Générateur **Si5351 uniquement** (`gen.c` force le Si5351 ;
   le code ADF4350/4351/Si5338 est mort). RTC DS3231 si présente.
-- **Firmware installé** : **1.0C** (tag `v1.0C` : corrections 1.0B + shell NanoVNA + extension de câble) depuis le 2026-12-11. D'origine : « AA EU1KY v3 mod
+- **Firmware installé** : **1.0D** (tag `v1.0D` : 1.0C + interface modernisée) depuis le 2026-12-11. D'origine : « AA EU1KY v3 mod
   DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
 - **Mac** : le ST-Link apparaît comme `/dev/cu.usbmodem*` (VID 0483, PID 374B) + un disque `DIS_F746NG`
   (DETAILS.TXT/mbed.htm du ST-Link, **pas** la carte SD). Puce non protégée (RDP 0xAA).
@@ -30,7 +30,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 | `.venv/` | Python avec pyocd (lecture/écriture flash via ST-Link) |
 | `eu1ky.py` | outil de mesure : balayage, ROS, résonance, correction de longueur, réseau L, CSV/PNG |
 | `nanovna_pont.py` | pont TCP 127.0.0.1:5025 ↔ série pour NanoVNA-Saver (envoi espacé, lignes entières) |
-| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`) |
+| `firmwares/` | binaires livrés : `mini1300-1.0B.bin` (`414505fb…32cff`), `mini1300-1.0C.bin` (`779a7473…53574`), `mini1300-1.0D.bin` (`f33213a9…b79fa`) |
 | `x50_2m.csv`, `x50_70cm.csv` | mesures Diamond X50 sans calibration OSL |
 
 ## 3. Commandes utiles
@@ -104,6 +104,22 @@ Code applicatif = `Src/analyzer/` (le reste : HAL ST, BSP Discovery, CMSIS-DSP, 
 - **Extension de port** : paramètre `CABLE_LEN` (menu config, 0–3000 cm ; commande `cable N`), Vf = `TDR_VF`
   (83 % sur l'appareil de Tom). Γ tourné de +4πfL/(Vf·c) dans `OSL_CorrectZ` après l'OSL. Vérifié : 100 cm à 14 MHz
   → +40,50° mesuré pour 40,51° attendu.
+
+### Interface 1.0D (rafraîchissement « niveau 1 », pas de LVGL)
+
+- **Polices lissées** : `mac/genfonts.py` (Pillow, `/usr/bin/python3`) génère `Src/analyzer/lcd/aafonts.c` depuis
+  `mac/fonts/Roboto-*.ttf` (Apache 2.0). 4 bits/pixel, ASCII 32–126 seulement (le code n'utilise que l'ASCII).
+  Remplace FONT_FRAN (16 px), FONT_FRANBIG (32 px), FONT_BDIGITS (45 px) en gardant la hauteur de cellule et
+  à peu près la largeur des textes (taille choisie pour ne pas dépasser +5 % de l'ancienne largeur).
+  FONT_CONSBIG et FONT_MENUS ne sont utilisées nulle part ; FONT_SDIGITS (5 px) inchangée.
+  Rendu : `FONT_Write_AA` dans `font.c` ; fond 0 = transparent → mélange avec le pixel lu à l'écran.
+- **Menu principal** : image `bitmaps/mainimg.h` régénérée par `mac/menu/genmenu.py` (BMP 8 bits) ; icônes reprises
+  de `mac/menu/menu_1.0C.png` et recolorées ; tuiles sur les zones tactiles de `guicontrol.h`.
+  Barre d'état : couleur `STATUS_BG` dans `mainwnd.c` = `STATUS_BG` de genmenu.py (à garder identiques).
+- **Boutons** : tout TEXTBOX texte avec `border` est dessiné en bouton arrondi (`TB_DrawButton`, `textbox.c`),
+  couleurs primaires adoucies (`TB_Soften`). `LCD_FillRoundRect` / `LCD_RoundRect` (coins lissés) dans `LCD.c`.
+- **Capture d'écran sans toucher l'appareil** : `pyocd cmd -t stm32f746nghx -O connect_mode=attach -c "savemem
+  0xC0000000 1044480 fb.bin"` = 2 calques ARGB8888 480×272 (le calque visible est en général le 2e, 0xC007F800).
 
 ## 6. Revue de code (2026-12-11)
 
@@ -190,8 +206,8 @@ nettoyage des ~300 avertissements cosmétiques.
 - Balise audio : message vocal/CW enregistré envoyé en boucle avec PTT (base : `recandplay.c`, `gpio_control.c`).
 - Interface type AIOC : USB OTG en carte son + PTT pour APRS/FT8 (USB actuel = MSC seulement, `Src/USBD/`).
 - Nouvelles commandes série (lancer l'OSL, lire la config, balayage plus rapide) dans `aa600emul.c`.
-- Validé par Tom, à faire après 1.0C : **rafraîchissement de l'interface** (polices lissées, couleurs, boutons,
-  icônes ; pas LVGL). Changer l'image de démarrage : plus tard.
+- Interface : niveau 1 fait en 1.0D. Reste possible : icônes redessinées en vectoriel, écrans de mesure
+  (couleurs des courbes, grilles). Changer l'image de démarrage (`logo.h`) : plus tard, à la demande de Tom.
 
 ## 8bis. Étude Ethernet (2026-12-11, rien de codé)
 

@@ -102,6 +102,10 @@ void LCD_InvertPixel(LCDPoint p);
 
 void LCD_InvertRect(LCDPoint p1, LCDPoint p2);
 
+///Rounded rectangles with anti-aliased corners of radius r (1.0D)
+void LCD_FillRoundRect(LCDPoint p1, LCDPoint p2, int r, LCDColor color);
+void LCD_RoundRect(LCDPoint p1, LCDPoint p2, int r, LCDColor color);
+
 LCDColor LCD_ReadPixel(LCDPoint p);
 
 uint16_t LCD_GetWidth(void);
