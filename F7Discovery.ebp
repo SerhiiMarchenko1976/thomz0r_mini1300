@@ -432,6 +432,9 @@
 		<Unit filename="Src\analyzer\lcd\hit.c">
 			<Option compilerVar="CC" />
 		</Unit>
+		<Unit filename="Src\analyzer\lcd\uitheme.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="Src\analyzer\lcd\hit.h" />
 		<Unit filename="Src\analyzer\lcd\LCD.c">
 			<Option compilerVar="CC" />

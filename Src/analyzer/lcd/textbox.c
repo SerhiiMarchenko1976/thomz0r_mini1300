@@ -2,6 +2,7 @@
 #include "LCD.h"
 #include "touch.h"
 #include "config.h"
+#include "uitheme.h"
 
 //TODO: make it more portable
 #define IS_IN_RAM(ptr) ((uint32_t)ptr >= 0x20000000)
@@ -21,7 +22,8 @@ static LCDColor TB_Soften(LCDColor c)
 {
     switch (c | 0xFF000000ul)
     {
-    case LCD_BLACK:  return LCD_RGB(55, 71, 79);
+    case LCD_BLACK:  return UI_BTN;
+    case LCD_RGB(0, 0, 64): return UI_BTN; //2.0: the old navy menu buttons
     case LCD_RED:    return LCD_RGB(244, 67, 54);
     case LCD_GREEN:  return LCD_RGB(67, 160, 71);
     case LCD_BLUE:   return LCD_RGB(33, 150, 243);
@@ -47,7 +49,13 @@ static void TB_DrawButton(TEXTBOX_t* b)
         x = (int)b->x0 + (int)b->width / 2 - FONT_GetStrPixelWidth(b->font, b->text) / 2;
         y = (int)b->y0 + (int)b->height / 2 - FONT_GetHeight(b->font) / 2;
     }
-    FONT_Write(b->font, b->fgcolor, fill, x, y, b->text);
+    LCDColor fg = b->fgcolor | 0xFF000000ul;
+    if (fg == LCD_YELLOW) //2.0: the old yellow labels become white (or dark on light fills)
+    {
+        uint32_t r = (fill >> 16) & 0xFF, g = (fill >> 8) & 0xFF, bl = fill & 0xFF;
+        fg = (r * 299 + g * 587 + bl * 114) > 150000 ? LCD_RGB(20, 22, 28) : LCD_WHITE;
+    }
+    FONT_Write(b->font, fg, 0, x, y, b->text); //transparent: keeps the rounded corners of auto-sized buttons
 }
 static  void* TEXTBOX_previous;
 

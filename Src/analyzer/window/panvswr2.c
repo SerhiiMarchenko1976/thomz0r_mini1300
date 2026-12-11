@@ -28,6 +28,7 @@
 #include "stm32746g_discovery_lcd.h"
 #include "screenshot.h"
 #include "panvswr2.h"
+#include "uitheme.h"
 #include "panfreq.h"
 #include "smith.h"
 #include "textbox.h"
@@ -199,11 +200,11 @@ uint32_t last_TuneFreq = 0;
 
 static const TEXTBOX_t tb_menuQuartz[] = {
     (TEXTBOX_t){.x0 = 10, .y0 = 180, .text =    "Set Frequency", .font = FONT_FRANBIG,.width = 180, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = SWR_SetFrequency , .cbparam = 1, .next = (void*)&tb_menuQuartz[1] },
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(33, 150, 243), .cb = SWR_SetFrequency , .cbparam = 1, .next = (void*)&tb_menuQuartz[1] },
     (TEXTBOX_t){.x0 = 200, .y0 = 180, .text =   "Calibrate OPEN", .font = FONT_FRANBIG,.width = 220, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = QuCalibrate , .cbparam = 1, .next = (void*)&tb_menuQuartz[2] },
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = QuCalibrate , .cbparam = 1, .next = (void*)&tb_menuQuartz[2] },
     (TEXTBOX_t){.x0 = 80, .y0 = 230, .text =  "Start", .font = FONT_FRANBIG,.width = 100, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = QuMeasure , .cbparam = 1, .next = (void*)&tb_menuQuartz[3] },
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_GREEN, .cb = QuMeasure , .cbparam = 1, .next = (void*)&tb_menuQuartz[3] },
     (TEXTBOX_t){ .x0 = 0, .y0 = 230, .text = "Exit", .font = FONT_FRANBIG, .width = 70, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))SWR_Exit, .cbparam = 1,},
 };
@@ -211,9 +212,9 @@ static const TEXTBOX_t tb_menuQuartz[] = {
 static const TEXTBOX_t tb_menuQuartz2[] = {
 
     (TEXTBOX_t){.x0 = 270, .y0 = 230, .text =  "Start", .font = FONT_FRANBIG,.width = 100, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = QuMeasure , .cbparam = 1, .next = (void*)&tb_menuQuartz2[1] },
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_GREEN, .cb = QuMeasure , .cbparam = 1, .next = (void*)&tb_menuQuartz2[1] },
     (TEXTBOX_t){.x0 = 80, .y0 = 230, .text =    "Set Frequency", .font = FONT_FRANBIG,.width = 180, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = SWR_SetFrequency , .cbparam = 1, .next = (void*)&tb_menuQuartz2[2] },
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(33, 150, 243), .cb = SWR_SetFrequency , .cbparam = 1, .next = (void*)&tb_menuQuartz2[2] },
     (TEXTBOX_t){ .x0 = 0, .y0 = 230, .text = "Exit", .font = FONT_FRANBIG, .width = 70, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))SWR_Exit, .cbparam = 1,},
 };
@@ -3068,7 +3069,7 @@ float Cs,Ls,Q;
     ScanRX(0);
     Cp-=C0;
     LCD_FillAll(BackGrColor);// LCD_BLACK WK
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 150, 20, "Quartz Data ");
+    UI_Header("Quartz Data", UI_C_QUARTZ, 479);
     sprintf(str, "Fs = %d  ", Fs);
     FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 20, 60, str);
     sprintf(str, "Fp = %d  ", Fp);
@@ -3111,7 +3112,7 @@ void Quartz_proc(void){
     rqExitSWR=false;
     SetColours();
     LCD_FillAll(BackGrColor);
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 150, 10, "Quartz Data ");
+    UI_Header("Quartz Data", UI_C_QUARTZ, 479);
     Sleep(1000);
     while(TOUCH_IsPressed());
     fxs=CFG_GetParam(CFG_PARAM_MEAS_F);

@@ -18,6 +18,8 @@
 #include "num_keypad.h"
 #include "panfreq.h"
 #include "generator.h"
+#include "uitheme.h"
+static void GEN_DrawMod(int am, int fm);
 #include "FreqCounter.h"
 
 extern uint32_t BackGrColor;
@@ -202,8 +204,7 @@ int k;
     fx=CFG_GetParam(CFG_PARAM_GEN_F);
     if(mod_AM==false){
         mod_AM=true;
-        LCD_Rectangle((LCDPoint){320,234},(LCDPoint){379,271}, 0xffff0000);//red
-        LCD_Rectangle((LCDPoint){319,233},(LCDPoint){378,270}, 0xffff0000);//red
+        GEN_DrawMod(1, 0);
        for(;;){
             Sleep(1);
             GEN_SetMeasurementFreq(0);
@@ -239,8 +240,7 @@ int k;
     fx=CFG_GetParam(CFG_PARAM_GEN_F);
     if(mod_FM==false){
         mod_FM=true;
-        LCD_Rectangle((LCDPoint){380,234},(LCDPoint){440,271}, 0xffff0000);//red
-        LCD_Rectangle((LCDPoint){379,233},(LCDPoint){439,270}, 0xffff0000);//red
+        GEN_DrawMod(0, 1);
 
         for(;;){
             Sleep(1);
@@ -290,19 +290,21 @@ static const struct HitRect GENERATOR_hitArr[] =
     HITRECT( 380,   1,  90, 35, GENERATOR_FIncr_500k),
     HITEND
 };
+//2.0: theme A buttons on the HITRECT areas
+static void GEN_DrawMod(int am, int fm)
+{
+    UI_ButtonSel(320, 233, 59, 38, "AM", FONT_FRANBIG, am ? LCD_RGB(255, 152, 0) : UI_BTN, am);
+    UI_ButtonSel(380, 233, 59, 38, "FM", FONT_FRANBIG, fm ? LCD_RGB(255, 152, 0) : UI_BTN, fm);
+}
+
 void ShowIncDec1(void){
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,300,   2, "-0.5M");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,300,  41, "-0.1M");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,300,  80, "-10k");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,300, 119, "-1k");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,300, 158, "-0.1k");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,300, 197, "-10Hz");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,380, 197, "+10Hz");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,380, 158, "+0.1k");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,380, 119, "+1k");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,380,  80, "+10k");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,380,  41, "+0.1M");
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor,380,   2, "+0.5M");
+    static const char* const lab[6][2] = {{"-0.5M", "+0.5M"}, {"-0.1M", "+0.1M"}, {"-10k", "+10k"},
+                                          {"-1k", "+1k"}, {"-0.1k", "+0.1k"}, {"-10Hz", "+10Hz"}};
+    for (int r = 0; r < 6; r++)
+    {
+        UI_Button(290, 1 + 39 * r, 90, 37, lab[r][0], FONT_FRANBIG, UI_BTN);
+        UI_Button(380, 1 + 39 * r, 90, 37, lab[r][1], FONT_FRANBIG, LCD_RGB(69, 90, 100));
+    }
 }
 
 static DSP_RX rx;
@@ -344,24 +346,13 @@ GENERATOR_REDRAW:
     if(redrawWindowCompl == 1){
         redrawWindowCompl = 0;
         LCD_FillAll(BackGrColor);
-        ShowHitRect(GENERATOR_hitArr);
+        UI_Header("RF Generator", UI_C_RFGEN, 286);
         ShowIncDec1();
-        FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 0, 36, "Generator mode");// WK
-        FONT_Write(FONT_FRANBIG, CurvColor, BackGrColor, 2, 235, " Exit ");
-        FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 85, 235, "Frequency");
-        //FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 220, 235, "Colour");
-        FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 332, 235, "AM");
-        FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 392, 235, "FM");
+        UI_Button(0, 233, 80, 38, "Exit", FONT_FRANBIG, UI_EXIT);
+        UI_Button(85, 233, 135, 38, "Frequency", FONT_FRANBIG, UI_C_RFGEN);
     }
     ShowF();
-    if(mod_AM==false){
-        LCD_Rectangle((LCDPoint){320,234},(LCDPoint){379,271}, 0xffffffff);//white  AM
-        LCD_Rectangle((LCDPoint){319,233},(LCDPoint){378,270}, 0xffffffff);//white
-    }
-    if(mod_FM==false){
-        LCD_Rectangle((LCDPoint){380,234},(LCDPoint){440,271}, 0xffffffff);//white FM
-        LCD_Rectangle((LCDPoint){379,233},(LCDPoint){439,270}, 0xffffffff);//white
-    }
+    GEN_DrawMod(mod_AM, mod_FM);
 
     f_maxstep = 500000;
     rqExit = 0;

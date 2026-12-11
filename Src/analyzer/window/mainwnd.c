@@ -40,6 +40,7 @@
 
 //KD8CEC
 #include "guicontrol.h"
+#include "uitheme.h"
 #include "aaprotocol.h"
 #include "netmain.h"
 #include "httpd_mini.h"
@@ -88,6 +89,7 @@ float VoltFloat, percent;
 int cntr,CountMax;
 
 static void Colours(void);
+static void Colours_StatusLine(void);
 
 #define M_BGCOLOR LCD_RGB(0,0,64)    //Menu item background color
 #define STATUS_BG LCD_RGB(30, 33, 42) //Status bar of the main menu image (mac/menu/genmenu.py)
@@ -249,14 +251,14 @@ static const TEXTBOX_t tb_reload[] = {
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))Prev, .cbparam = 1, .next = (void*)&tb_reload[1] },
     (TEXTBOX_t){ .x0 = TBX0+200, .y0 = 10+FieldH+1, .text = "Down", .font = FONT_FRANBIG, .width = Fieldw1, .height = FieldH, .center = 1,
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))Next, .cbparam = 1,  .next = (void*)&tb_reload[2] },
-    (TEXTBOX_t){ .x0 = TBX0+200, .y0 = 234, .text = "Delete", .font = FONT_FRANBIG, .width = Fieldw1, .height = FieldH, .center = 1,
+    (TEXTBOX_t){ .x0 = TBX0+186, .y0 = 234, .text = "Delete", .font = FONT_FRANBIG, .width = Fieldw1+20, .height = FieldH, .center = 1,
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_RED, .cb = (void(*)(void))Delete, .cbparam = 1,  .next = (void*)&tb_reload[3] },
     (TEXTBOX_t){ .x0 = TBX0+200, .y0 = TBY+18, .text = "Show", .font = FONT_FRANBIG, .width = Fieldw1, .height = FieldH, .center = 1,
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_GREEN, .cb = (void(*)(void))ShowP, .cbparam = 1,  .next = (void*)&tb_reload[4] },
-    (TEXTBOX_t){ .x0 = 2, .y0 = 234, .text = " Exit ", .font = FONT_FRANBIG, .width = 100, .height = FieldH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))Exit, .cbparam = 1, .next =(void*)&tb_reload[5] },
-    (TEXTBOX_t){ .x0 = 80, .y0 = 234, .text = " Next Page", .font = FONT_FRANBIG, .width = 150, .height = FieldH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))NextPage, .cbparam = 1,},
+    (TEXTBOX_t){ .x0 = 2, .y0 = 234, .text = "Exit", .font = FONT_FRANBIG, .width = 70, .height = FieldH, .center = 1,
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1, .next =(void*)&tb_reload[5] },
+    (TEXTBOX_t){ .x0 = 80, .y0 = 234, .text = "Next Page", .font = FONT_FRANBIG, .width = 150, .height = FieldH, .center = 1,
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_C_SNAPSHOT, .cb = (void(*)(void))NextPage, .cbparam = 1,},
 
 };
 
@@ -276,7 +278,7 @@ void Reload_Proc(void){// WK ***************************************************
     TEXTBOX_Append(&fctx, (TEXTBOX_t*)tb_reload); //Append the very first element of the list in the flash.
                                                       //It is enough since all the .next fields are filled at compile time.
     TEXTBOX_DrawContext(&fctx);
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 0, 0, "Manage Snapshots");// WK
+    UI_HeaderH("Snapshots", UI_C_SNAPSHOT, 380, 30);// 2.0
     newLoad=0;
     EndFlag=0;
 
@@ -293,7 +295,7 @@ void Reload_Proc(void){// WK ***************************************************
     Page--;
     EndFlag=1;
     newLoad=1;
-    Line+=Pmax-1;
+    if(Pmax>0) Line+=Pmax-1;// 2.0: no file -> stay on line 0 (was 65535, cursor drawn over the title)
     idx=Line%12;
     LCD_Rectangle(LCD_MakePoint(0,idx*16+31), LCD_MakePoint(280,idx*16+16+32),CurvColor);
 
@@ -318,7 +320,7 @@ void Reload_Proc(void){// WK ***************************************************
             TEXTBOX_InitContext(&fctx);
             TEXTBOX_Append(&fctx, (TEXTBOX_t*)tb_reload); //Append the very first element of the list in the flash.
             TEXTBOX_DrawContext(&fctx);
-            FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 0, 0, "Manage Snapshots");// WK
+            UI_HeaderH("Snapshots", UI_C_SNAPSHOT, 380, 30);// 2.0
             Pmax=SCREENSHOT_SelectFileNames(12*(Page-1));
             if(11>Pmax) EndFlag=1;
             LCD_Rectangle(LCD_MakePoint(0,Line*16+31), LCD_MakePoint(280,(Line%12)*16+16+32),CurvColor);
@@ -622,7 +624,7 @@ void SetColours(void){
 
     }
     else{// Inhouse
-        BackGrColor=LCD_BLACK;
+        BackGrColor=UI_BG; //2.0: theme A background
         CurvColor=LCD_COLOR_LIGHTGREEN;
         TextColor=LCD_WHITE;
         Color1=LCD_COLOR_LIGHTBLUE;
@@ -637,16 +639,16 @@ void SetColours(void){
 static void Daylight(void){
     ColourSelection=1;
     SetColours();// includes "CFG_Flush"
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 240, 10,   "  Daylight Colours   ");
+    Colours_StatusLine();
 }
 
 static void Inhouse(void){
     ColourSelection=0;
     SetColours();
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 240, 10,   "  Inhouse Colours   ");
+    Colours_StatusLine();
 }
 static void Fatlines(void){
-    FONT_Write(FONT_FRANBIG, LCD_BLACK, LCD_YELLOW, 20, 10,   "  Fat Lines  ");
+    Colours_StatusLine();
     FatLines=true;
     CFG_SetParam(CFG_PARAM_Fatlines,1);
     CFG_Flush();
@@ -654,21 +656,21 @@ static void Fatlines(void){
 
 
 static void Thinlines(void){
-    FONT_Write(FONT_FRANBIG, LCD_BLACK, LCD_YELLOW, 20, 10,   "  Thin Lines ");
+    Colours_StatusLine();
     FatLines=false;
     CFG_SetParam(CFG_PARAM_Fatlines,0);
     CFG_Flush();
 }
 
 static void BeepOn(void){
-    FONT_Write(FONT_FRANBIG, LCD_BLACK, LCD_YELLOW, 240, 50,   "  Beep On  ");
+    Colours_StatusLine();
     BeepOn1=1;
     CFG_SetParam(CFG_PARAM_BeepOn,1);
     CFG_Flush();
 }
 
 static void BeepOff(void){
-    FONT_Write(FONT_FRANBIG, LCD_BLACK, LCD_YELLOW, 240, 50,   "  Beep Off ");
+    Colours_StatusLine();
     BeepOn1=0;
     CFG_SetParam(CFG_PARAM_BeepOn,0);
     CFG_Flush();
@@ -680,42 +682,45 @@ static void Exit1(void){
 }
 
 static const TEXTBOX_t tb_col[] = {
-    (TEXTBOX_t){ .x0 = XXa, .y0 = 50, .text = "Daylight", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = (void(*)(void))Daylight, .cbparam = 1, .next = (void*)&tb_col[1] },
-    (TEXTBOX_t){ .x0 = XXa, .y0 = 100, .text = "Inhouse", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = (void(*)(void))Inhouse, .cbparam = 1, .next = (void*)&tb_col[2] },
-    (TEXTBOX_t){ .x0 = XXa, .y0 = 150, .text = "Fat Lines", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = (void(*)(void))Fatlines, .cbparam = 1, .next = (void*)&tb_col[3] },
-    (TEXTBOX_t){ .x0 = XXa, .y0 = 200, .text = "Thin Lines", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = (void(*)(void))Thinlines, .cbparam = 1, .next = (void*)&tb_col[4] },
-    (TEXTBOX_t){ .x0 = XXa+240, .y0 = 100, .text = "Beep On", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = (void(*)(void))BeepOn, .cbparam = 1, .next = (void*)&tb_col[5] },
-    (TEXTBOX_t){ .x0 = XXa+240, .y0 = 150, .text = "Beep Off", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = (void(*)(void))BeepOff, .cbparam = 1, .next = (void*)&tb_col[6] },
-    (TEXTBOX_t){ .x0 = 240, .y0 = 200, .text = "  Exit   ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = XXa, .y0 = 72, .text = "Daylight", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = (void(*)(void))Daylight, .cbparam = 1, .next = (void*)&tb_col[1] },
+    (TEXTBOX_t){ .x0 = XXa, .y0 = 122, .text = "Inhouse", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(33, 150, 243), .cb = (void(*)(void))Inhouse, .cbparam = 1, .next = (void*)&tb_col[2] },
+    (TEXTBOX_t){ .x0 = XXa, .y0 = 172, .text = "Fat Lines", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(156, 39, 176), .cb = (void(*)(void))Fatlines, .cbparam = 1, .next = (void*)&tb_col[3] },
+    (TEXTBOX_t){ .x0 = XXa, .y0 = 222, .text = "Thin Lines", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(103, 58, 183), .cb = (void(*)(void))Thinlines, .cbparam = 1, .next = (void*)&tb_col[4] },
+    (TEXTBOX_t){ .x0 = XXa+240, .y0 = 122, .text = "Beep On", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(67, 160, 71), .cb = (void(*)(void))BeepOn, .cbparam = 1, .next = (void*)&tb_col[5] },
+    (TEXTBOX_t){ .x0 = XXa+240, .y0 = 172, .text = "Beep Off", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_BTN, .cb = (void(*)(void))BeepOff, .cbparam = 1, .next = (void*)&tb_col[6] },
+    (TEXTBOX_t){ .x0 = 240, .y0 = 222, .text = "  Exit   ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit1, .cbparam = 1,  },
 };
 
+
+//2.0: theme A header and a status line instead of the yellow labels
+static void Colours_StatusLine(void){
+    char s[80];
+    LCD_FillRect(LCD_MakePoint(0, UI_HEADER_H + 2), LCD_MakePoint(479, UI_HEADER_H + 26), UI_BG);
+    sprintf(s, "Now: %s colours,  %s lines,  beep %s", ColourSelection == 0 ? "inhouse" : "daylight",
+            FatLines == true ? "fat" : "thin", BeepOn1 == 1 ? "on" : "off");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 30, 44, s);
+}
+
+static void Colours_Status(void){
+    LCD_FillAll(UI_BG);
+    UI_Header("Colours / Beep", LCD_RGB(156, 39, 176), 479);
+    Colours_StatusLine();
+}
 
 static void Colours(void){
 
     while(TOUCH_IsPressed());
     SetColours();
     rqExit1=false;
-    LCD_FillAll(LCD_COLOR_DARKGRAY);
     TEXTBOX_CTX_t fctx;
-    if(ColourSelection==0)
-        FONT_Write(FONT_FRANBIG, LCD_BLACK, LCD_YELLOW, 240, 10,   "  Inhouse Colours   ");
-    else
-        FONT_Write(FONT_FRANBIG, LCD_BLACK, LCD_YELLOW, 240, 10,   "  Daylight Colours   ");
-    if(FatLines==true)
-        FONT_Write(FONT_FRANBIG, LCD_BLACK, LCD_YELLOW, 20, 10,   "  Fat Lines  ");
-    else
-        FONT_Write(FONT_FRANBIG, LCD_BLACK, LCD_YELLOW, 20, 10,   "  Thin Lines ");
-    if(BeepOn1==1)
-        FONT_Write(FONT_FRANBIG, LCD_BLACK, LCD_YELLOW, 240, 50,   "  Beep On  ");
-    else
-        FONT_Write(FONT_FRANBIG, LCD_BLACK, LCD_YELLOW, 240, 50,   "  Beep Off ");
+    Colours_Status();
 
 
     TEXTBOX_InitContext(&fctx);
@@ -943,7 +948,7 @@ static void MenuAccu(void){
     while(TOUCH_IsPressed());
     rqExit3=0;
     VoltCase=0;
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(UI_BG);
     TEXTBOX_InitContext(&menu3_ctx);
     TEXTBOX_Append(&menu3_ctx, (TEXTBOX_t*)volt_menu);
     TEXTBOX_DrawContext(&menu3_ctx);
@@ -1057,39 +1062,45 @@ int k;
     rqExitR=1;// back to main menu
 }
 
+//2.0: theme A, one colour per item, header bar (y shifted by 34)
 static const TEXTBOX_t tb_menu1[] = {
-    (TEXTBOX_t){.x0 = COL1, .y0 = 10, .text =  " Colours/Beep ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Colours , .cbparam = 1, .next = (void*)&tb_menu1[1] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 60, .text =  " Configuration ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = CFG_ParamWnd , .cbparam = 1, .next = (void*)&tb_menu1[2] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 110, .text =    " Calibration  ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = MenuCalibration , .cbparam = 1, .next = (void*)&tb_menu1[3] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 160, .text =  " DSP ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = FFTWND_Proc , .cbparam = 1, .next = (void*)&tb_menu1[4] },
-    (TEXTBOX_t){ .x0 = COL2, .y0 = 10, .text = " Accu Settings ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = MenuAccu , .cbparam = 1,.next = (void*)&tb_menu1[5]},
-    (TEXTBOX_t){ .x0 = COL2, .y0 = 60, .text = " Date/Time ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = MenuRTC , .cbparam = 1,.next = (void*)&tb_menu1[6]},
+    (TEXTBOX_t){.x0 = 30, .y0 = 44, .text =  " Colours/Beep ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(156, 39, 176), .cb = Colours , .cbparam = 1, .next = (void*)&tb_menu1[1] },
+    (TEXTBOX_t){.x0 = 30, .y0 = 88, .text =  " Configuration ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(33, 150, 243), .cb = CFG_ParamWnd , .cbparam = 1, .next = (void*)&tb_menu1[2] },
+    (TEXTBOX_t){.x0 = 30, .y0 = 132, .text =    " Calibration  ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 150, 136), .cb = MenuCalibration , .cbparam = 1, .next = (void*)&tb_menu1[3] },
+    (TEXTBOX_t){.x0 = 30, .y0 = 176, .text =  " DSP ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(103, 58, 183), .cb = FFTWND_Proc , .cbparam = 1, .next = (void*)&tb_menu1[4] },
+    (TEXTBOX_t){ .x0 = 250, .y0 = 44, .text = " Accu Settings ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(76, 175, 80), .cb = MenuAccu , .cbparam = 1,.next = (void*)&tb_menu1[5]},
+    (TEXTBOX_t){ .x0 = 250, .y0 = 88, .text = " Date/Time ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = MenuRTC , .cbparam = 1,.next = (void*)&tb_menu1[6]},
 
-    (TEXTBOX_t){ .x0 = COL2, .y0 = 110, .text = "Manage SnapShot", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Reload_Proc, .cbparam = 1,.next = (void*)&tb_menu1[7]},
+    (TEXTBOX_t){ .x0 = 250, .y0 = 132, .text = "Snapshots", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(63, 81, 181), .cb = Reload_Proc, .cbparam = 1,.next = (void*)&tb_menu1[7]},
 
-    (TEXTBOX_t){ .x0 = COL2, .y0 = 160, .text = "USB HS Transfer", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = USBD_Proc , .cbparam = 1,.next = (void*)&tb_menu1[8]},
+    (TEXTBOX_t){ .x0 = 250, .y0 = 176, .text = "USB Transfer", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 172, 193), .cb = USBD_Proc , .cbparam = 1,.next = (void*)&tb_menu1[8]},
 
-    (TEXTBOX_t){ .x0 = COL1, .y0 = 210, .text = " Main Menu ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 30, .y0 = 226, .text = " Main Menu ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,},
 };
+
+static void MenuSettings_Draw(void){
+    LCD_FillAll(UI_BG);
+    UI_Header("Settings", UI_C_SETTINGS, 479);
+    TEXTBOX_DrawContext(&menu1_ctx);
+}
 
 static void MenuSettings(void){
     while(TOUCH_IsPressed());
     rqExit1=false;
-    LCD_FillAll(LCD_BLACK);
     //Initialize textbox context
     TEXTBOX_InitContext(&menu1_ctx);
 //HW calibration menu
     TEXTBOX_Append(&menu1_ctx, (TEXTBOX_t*)tb_menu1);
-    TEXTBOX_DrawContext(&menu1_ctx);
+    MenuSettings_Draw();
     InitVoltage();
  for(;;)
     {
@@ -1098,13 +1109,12 @@ static void MenuSettings(void){
         if (TEXTBOX_HitTest(&menu1_ctx))
         {
             Sleep(0);
-            LCD_FillAll(LCD_BLACK);
-            TEXTBOX_DrawContext(&menu1_ctx);
             if (rqExitR)
             {
                 rqExitR=false;
                 return;
             }
+            MenuSettings_Draw();
             Sleep(50);
         }
         Sleep(0);
@@ -1222,22 +1232,23 @@ uint32_t fmax1,fmax2,fmax3,k;
 
 
 static const TEXTBOX_t tb_menu2[] = {
-    (TEXTBOX_t){.x0 = COL1, .y0 =20, .text =  " OSL Calibration, use calibration kit !!! ", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = OSL_CalWnd , .cbparam = 1, .next = (void*)&tb_menu2[1] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 70, .text =    " HW Calibration, only at first run !!!  ", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = OSL_CalErrCorr , .cbparam = 1, .next = (void*)&tb_menu2[2] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 120, .text =   "|S21] Gain Calibration for VNA ", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = OSL_CalTXCorr , .cbparam = 1, .next = (void*)&tb_menu2[3] },
-    (TEXTBOX_t){.x0 = COL1, .y0 =170, .text =  " Oscillator Test (Fmax) ", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = OsciTest , .cbparam = 1, .next = (void*)&tb_menu2[4] },
-    (TEXTBOX_t){ .x0 = COL1, .y0 = 210, .text = " Main Menu ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){.x0 = COL1, .y0 = 44, .text =  "OSL Calibration (with the kit)", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 150, 136), .cb = OSL_CalWnd , .cbparam = 1, .next = (void*)&tb_menu2[1] },
+    (TEXTBOX_t){.x0 = COL1, .y0 = 88, .text =    "HW Calibration (first run only!)", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 87, 34), .cb = OSL_CalErrCorr , .cbparam = 1, .next = (void*)&tb_menu2[2] },
+    (TEXTBOX_t){.x0 = COL1, .y0 = 132, .text =   "|S21| Gain Calibration for VNA", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = OSL_CalTXCorr , .cbparam = 1, .next = (void*)&tb_menu2[3] },
+    (TEXTBOX_t){.x0 = COL1, .y0 = 176, .text =  "Oscillator Test (Fmax)", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(63, 81, 181), .cb = OsciTest , .cbparam = 1, .next = (void*)&tb_menu2[4] },
+    (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = " Main Menu ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,},
 };
 
 static void MenuCalibration(void){
     while(TOUCH_IsPressed());
     rqExit1=false;
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(UI_BG);
+    UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
     //Initialize textbox context
     TEXTBOX_InitContext(&menu2_ctx);
 //HW calibration menu
@@ -1251,7 +1262,8 @@ static void MenuCalibration(void){
         {
             Voltage();
             Sleep(0);
-            LCD_FillAll(LCD_BLACK);
+            LCD_FillAll(UI_BG);
+            UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
             TEXTBOX_DrawContext(&menu2_ctx);
             if (rqExitR)
             {

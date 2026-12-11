@@ -1,4 +1,5 @@
 #include "config.h"
+#include "uitheme.h"
 #include "ff.h"
 #include "crash.h"
 #include "gen.h"
@@ -893,45 +894,45 @@ void CFG_ParamWnd(void)
     resetRequired = 0;
     selected_param = 0;
 
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(UI_BG);
 
-    FONT_Write(FONT_FRANBIG, LCD_RED, LCD_BLACK, 100, 0, "Configuration editor");
+    UI_HeaderH("Configuration editor", UI_C_SETTINGS, 479, 30); //2.0: theme A
 
     TEXTBOX_t hbPrevParam = {.x0 = 10, .y0 = 34, .text = " < Prev param ", .font = FONT_FRANBIG,
-                             .fgcolor = LCD_BLACK, .bgcolor = LCD_RGB(128,128,128), .cb = _hit_prev
+                             .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = _hit_prev
                             };
     TEXTBOX_t hbNextParam = {.x0 = 300, .y0 = 34, .text = " Next param > ", .font = FONT_FRANBIG,
-                             .fgcolor = LCD_BLACK, .bgcolor = LCD_RGB(128,128,128), .cb = _hit_next
+                             .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = _hit_next
                             };
     TEXTBOX_t hbEx = {.x0 = 10, .y0 = 220, .text = " Cancel and exit ", .font = FONT_FRANBIG,
-                      .fgcolor = LCD_BLUE, .bgcolor = LCD_YELLOW, .cb = _hit_ex
+                      .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_RED, .cb = _hit_ex
                      };
     TEXTBOX_t hbSave = {.x0 = 300, .y0 = 220, .text = " Save and exit ", .font = FONT_FRANBIG,
-                        .fgcolor = LCD_BLUE, .bgcolor = LCD_GREEN, .cb = _hit_save
+                        .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_GREEN, .cb = _hit_save
                        };
 
     TEXTBOX_t hbParamName = {.x0 = 10, .y0 = 70, .text = "    ", .font = FONT_FRANBIG,
-                             .fgcolor = LCD_GREEN, .bgcolor = LCD_BLACK, .cb = 0, .nowait = 1
+                             .fgcolor = LCD_GREEN, .bgcolor = UI_BG, .cb = 0, .nowait = 1
                             };
     TEXTBOX_t hbParamDescr = {.x0 = 10, .y0 = 110, .text = "    ", .font = FONT_FRAN,
-                              .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = 0, .nowait = 1
+                              .fgcolor = LCD_WHITE, .bgcolor = UI_BG, .cb = 0, .nowait = 1
                              };
     TEXTBOX_t hbValue = {.x0 = 80, .y0 = 130, .text = "    ", .font = FONT_FRANBIG,
-                         .fgcolor = LCD_BLUE, .bgcolor = LCD_BLACK, .cb = 0, .nowait = 1
+                         .fgcolor = LCD_RGB(66, 165, 245), .bgcolor = UI_BG, .cb = 0, .nowait = 1
                         };
     TEXTBOX_t hbPrevValue = {.x0 = 10, .y0 = 130, .text = "  <  ", .font = FONT_FRANBIG,
-                             .fgcolor = LCD_BLACK, .bgcolor = LCD_RGB(128,128,128), .cb = _hit_prev_value
+                             .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = _hit_prev_value
                             };
     TEXTBOX_t hbNextValue = {.x0 = 400, .y0 = 130, .text = "  >  ", .font = FONT_FRANBIG,
-                             .fgcolor = LCD_BLACK, .bgcolor = LCD_RGB(128,128,128), .cb = _hit_next_value
+                             .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = _hit_next_value
                             };
 
     //Added by KD8CEC, Version 0.35
     TEXTBOX_t hbPrevValueBig = {.x0 = 10, .y0 = 170, .text = "", .font = FONT_FRANBIG,
-                             .fgcolor = LCD_YELLOW, .bgcolor = LCD_BLACK, .cb = _hit_prev_valueBig
+                             .fgcolor = LCD_YELLOW, .bgcolor = UI_BG, .cb = _hit_prev_valueBig
                             };
     TEXTBOX_t hbNextValueBig = {.x0 = 327, .y0 = 170, .text = "", .font = FONT_FRANBIG,
-                             .fgcolor = LCD_YELLOW, .bgcolor = LCD_BLACK, .cb = _hit_next_valueBig
+                             .fgcolor = LCD_YELLOW, .bgcolor = UI_BG, .cb = _hit_next_valueBig
                             };
 
 

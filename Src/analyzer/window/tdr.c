@@ -22,6 +22,7 @@
 #include "screenshot.h"
 #include "tdr.h"
 #include "hit.h"
+#include "uitheme.h"
 
 extern void Sleep(uint32_t);
 
@@ -196,6 +197,22 @@ static void TDR_Exit(void)
     rqExit = 1;
 }
 
+static void TDR_DrawButtons(void)
+{
+    LCD_FillRect(LCD_MakePoint(0, 239), LCD_MakePoint(479, 271), BackGrColor);
+    UI_Button(0, 241, 70, 31, "Exit", FONT_FRANBIG, UI_EXIT);
+    UI_Button(95, 241, 95, 31, "Chg.Vf", FONT_FRANBIG, UI_BTN);
+    UI_Button(210, 241, 80, 31, "Save", FONT_FRANBIG, UI_BTN);
+    UI_Button(320, 241, 80, 31, "Scan", FONT_FRANBIG, UI_C_TDR);
+    UI_Button(420, 241, 60, 31, "Variant", FONT_FRAN, UI_BTN);
+}
+
+static void TDR_Title(void)
+{
+    LCD_FillRect(LCD_MakePoint(0, 0), LCD_MakePoint(3, 13), UI_C_TDR);
+    FONT_Write(FONT_FRAN, UI_C_TDR, BackGrColor, 8, 0, "TDR  -  Time Domain Reflectometer");
+}
+
 static void TDR_Screenshot (void)
 {
     char* fname = 0;
@@ -211,6 +228,7 @@ static void TDR_Screenshot (void)
         SCREENSHOT_SavePNG(fname);
     else
         SCREENSHOT_Save(fname);
+    TDR_DrawButtons();
 }
 
 static void TDR_DrawCursorText(void)
@@ -270,18 +288,12 @@ char text0[4];
     LCD_FillRect(LCD_MakePoint(0,30), LCD_MakePoint(306, 60), BackGrColor);
     LCD_Rectangle(LCD_MakePoint(X0-4, Y0 - 90), LCD_MakePoint(X0 + WWIDTH - 1, Y0 + 90), TextColor);
     LCD_Line(LCD_MakePoint(X0, Y0), LCD_MakePoint(X0 + WWIDTH - 1, Y0), LCD_RGB(80,80,80));
-    FONT_Write(FONT_FRAN, TextColor, BackGrColor, 315, 19, "10m");// WK
-    FONT_Write(FONT_FRAN, TextColor, BackGrColor, 355, 19, "50m");
-    FONT_Write(FONT_FRAN, TextColor, BackGrColor, 391, 19, "150m");
-    FONT_Write(FONT_FRAN, TextColor, BackGrColor, 438, 19, "300m");
-    if(TDR_Length==10)
-        FONT_Write(FONT_FRAN, BackGrColor, TextColor, 315, 19, "10m");
-    else if(TDR_Length==50)
-        FONT_Write(FONT_FRAN, BackGrColor, TextColor, 355, 19, "50m");
-    else if(TDR_Length==150)
-        FONT_Write(FONT_FRAN, BackGrColor, TextColor, 391, 19, "150m");
-    else
-        FONT_Write(FONT_FRAN, BackGrColor, TextColor, 438, 19, "300m");
+    //2.0: theme A range buttons on the HITRECT areas, the active one in the TDR colour
+    LCD_FillRect(LCD_MakePoint(308, Y0 - 135), LCD_MakePoint(479, Y0 - 106), BackGrColor);
+    UI_ButtonSel(308, Y0 - 135, 40, 30, "10m", FONT_FRAN, TDR_Length == 10 ? UI_C_TDR : UI_BTN, TDR_Length == 10);
+    UI_ButtonSel(348, Y0 - 135, 40, 30, "50m", FONT_FRAN, TDR_Length == 50 ? UI_C_TDR : UI_BTN, TDR_Length == 50);
+    UI_ButtonSel(388, Y0 - 135, 46, 30, "150m", FONT_FRAN, TDR_Length == 150 ? UI_C_TDR : UI_BTN, TDR_Length == 150);
+    UI_ButtonSel(434, Y0 - 135, 46, 30, "300m", FONT_FRAN, TDR_Length == 300 ? UI_C_TDR : UI_BTN, TDR_Length == 300);
     for(i=0;i<7;i++){
         LCD_Line(LCD_MakePoint(X0, Y0-yi[i]), LCD_MakePoint(X0 + WWIDTH - 1, Y0-yi[i]), LCD_RGB(80,80,80));
         strncpy(text0,texti[i],3);
@@ -382,7 +394,7 @@ static void TDR_DrawGraph(void)
 static void TDR_DoScan (void)
 {
     TDR_DrawGrid();
-    FONT_Write(FONT_FRANBIG, LCD_RED, LCD_BLACK, 180, 100, "  Scanning...  ");
+    FONT_Write(FONT_FRANBIG, LCD_RED, BackGrColor, 180, 100, "  Scanning...  ");
     TDR_Scan();
     TDR_isScanned = 1;
     TDR_DrawGrid();
@@ -457,8 +469,8 @@ static const struct HitRect hitVfArr[] =
     //        x0,  y0, width, height, callback
     HITRECT(   0, 200,  40,     35, Vf_minus),
     HITRECT( 440, 200,  40,     35, Vf_plus),
-    HITRECT( 100, 241,  100,     31, Vf_storePerm),
-    HITRECT( 320, 241,  80,     31, Vf_Exit),
+    HITRECT( 100, 241,  140,     31, Vf_storePerm),
+    HITRECT( 320, 241,  120,     31, Vf_Exit),
     HITRECT(   0, 241,  60,     31, Vf_Exit),
  HITEND
 };
@@ -469,16 +481,14 @@ static void TDR_Vf(void){
     rqExit=0;
     Vf=CFG_GetParam(CFG_PARAM_TDR_VF);
     LCD_Push();
-    LCD_FillAll(LCD_BLACK);
-
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, LCD_BLACK, 40, 10, "Change velocity factor Vf (0...1)");
-    FONT_Write(FONT_FRANBIG, CurvColor, LCD_BLACK, 0, 240, " Exit ");
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, LCD_BLACK, 0, 200, " < ");
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, LCD_BLACK, 450, 200, " > ");
-    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_BLACK, 100, 247, " Store permanent");
-    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_BLACK, 320, 247, " Store volatile");
+    LCD_FillAll(BackGrColor);
+    UI_Header("Velocity factor Vf (0...1)", UI_C_TDR, 479);
+    UI_Button(0, 200, 40, 35, "<", FONT_FRANBIG, UI_BTN);
+    UI_Button(440, 200, 40, 35, ">", FONT_FRANBIG, UI_BTN);
+    UI_Button(0, 241, 60, 31, "Exit", FONT_FRANBIG, UI_EXIT);
+    UI_Button(100, 241, 140, 31, "Store permanent", FONT_FRAN, UI_C_TDR);
+    UI_Button(320, 241, 120, 31, "Store volatile", FONT_FRAN, UI_BTN);
     ShowVf();
-    ShowHitRect(hitVfArr);
      for(;;)
     {
         LCDPoint pt;
@@ -546,26 +556,21 @@ void TDR_Proc(void)
 
     TDR_cursorChangeCount = 0;
     BSP_LCD_SelectLayer(1);
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(BackGrColor);
     LCD_ShowActiveLayerOnly();
 
     while(TOUCH_IsPressed());
 
     BSP_LCD_SelectLayer(0);
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(BackGrColor);
     BSP_LCD_SelectLayer(1);
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(BackGrColor);
     LCD_ShowActiveLayerOnly();
 
-    FONT_Write(FONT_FRAN, LCD_PURPLE, LCD_BLACK, 1, 0, "EU1KY AA v." AAVERSION " Time Domain Reflectometer mode");
-    FONT_Write(FONT_FRANBIG, CurvColor, LCD_RGB(0, 0, 0), 0, 240, "  Exit ");
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, LCD_BLACK, 95, 240, " Chg.Vf ");
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, LCD_BLACK, 212, 240, " Save ");
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, LCD_BLACK, 320, 240, " Scan ");
-    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_BLACK, 424, 250, " Variant ");
+    TDR_Title();
+    TDR_DrawButtons();
 
     Vf=CFG_GetParam(CFG_PARAM_TDR_VF);
-    ShowHitRect(hitArr);
     TDR_DrawGrid();
      if (TDR_isScanned)
     {
