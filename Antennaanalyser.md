@@ -22,7 +22,7 @@ Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`
 
 | Chemin | Contenu |
 |---|---|
-| `firmware-mini1300/` | ce dépôt git (local, pas de remote GitHub ; `upstream` = maker99, push désactivé) |
+| `firmware-mini1300/` | ce dépôt git. `origin` = https://github.com/thomz0r/mini1300-firmware (**public**, depuis le 2026-12-11) : branche locale `fix/revue-2026-12` → `main`, `main` locale → `original-1.0A`, `upstream-fixes`, tags v1.0B–v1.0F. `upstream` = maker99 (push désactivé). PR des corrections génériques : https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf/pull/4 (depuis le fork thomz0r, branche `fixes-1.0A`) |
 | `sauvegarde/flash_origine_F746.bin` | dump flash interne 1 Mo d'origine, SHA-256 `fc25a122…3ed1ab` |
 | `sauvegarde/option_bytes.bin`, `otp.bin` | option bytes et OTP |
 | `sauvegarde/sources_origine/` | bundle git maker99 (13 branches), tar.gz 1.0A, bundle EU1KY original (shallow) |
@@ -277,6 +277,8 @@ le CAT FT-817 d'UHSDR (pas de récepteur dans le Mini1300).
 Ordre conseillé : 1 (gain immédiat avec NanoVNA-Saver) → 4 → 2. **1 et 4 faits en 1.0C.**
 
 ## 9. Règles
+
+- Push : `git -c credential.helper= -c credential.helper='!/opt/local/bin/gh auth git-credential' push origin fix/revue-2026-12:main` (gh MacPorts, compte thomz0r).
 
 - Ne jamais flasher sans accord explicite de Tom ; garder `sauvegarde/` intacte.
 - Le dossier personnel du Mac est lui-même un dépôt git : ne jamais lancer git dans un dossier qui pourrait ne pas exister.
