@@ -129,17 +129,21 @@ void TCPCONS_PutString(const char *s)
     uint32_t len = strlen(s), t0 = NET_Ticks();
     while (len && client)
     {
+        if (NET_Ticks() - t0 > 5000)
+        {/* client bloqué ou mémoire LwIP épuisée : on abandonne la connexion */
+            struct tcp_pcb *pcb = client;
+            client = NULL;
+            tcp_arg(pcb, NULL);
+            tcp_recv(pcb, NULL);
+            tcp_err(pcb, NULL);
+            tcp_abort(pcb);
+            return;
+        }
         uint32_t room = tcp_sndbuf(client);
         if (room == 0 || tcp_sndqueuelen(client) >= TCP_SND_QUEUELEN - 2)
         {
             tcp_output(client);
             NET_Poll();
-            if (NET_Ticks() - t0 > 5000)
-            {/* client bloqué : on abandonne la connexion */
-                tcp_abort(client);
-                client = NULL;
-                return;
-            }
             continue;
         }
         uint32_t n = len < room ? len : room;
@@ -149,6 +153,7 @@ void TCPCONS_PutString(const char *s)
             NET_Poll();
             continue;
         }
+        t0 = NET_Ticks(); /* progression : le délai repart */
         s += n;
         len -= n;
     }
