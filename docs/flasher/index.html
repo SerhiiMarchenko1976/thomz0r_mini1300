@@ -34,7 +34,7 @@ button.act:disabled{opacity:.4;cursor:not-allowed}
 progress{width:100%;height:16px}
 #log{background:#f8f9fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;height:180px;overflow:auto;white-space:pre-wrap}
 #log .error{color:var(--red)}#log .warning{color:var(--orange)}#log .good{color:var(--green)}
-svg{width:100%;max-width:520px;height:auto;display:block;margin:6px 0}
+img.photo{width:100%;height:auto;display:block;margin:10px 0 4px;border-radius:8px;border:1px solid var(--line)}
 .h2row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 10px}.h2row h2{margin:0}
 .counter{font-size:14px;color:var(--mut);background:#eef4fd;border:1px solid #c9dcf7;border-radius:20px;padding:3px 12px}
 .counter b{font-size:18px;color:var(--blue)}
@@ -68,31 +68,12 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
   <h2>2. Connect</h2>
   <ol>
     <li>Plug the Mini1300 into its <b>charger</b> and keep it plugged in.</li>
-    <li>Use the <b>Mini-USB</b> socket marked <b>USB ST-LINK</b> (CN14), not the Micro-USB ones.</li>
+    <li>Use the <b>Mini-USB</b> socket marked <b>STLINK</b> on the front (picture below).</li>
     <li>Connect it to the computer with a data cable. A drive named <b>DIS_F746NG</b> appears.</li>
     <li>Use <b>Chrome</b> or <b>Edge</b>. Close STM32CubeProgrammer, pyOCD or OpenOCD.</li>
   </ol>
-  <svg viewBox="0 0 520 150" role="img" aria-label="Use the Mini-USB ST-LINK socket">
-    <rect x="4" y="4" width="512" height="142" rx="12" fill="#e7f3ec" stroke="#7bb89a" stroke-width="2"/>
-    <g transform="translate(40,34)">
-      <path d="M0,0 h84 v38 h-10 l-9,12 h-46 l-9,-12 h-10 z" fill="#cfd8dc" stroke="#455a64" stroke-width="2"/>
-      <rect x="20" y="12" width="44" height="14" rx="2" fill="#37474f"/>
-      <rect x="-10" y="-10" width="104" height="70" rx="8" fill="none" stroke="#e37400" stroke-width="3"/>
-      <text x="42" y="84" fill="#b35c00" font-size="14" font-weight="700" text-anchor="middle" font-family="sans-serif">USB ST-LINK ✔</text>
-    </g>
-    <g transform="translate(200,30)">
-      <rect width="96" height="66" rx="4" fill="#b0bec5" stroke="#607d8b" stroke-width="2"/>
-      <rect x="22" y="22" width="52" height="34" fill="#37474f"/>
-      <text x="48" y="88" fill="#546e7a" font-size="13" text-anchor="middle" font-family="sans-serif">Ethernet</text>
-    </g>
-    <g transform="translate(340,46)">
-      <path d="M0,0 h52 v18 l-7,9 h-38 l-7,-9 z" fill="#b0bec5" stroke="#607d8b" stroke-width="2"/>
-      <path d="M80,0 h52 v18 l-7,9 h-38 l-7,-9 z" fill="#b0bec5" stroke="#607d8b" stroke-width="2"/>
-      <line x1="-6" y1="-8" x2="138" y2="36" stroke="#d93025" stroke-width="3"/>
-      <text x="66" y="56" fill="#c5221f" font-size="13" text-anchor="middle" font-family="sans-serif">Micro-USB ✘</text>
-    </g>
-  </svg>
-  <div class="meta">Drawing only: the order of the sockets may differ on your unit.</div>
+  <img class="photo" src="stlink-port.jpg" width="1200" height="800" loading="lazy" alt="Mini1300 front panel: the ST-Link programming port is the Mini-USB socket marked STLINK, on the left of the front side">
+  <div class="meta">No external ST-Link needed: connect a Mini-USB cable straight from the computer to the <b>STLINK</b> port.</div>
 </div>
 
 <div class="card">
