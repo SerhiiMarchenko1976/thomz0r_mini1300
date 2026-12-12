@@ -158,7 +158,7 @@ class Dbg {
   set_verbose(){}
 }
 
-let sel = FIRMWARES[0], stlink = null, device = null, busy = false, armed = null;
+let sel = FIRMWARES[0], stlink = null, device = null, busy = false;
 const cache = {};
 const hex = b => Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
 
@@ -254,14 +254,11 @@ async function backup(){
   setBusy(false);
 }
 
-async function flashData(data, name, arm = true){
+async function flashData(data, name){
   if(data.length < 1024 || data.length > FLASH_SIZE){ log('This file is not a Mini1300 firmware (size).','error'); return }
   // un firmware STM32 commence par la pile initiale (RAM) puis le vecteur de reset (flash)
   const dv = new DataView(data.buffer, data.byteOffset, 8), sp = dv.getUint32(0,true), rv = dv.getUint32(4,true);
   if((sp & 0xFFF00000) !== 0x20000000 || (rv & 0xFFF00000) !== 0x08000000){ log('This file does not start like an STM32F746 firmware: refused.','error'); return }
-  // confirmation par un second clic (pas de boîte modale)
-  if(arm && armed !== name){ armed = name; log(`Click again within 10 s to write ${name}. Keep the charger and the USB cable plugged in.`,'warning'); setTimeout(()=>{ if(armed===name) armed=null }, 10000); return }
-  armed = null;
   setBusy(true);
   const t0 = Date.now();
   try{
@@ -284,7 +281,7 @@ $('bconnect').onclick = connect;
 $('bbackup').onclick = backup;
 $('bflash').onclick = async () => { const f = sel; try{ flashData(await getFw(f), f.file) }catch(e){ log(`Cannot load ${f.file}: ${e.message}`,'error') } };
 $('bfile').onclick = () => $('ffile').click();
-$('ffile').onchange = async e => { const f = e.target.files[0]; e.target.value=''; if(f) flashData(new Uint8Array(await f.arrayBuffer()), f.name, false) };
+$('ffile').onchange = async e => { const f = e.target.files[0]; e.target.value=''; if(f) flashData(new Uint8Array(await f.arrayBuffer()), f.name) };
 window.addEventListener('beforeunload', e => { if(busy){ e.preventDefault(); e.returnValue=''; } });
 </script>
 </body>
