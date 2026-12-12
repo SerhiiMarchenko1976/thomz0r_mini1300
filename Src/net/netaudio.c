@@ -189,6 +189,8 @@ static void draw_level(int y, uint32_t lvl, LCDColor col)
         LCD_FillRect(LCD_MakePoint(20 + w + 1, y), LCD_MakePoint(460, y + 22), LCD_RGB(40, 44, 56));
 }
 
+static int lastConnected = -1;
+
 static void draw_dynamic(void)
 {
     char t[64];
@@ -199,9 +201,14 @@ static void draw_dynamic(void)
     FONT_Write(FONT_FRAN, LCD_WHITE, pc, 52, 190, ptt_status ? "PTT  TX" : "PTT  RX");
     int connected = peerPort && (HAL_GetTick() - lastRx) < 1000;
     if (connected)
-        snprintf(t, sizeof(t), "Client %s    ", ipaddr_ntoa(&peer));
+        snprintf(t, sizeof(t), "Client %s", ipaddr_ntoa(&peer));
     else
-        snprintf(t, sizeof(t), "Waiting for the computer...     ");
+        snprintf(t, sizeof(t), "Waiting for the computer...");
+    if (connected != lastConnected)
+    {/* le texte change de longueur : effacer l'ancien */
+        LCD_FillRect(LCD_MakePoint(176, 184), LCD_MakePoint(372, 212), BG);
+        lastConnected = connected;
+    }
     FONT_Write(FONT_FRAN, LCD_WHITE, BG, 180, 190, t);
     snprintf(t, sizeof(t), "Packets %lu / %lu   Gaps %lu      ", (unsigned long)pktTx, (unsigned long)pktRx,
              (unsigned long)underruns);
@@ -298,6 +305,7 @@ void NETAUDIO_Run(void)
     primed = 0;
     txCount = 0;
     lastRx = HAL_GetTick();
+    lastConnected = -1;
     draw_static();
 
     memset(bufIn, 0, sizeof(bufIn));
