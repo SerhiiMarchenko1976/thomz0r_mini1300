@@ -142,7 +142,7 @@ En ligne de commande :
 pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.0.bin
 ```
 
-La copie du `.bin` sur le disque `DIS_F746NG` du ST-Link a donné chez nous une écriture incomplète : relisez
+La copie du `.bin` sur le disque `DIS_F746NG` (ou `ST-LINK`) du ST-Link a donné chez nous une écriture incomplète : relisez
 toujours la flash pour vérifier. Sous macOS, le port série virtuel du ST-Link V2-1 (firmware 2016) se bloque sur
 les rafales envoyées par le Mac : les outils envoient octet par octet, et après un flash ou un reset par le
 débogueur il faut débrancher et rebrancher l'USB.

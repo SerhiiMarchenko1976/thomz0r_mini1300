@@ -137,7 +137,7 @@ From the command line:
 pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.0.bin
 ```
 
-Copying the `.bin` onto the ST-Link `DIS_F746NG` drive gave us an incomplete write: always read the flash back to
+Copying the `.bin` onto the ST-Link `DIS_F746NG` (or `ST-LINK`) drive gave us an incomplete write: always read the flash back to
 check. On macOS the ST-Link V2-1 virtual serial port (2016 firmware) stalls on bursts from the Mac: the tools send
 byte by byte, and after a flash or debugger reset the USB cable must be unplugged and plugged back.
 
