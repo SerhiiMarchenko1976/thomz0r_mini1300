@@ -45,6 +45,7 @@
 #include "generator.h"
 #include "FreqCounter.h"
 #include "bitmaps/bitmaps.h"
+#include "sdram_heap.h"
 
 #define X0 51
 #define Y0 18
@@ -888,8 +889,8 @@ void Track_Proc(void)
     uint32_t FreqkHz;
 
     //allocated memory
-    valuesmI = (float *)malloc(sizeof(float) * (WWIDTH + 20));
-    valuesdBI = (float *)malloc(sizeof(float) * (WWIDTH + 20));
+    valuesmI = (float *)SDRH_malloc(sizeof(float) * (WWIDTH + 20));
+    valuesdBI = (float *)SDRH_malloc(sizeof(float) * (WWIDTH + 20));
 
     SetColours();
     LCD_FillAll(BackGrColor);
@@ -1110,7 +1111,7 @@ void Track_Proc(void)
 
     NotSleepMode = 0;
     //Release Memory
-    free(valuesmI);
-    free(valuesdBI);
+    SDRH_free(valuesmI);
+    SDRH_free(valuesdBI);
     isMeasured = 0;
 }

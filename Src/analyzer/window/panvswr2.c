@@ -1914,6 +1914,7 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
 #define MULTISWR_LINEHEIGHT 41
 
 #include "bitmaps/bitmaps.h"
+#include "sdram_heap.h"
 
 #define msMenus_Length   5
 #define MENU_EXIT   0
@@ -2888,9 +2889,9 @@ void PANVSWR2_Proc(void)// *****************************************************
     isM2Loaded = 0;
     isM3Loaded = 0;
 
-    SavedValues1 = (float complex *)malloc(sizeof(float complex) * (WWIDTH+1));
-    SavedValues2 = (float complex *)malloc(sizeof(float complex) * (WWIDTH+1));
-    SavedValues3 = (float complex *)malloc(sizeof(float complex) * (WWIDTH+1));
+    SavedValues1 = (float complex *)SDRH_malloc(sizeof(float complex) * (WWIDTH+1));
+    SavedValues2 = (float complex *)SDRH_malloc(sizeof(float complex) * (WWIDTH+1));
+    SavedValues3 = (float complex *)SDRH_malloc(sizeof(float complex) * (WWIDTH+1));
 
     //Check Exists Stored File and Load Stored RXP
     if (LoadRXP(1, SavedValues1) == 0)
@@ -2968,9 +2969,9 @@ void PANVSWR2_Proc(void)// *****************************************************
                 autofast = 0;
                 Sleep(100);
 
-                free(SavedValues1);
-                free(SavedValues2);
-                free(SavedValues3);
+                SDRH_free(SavedValues1);
+                SDRH_free(SavedValues2);
+                SDRH_free(SavedValues3);
 
                 NotSleepMode = 0;
                 return;
