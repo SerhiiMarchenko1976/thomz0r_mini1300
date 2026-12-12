@@ -169,10 +169,10 @@ static void draw_static(void)
     LCD_FillAll(BG);
     LCD_ShowActiveLayerOnly();
     LCD_FillRect(LCD_MakePoint(0, 0), LCD_MakePoint(479, 34), BAR);
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, BAR, 10, 2, "Audio reseau");
-    FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), BAR, 220, 10, "UDP 5026  -  pilote depuis l'appli");
-    FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), BG, 20, 60, "Vers l'ordinateur (micro / entree)");
-    FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), BG, 20, 120, "Depuis l'ordinateur (sortie casque)");
+    FONT_Write(FONT_FRANBIG, LCD_WHITE, BAR, 10, 2, "Network audio");
+    FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), BAR, 220, 10, "UDP 5026  -  controlled from the app");
+    FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), BG, 20, 60, "To the computer (mic / input)");
+    FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), BG, 20, 120, "From the computer (headphone output)");
     LCD_FillRoundRect(LCD_MakePoint(EXIT_X0, EXIT_Y0), LCD_MakePoint(EXIT_X1, EXIT_Y1), 6, LCD_RGB(244, 67, 54));
     FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(244, 67, 54), EXIT_X0 + 30, EXIT_Y0 + 12, "Exit");
 }
@@ -201,9 +201,9 @@ static void draw_dynamic(void)
     if (connected)
         snprintf(t, sizeof(t), "Client %s    ", ipaddr_ntoa(&peer));
     else
-        snprintf(t, sizeof(t), "En attente du client...        ");
+        snprintf(t, sizeof(t), "Waiting for the computer...     ");
     FONT_Write(FONT_FRAN, LCD_WHITE, BG, 180, 190, t);
-    snprintf(t, sizeof(t), "Paquets %lu / %lu   Trous %lu      ", (unsigned long)pktTx, (unsigned long)pktRx,
+    snprintf(t, sizeof(t), "Packets %lu / %lu   Gaps %lu      ", (unsigned long)pktTx, (unsigned long)pktRx,
              (unsigned long)underruns);
     FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), BG, 20, 236, t);
 }

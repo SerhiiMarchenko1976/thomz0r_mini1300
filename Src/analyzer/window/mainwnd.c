@@ -442,10 +442,10 @@ char text1[20];
     const char *ns = NET_StatusString();
     if (strcmp(ns, "absent") != 0)
     {
-        if (strcmp(ns, "cable") == 0) ns = "pas de cable";
+        if (strcmp(ns, "cable") == 0) ns = "no cable";
         else if (strcmp(ns, "dhcp") == 0) ns = "DHCP...";
         LCD_FillRect(LCD_MakePoint(27, 256), LCD_MakePoint(214, 270), STATUS_BG);
-        sprintf(text1, "LAN %s", ns);
+        sprintf(text1, "LAN: %s", ns);
         FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), STATUS_BG, 27, 257, text1);
     }
 }
