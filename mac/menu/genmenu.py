@@ -80,7 +80,7 @@ def main():
     # en-tête (la version est écrite par mainwnd.c en (420, 9), FONT_FRAN blanc)
     d.rectangle((0, 0, W, 29), fill=S.A_BARRE)
     d.text((10, 15), "Mini1300", font=S.police("Roboto-Bold.ttf", 18), fill=BLANC, anchor="lm")
-    d.text((100, 16), "Antenna Analyzer  \u00b7  EU1KY  \u00b7  TomZ", font=S.police("Roboto-Regular.ttf", 12),
+    d.text((100, 16), "Antenna Analyzer \u00b7 EU1KY \u00b7 DH1AKF \u00b7 KD8CEC \u00b7 TomZ", font=S.police("Roboto-Regular.ttf", 12),
            fill=S.A_TEXTE2, anchor="lm")
     f_sec = S.police("Roboto-Bold.ttf", 10)
     f_lib = S.police("Roboto-Medium.ttf", 12)
