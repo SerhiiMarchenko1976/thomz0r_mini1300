@@ -3,195 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mini1300 firmware 2.0 — web flasher</title>
+<title>Mini1300 web flasher</title>
 <style>
-:root{--bg:#12141a;--card:#1c1f28;--line:#2c303c;--txt:#e8eaf0;--mut:#a3a9b8;--blue:#2196f3;--green:#00a896;--red:#f44336;--orange:#ff9800;--pink:#e91e63}
+:root{--bg:#f5f7fa;--card:#fff;--line:#dde2ea;--txt:#1d2430;--mut:#5f6b7c;--blue:#1e6fd9;--green:#0b8a6f;--red:#d93025;--orange:#e37400}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:#1e2230;border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header h1{font-size:22px;margin:0}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 18px}
+header h1{font-size:21px;margin:0}
 header .sub{color:var(--mut);font-size:14px}
-header .lang{margin-left:auto;display:flex;gap:6px}
-header .lang button{background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:4px 10px;cursor:pointer}
-header .lang button.on{background:var(--blue);border-color:var(--blue)}
-main{max-width:920px;margin:0 auto;padding:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 18px}
-.card h2{margin:0 0 10px;font-size:19px}
-.step{display:flex;gap:14px;align-items:flex-start;margin:14px 0}
-.num{flex:0 0 34px;height:34px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700}
-.warn{border-left:4px solid var(--orange);background:#2a2418;padding:10px 14px;border-radius:6px;margin:10px 0}
-.danger{border-left:4px solid var(--red);background:#2c1a1a;padding:10px 14px;border-radius:6px;margin:10px 0}
-.ok{border-left:4px solid var(--green);background:#15282a;padding:10px 14px;border-radius:6px;margin:10px 0}
-code{background:#0d0f14;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:14px;word-break:break-all}
-table{border-collapse:collapse;width:100%}
-td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-td:first-child{color:var(--mut);white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{margin:0 0 10px;font-size:18px}
+ol{margin:0;padding-left:22px}ol li{margin:6px 0}
+.note{border-left:4px solid var(--orange);background:#fff6e5;padding:9px 12px;border-radius:6px;margin:10px 0;font-size:15px}
+.bad{border-left-color:var(--red);background:#fdecea}
+code{background:#eef1f5;border-radius:4px;padding:1px 5px;font-size:13px;word-break:break-all}
+.fws{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.fw{border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;display:block}
+.fw:has(input:checked){border-color:var(--blue);background:#eef4fd}
+.fw input{margin-right:6px}
+.fw b{font-size:17px}
+.fw small{display:block;color:var(--mut);font-size:13px;line-height:1.4;margin-top:4px}
+.tag{display:inline-block;font-size:12px;border-radius:10px;padding:0 8px;margin-left:4px;color:#fff;background:var(--green)}
+.tag.u{background:var(--orange)}
+.meta{font-size:13px;color:var(--mut);margin-top:10px;word-break:break-all}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
-button.act{border:0;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:600;color:#fff;cursor:pointer}
+button.act{flex:1 1 180px;border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:600;color:#fff;cursor:pointer}
 button.act:disabled{opacity:.4;cursor:not-allowed}
-.b1{background:var(--blue)}.b2{background:var(--green)}.b3{background:var(--red)}.b4{background:#546e7a}
-progress{width:100%;height:18px}
-#log{background:#0d0f14;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;height:220px;overflow:auto;white-space:pre-wrap}
-#log .error{color:#ff8a80}#log .warning{color:#ffcc80}#log .good{color:#69f0ae}
-svg{max-width:100%;height:auto;display:block;margin:8px auto}
-[data-l]{display:none}
-body.en [data-l=en],body.fr [data-l=fr]{display:revert}
-a{color:#64b5f6}
-footer{color:var(--mut);font-size:13px;text-align:center;padding:10px 20px 30px}
+.b1{background:var(--blue)}.b2{background:var(--green)}.b3{background:#c5221f}.b4{background:#5f6b7c}
+progress{width:100%;height:16px}
+#log{background:#f8f9fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;height:180px;overflow:auto;white-space:pre-wrap}
+#log .error{color:var(--red)}#log .warning{color:var(--orange)}#log .good{color:var(--green)}
+svg{width:100%;max-width:520px;height:auto;display:block;margin:6px 0}
+.counter{text-align:center;font-size:15px;color:var(--mut)}
+.counter b{font-size:26px;color:var(--txt);display:block}
+a{color:var(--blue)}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
+@media (max-width:520px){main{padding:10px}.card{padding:14px}header h1{font-size:19px}}
 </style>
 </head>
-<body class="en">
+<body>
 <header>
-  <h1>Mini1300 — web flasher</h1>
-  <span class="sub"><span data-l="en">Firmware</span><span data-l="fr">Firmware</span> <b id="ver">2.0</b> · EU1KY · DH1AKF · KD8CEC · TomZ</span>
-  <div class="lang"><button id="len" class="on">English</button><button id="lfr">Français</button></div>
+  <h1>Mini1300 web flasher</h1>
+  <div class="sub">EU1KY · DH1AKF · KD8CEC · TomZ</div>
 </header>
 <main>
 
-<div class="card" id="nosupport" style="display:none">
-  <div class="danger">
-    <span data-l="en"><b>This browser cannot flash.</b> The page needs WebUSB: use <b>Google Chrome</b> or <b>Microsoft Edge</b> on a computer (Windows, macOS or Linux). Safari, Firefox and phones do not support it.</span>
-    <span data-l="fr"><b>Ce navigateur ne peut pas flasher.</b> La page a besoin de WebUSB : utilisez <b>Google Chrome</b> ou <b>Microsoft Edge</b> sur un ordinateur (Windows, macOS ou Linux). Safari, Firefox et les téléphones ne le permettent pas.</span>
-  </div>
+<div class="card note bad" id="nosupport" style="display:none">
+  <b>This browser cannot flash.</b> Use Google Chrome or Microsoft Edge on a computer (Windows, macOS, Linux). Phones, Safari and Firefox have no WebUSB.
+</div>
+
+<div class="card note" id="mobile" style="display:none">
+  Flashing is done from a <b>computer</b> with Chrome or Edge. You can read this page here and flash later.
 </div>
 
 <div class="card">
-  <h2><span data-l="en">Firmware</span><span data-l="fr">Firmware</span></h2>
-  <table>
-    <tr><td><span data-l="en">Version</span><span data-l="fr">Version</span></td><td><b>2.0</b> <span data-l="en">(final): network, audio and PTT over the network, EU1KY 1.04 fixes</span><span data-l="fr">(finale) : réseau, audio et PTT par le réseau, correctifs EU1KY 1.04</span></td></tr>
-    <tr><td><span data-l="en">File</span><span data-l="fr">Fichier</span></td><td><a href="mini1300-2.0.bin" download>mini1300-2.0.bin</a> · <span id="size">…</span></td></tr>
-    <tr><td>SHA-256</td><td><code id="sha">…</code></td></tr>
-    <tr><td><span data-l="en">Sources</span><span data-l="fr">Sources</span></td><td><a href="https://github.com/thomz0r/mini1300-firmware">github.com/thomz0r/mini1300-firmware</a> · <a href="https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.0">release v2.0</a></td></tr>
-  </table>
+  <h2>1. Choose a firmware</h2>
+  <div class="fws" id="fws"></div>
+  <div class="meta" id="meta"></div>
 </div>
 
 <div class="card">
-  <h2><span data-l="en">Before you start</span><span data-l="fr">Avant de commencer</span></h2>
-  <div class="step"><div class="num">1</div><div>
-    <span data-l="en"><b>Plug the Mini1300 into its charger</b> and leave it plugged in during the whole procedure. A battery that drops during the write can leave the analyzer without a working firmware.</span>
-    <span data-l="fr"><b>Branchez le Mini1300 sur son câble de charge</b> et laissez-le branché pendant toute la procédure. Une batterie qui faiblit pendant l'écriture peut laisser l'analyseur sans firmware utilisable.</span>
-  </div></div>
-  <div class="step"><div class="num">2</div><div>
-    <span data-l="en"><b>Find the ST-Link USB port.</b> Inside the Mini1300 is an STM32F746G-Discovery board. Its programmer is reached through the <b>Mini-USB</b> socket marked <b>USB ST-LINK</b> (CN14) on the board. It is the only <b>Mini-USB</b> socket (wider, trapezoid shape). The two smaller <b>Micro-USB</b> sockets (USB FS / USB HS) are <b>not</b> the right ones.</span>
-    <span data-l="fr"><b>Repérez la prise USB du ST-Link.</b> Le Mini1300 contient une carte STM32F746G-Discovery. Son programmateur se branche sur la prise <b>Mini-USB</b> marquée <b>USB ST-LINK</b> (CN14) sur la carte. C'est la seule prise <b>Mini-USB</b> (plus large, en forme de trapèze). Les deux prises <b>Micro-USB</b> plus petites (USB FS / USB HS) ne sont <b>pas</b> les bonnes.</span>
-    <svg viewBox="0 0 640 250" role="img" aria-label="USB ST-LINK connector">
-      <rect x="10" y="20" width="620" height="200" rx="14" fill="#173a2c" stroke="#2e7d5b" stroke-width="2"/>
-      <text x="320" y="48" fill="#9fd8bf" font-size="15" text-anchor="middle" font-family="sans-serif">STM32F746G-Discovery — edge with the connectors / bord des connecteurs</text>
-      <!-- Mini-USB ST-LINK -->
-      <g transform="translate(70,90)">
-        <path d="M0,0 h96 v44 h-12 l-10,14 h-52 l-10,-14 h-12 z" fill="#cfd8dc" stroke="#fff" stroke-width="3"/>
-        <rect x="22" y="14" width="52" height="16" rx="2" fill="#37474f"/>
-        <circle cx="48" cy="-30" r="0" />
-        <rect x="-14" y="-14" width="124" height="86" rx="10" fill="none" stroke="#ff9800" stroke-width="4"/>
-        <text x="48" y="96" fill="#ffcc80" font-size="17" font-weight="700" text-anchor="middle" font-family="sans-serif">USB ST-LINK (CN14)</text>
-        <text x="48" y="118" fill="#ffcc80" font-size="14" text-anchor="middle" font-family="sans-serif">Mini-USB ✔</text>
-      </g>
-      <!-- RJ45 -->
-      <g transform="translate(250,78)">
-        <rect width="110" height="78" rx="4" fill="#90a4ae" stroke="#cfd8dc" stroke-width="2"/>
-        <rect x="25" y="26" width="60" height="40" fill="#263238"/>
-        <rect x="45" y="18" width="20" height="10" fill="#263238"/>
-        <text x="55" y="108" fill="#b0bec5" font-size="15" text-anchor="middle" font-family="sans-serif">Ethernet</text>
-      </g>
-      <!-- Micro-USB x2 -->
-      <g transform="translate(420,100)">
-        <path d="M0,0 h60 v20 l-8,10 h-44 l-8,-10 z" fill="#78909c" stroke="#b0bec5" stroke-width="2"/>
-        <path d="M90,0 h60 v20 l-8,10 h-44 l-8,-10 z" fill="#78909c" stroke="#b0bec5" stroke-width="2"/>
-        <line x1="-6" y1="-8" x2="156" y2="44" stroke="#f44336" stroke-width="3"/>
-        <text x="75" y="70" fill="#ef9a9a" font-size="14" text-anchor="middle" font-family="sans-serif">USB FS / USB HS (Micro-USB) ✘</text>
-      </g>
-    </svg>
-    <span data-l="en">Drawing, not to scale: the order of the connectors on your unit may differ. Easy check: when the right cable is plugged in, a drive named <b>DIS_F746NG</b> appears on the computer.</span>
-    <span data-l="fr">Dessin, pas à l'échelle : l'ordre des prises peut varier selon les appareils. Vérification simple : avec le bon câble, un disque nommé <b>DIS_F746NG</b> apparaît sur l'ordinateur.</span>
-  </div></div>
-  <div class="step"><div class="num">3</div><div>
-    <span data-l="en"><b>Connect that port to the computer</b> with a Mini-USB <b>data</b> cable (a charge-only cable will not work).</span>
-    <span data-l="fr"><b>Reliez cette prise à l'ordinateur</b> avec un câble Mini-USB <b>de données</b> (un câble de charge seule ne marche pas).</span>
-  </div></div>
-  <div class="step"><div class="num">4</div><div>
-    <span data-l="en"><b>Use Google Chrome or Microsoft Edge</b> on a computer. On Windows, install the ST-Link driver first (STSW-LINK009 from st.com) if the board is not recognised. On Linux, the user needs access to the ST-Link USB device (udev rule for 0483:374b).</span>
-    <span data-l="fr"><b>Utilisez Google Chrome ou Microsoft Edge</b> sur un ordinateur. Sous Windows, installez d'abord le pilote ST-Link (STSW-LINK009 sur st.com) si la carte n'est pas reconnue. Sous Linux, l'utilisateur doit avoir accès au périphérique USB du ST-Link (règle udev pour 0483:374b).</span>
-  </div></div>
-  <div class="warn">
-    <span data-l="en">Close any other program using the ST-Link (STM32CubeProgrammer, pyOCD, OpenOCD). Your calibrations and settings are on the microSD card and are kept.</span>
-    <span data-l="fr">Fermez tout autre programme qui utilise le ST-Link (STM32CubeProgrammer, pyOCD, OpenOCD). Les étalonnages et réglages sont sur la carte microSD et sont conservés.</span>
-  </div>
+  <h2>2. Connect</h2>
+  <ol>
+    <li>Plug the Mini1300 into its <b>charger</b> and keep it plugged in.</li>
+    <li>Use the <b>Mini-USB</b> socket marked <b>USB ST-LINK</b> (CN14), not the Micro-USB ones.</li>
+    <li>Connect it to the computer with a data cable. A drive named <b>DIS_F746NG</b> appears.</li>
+    <li>Use <b>Chrome</b> or <b>Edge</b>. Close STM32CubeProgrammer, pyOCD or OpenOCD.</li>
+  </ol>
+  <svg viewBox="0 0 520 150" role="img" aria-label="Use the Mini-USB ST-LINK socket">
+    <rect x="4" y="4" width="512" height="142" rx="12" fill="#e7f3ec" stroke="#7bb89a" stroke-width="2"/>
+    <g transform="translate(40,34)">
+      <path d="M0,0 h84 v38 h-10 l-9,12 h-46 l-9,-12 h-10 z" fill="#cfd8dc" stroke="#455a64" stroke-width="2"/>
+      <rect x="20" y="12" width="44" height="14" rx="2" fill="#37474f"/>
+      <rect x="-10" y="-10" width="104" height="70" rx="8" fill="none" stroke="#e37400" stroke-width="3"/>
+      <text x="42" y="84" fill="#b35c00" font-size="14" font-weight="700" text-anchor="middle" font-family="sans-serif">USB ST-LINK ✔</text>
+    </g>
+    <g transform="translate(200,30)">
+      <rect width="96" height="66" rx="4" fill="#b0bec5" stroke="#607d8b" stroke-width="2"/>
+      <rect x="22" y="22" width="52" height="34" fill="#37474f"/>
+      <text x="48" y="88" fill="#546e7a" font-size="13" text-anchor="middle" font-family="sans-serif">Ethernet</text>
+    </g>
+    <g transform="translate(340,46)">
+      <path d="M0,0 h52 v18 l-7,9 h-38 l-7,-9 z" fill="#b0bec5" stroke="#607d8b" stroke-width="2"/>
+      <path d="M80,0 h52 v18 l-7,9 h-38 l-7,-9 z" fill="#b0bec5" stroke="#607d8b" stroke-width="2"/>
+      <line x1="-6" y1="-8" x2="138" y2="36" stroke="#d93025" stroke-width="3"/>
+      <text x="66" y="56" fill="#c5221f" font-size="13" text-anchor="middle" font-family="sans-serif">Micro-USB ✘</text>
+    </g>
+  </svg>
+  <div class="meta">Drawing only: the order of the sockets may differ on your unit.</div>
 </div>
 
 <div class="card">
-  <h2><span data-l="en">Procedure</span><span data-l="fr">Procédure</span></h2>
-  <div class="step"><div class="num">5</div><div>
-    <span data-l="en"><b>Connect</b>: click the button, choose <b>STM32 STLink</b> in the list and confirm.</span>
-    <span data-l="fr"><b>Connecter</b> : cliquez sur le bouton, choisissez <b>STM32 STLink</b> dans la liste et validez.</span>
-  </div></div>
-  <div class="step"><div class="num">6</div><div>
-    <span data-l="en"><b>Back up the current firmware</b> (recommended, about 1 minute): the whole 1 MB flash is saved to a <code>.bin</code> file on your computer. Keep it: it lets you go back.</span>
-    <span data-l="fr"><b>Sauvegardez le firmware actuel</b> (conseillé, environ 1 minute) : toute la flash de 1 Mo est enregistrée dans un fichier <code>.bin</code> sur votre ordinateur. Gardez-le : il permet de revenir en arrière.</span>
-  </div></div>
-  <div class="step"><div class="num">7</div><div>
-    <span data-l="en"><b>Flash firmware 2.0</b>: erase, write and check of each block (about 1 to 2 minutes). Do not unplug anything and do not close the page until the end.</span>
-    <span data-l="fr"><b>Flashez le firmware 2.0</b> : effacement, écriture et vérification de chaque bloc (environ 1 à 2 minutes). Ne débranchez rien et ne fermez pas la page avant la fin.</span>
-  </div></div>
-  <div class="step"><div class="num">8</div><div>
-    <span data-l="en"><b>Check</b>: the analyzer restarts; the main menu shows <b>2.0</b> at the top right and "EU1KY · DH1AKF · KD8CEC · TomZ" in the title bar. Unplug and replug the USB cable if you use the USB serial port afterwards.</span>
-    <span data-l="fr"><b>Vérifiez</b> : l'analyseur redémarre ; le menu principal affiche <b>2.0</b> en haut à droite et « EU1KY · DH1AKF · KD8CEC · TomZ » dans le bandeau. Débranchez et rebranchez le câble USB si vous utilisez ensuite le port série USB.</span>
-  </div></div>
-
+  <h2>3. Flash</h2>
   <div class="btns">
-    <button class="act b1" id="bconnect"><span data-l="en">Connect</span><span data-l="fr">Connecter</span></button>
-    <button class="act b4" id="bbackup" disabled><span data-l="en">Back up current firmware</span><span data-l="fr">Sauvegarder le firmware actuel</span></button>
-    <button class="act b2" id="bflash" disabled><span data-l="en">Flash firmware 2.0</span><span data-l="fr">Flasher le firmware 2.0</span></button>
+    <button class="act b1" id="bconnect">Connect</button>
+    <button class="act b4" id="bbackup" disabled>Back up current firmware</button>
+    <button class="act b2" id="bflash" disabled>Flash</button>
   </div>
   <progress id="prog" value="0" max="100"></progress>
   <div id="log"></div>
+  <div class="note">Do not unplug anything during the flash (1 to 2 min). If it fails, the analyzer stays blank until a flash succeeds: just flash again. It can always be recovered.</div>
 </div>
 
 <div class="card">
-  <h2><span data-l="en">Going back (rollback)</span><span data-l="fr">Revenir en arrière</span></h2>
-  <p>
-    <span data-l="en">To put back an earlier firmware, flash the backup made in step 6 (or any Mini1300 <code>.bin</code> file, for example the original firmware). It is written at address 0x08000000, like firmware 2.0.</span>
-    <span data-l="fr">Pour remettre un firmware précédent, flashez la sauvegarde faite à l'étape 6 (ou tout fichier <code>.bin</code> du Mini1300, par exemple le firmware d'origine). Il est écrit à l'adresse 0x08000000, comme la 2.0.</span>
-  </p>
+  <h2>Going back</h2>
+  <p style="margin:0 0 6px">Flash your backup, or any Mini1300 <code>.bin</code>. Settings and calibration stay on the SD card.</p>
   <div class="btns">
     <input type="file" id="ffile" accept=".bin" style="display:none">
-    <button class="act b3" id="bfile" disabled><span data-l="en">Flash a .bin file…</span><span data-l="fr">Flasher un fichier .bin…</span></button>
-  </div>
-  <div class="ok">
-    <span data-l="en">If something goes wrong (power cut, cable pulled), the analyzer may stay blank (black screen) until it is flashed again, but its programmer is separate so it can always be recovered. Reconnect and flash again, here or with STM32CubeProgrammer or pyOCD (<code>pyocd flash -t stm32f746nghx --base-address 0x08000000 file.bin</code>).</span>
-    <span data-l="fr">En cas de problème (coupure, câble arraché), l'analyseur peut rester vide (écran noir) jusqu'au prochain flash, mais son programmateur est indépendant, il se récupère toujours. Rebranchez et flashez à nouveau, ici ou avec STM32CubeProgrammer ou pyOCD (<code>pyocd flash -t stm32f746nghx --base-address 0x08000000 fichier.bin</code>).</span>
-  </div>
-  <div class="warn">
-    <span data-l="en">Copying the <code>.bin</code> onto the <b>DIS_F746NG</b> drive is not recommended: on our unit it gave an incomplete write.</span>
-    <span data-l="fr">Copier le <code>.bin</code> sur le disque <b>DIS_F746NG</b> est déconseillé : sur notre appareil, l'écriture a été incomplète.</span>
+    <button class="act b3" id="bfile" disabled>Flash a .bin file…</button>
   </div>
 </div>
+
+<div class="card counter"><b id="count">–</b>successful flashes with this page</div>
 </main>
 <footer>
-  <span data-l="en">Runs entirely in your browser, nothing is sent anywhere. ST-Link access by</span>
-  <span data-l="fr">Tout se passe dans votre navigateur, rien n'est envoyé nulle part. Accès au ST-Link par</span>
-  <a href="https://github.com/devanlai/webstlink">WebStlink</a> (Devan Lai, MIT, <a href="webstlink/LICENSE">licence</a>) · GPL v3 firmware.
+  Runs in your browser. Only the flash counter is sent (a number, no personal data).
+  ST-Link access: <a href="https://github.com/devanlai/webstlink">WebStlink</a> (MIT, <a href="webstlink/LICENSE">licence</a>) · firmwares under GPL v3 · <a href="https://github.com/thomz0r/mini1300-firmware">sources</a>
 </footer>
 
 <script type="module">
 import WebStlink from './webstlink/webstlink.js';
 import * as libstlink from './webstlink/lib/package.js';
 
-const FW = 'mini1300-2.0.bin';
+// Firmwares proposés : fichier, empreinte attendue, sources (GPL v3)
+const FIRMWARES = [
+  {id:'2.0', file:'mini1300-2.0.bin', name:'2.0', by:'TomZ', tested:true,
+   sha:'3607d6dfe297694ef79cfc3a247c72f9d4a43c38c04a7a87c19c76837b8415f0',
+   desc:'Latest. Ethernet, JSON API, network audio and PTT, EU1KY 1.04 fixes.',
+   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.0'},
+  {id:'1.04', file:'eu1ky-1.04.bin', name:'1.04', by:'EU1KY', tested:false,
+   sha:'2367d9ce5a26607cbeeda5dcf6c5d3f008b6357df3e0f92bf6d69315b527f8bf',
+   desc:'EU1KY line (DH1AKF/KD8CEC base). NanoVNA protocol, Bluetooth, no network.',
+   src:'https://github.com/EU1KY/Analyzer_EU1KY_CEC_AKF/tree/1.04'},
+  {id:'1.0A', file:'mini1300-1.0A.bin', name:'1.0A', by:'KD8CEC / DH1AKF', tested:false,
+   sha:'8be729e915eb5b57c3bf5c5e4c951d311c0d8d7407cd3144bb24403bac690bf3',
+   desc:'Original Mini1300 firmware, built from its published source.',
+   src:'https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf/tree/7732d6d'},
+];
+const COUNTER = 'https://abacus.jasoncameron.dev/%s/mini1300-flasher/flashes';
 const FLASH_BASE = 0x08000000, FLASH_SIZE = 1024 * 1024;
 const $ = id => document.getElementById(id);
 const logEl = $('log'), prog = $('prog');
-let lang = (navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en';
-const T = (en, fr) => lang === 'fr' ? fr : en;
-function setLang(l){lang=l;document.body.className=l;document.documentElement.lang=l;$('len').classList.toggle('on',l==='en');$('lfr').classList.toggle('on',l==='fr')}
-$('len').onclick=()=>setLang('en'); $('lfr').onclick=()=>setLang('fr'); setLang(lang);
-
 function log(msg, cls){const d=document.createElement('div');d.textContent=msg;if(cls)d.className=cls;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
 
 // journal du pilote ST-Link : messages courts + barre de progression
 class Dbg {
   constructor(){this._b=null}
-  _m(level,msg,cls){if(level<=1)log(msg,cls)}
-  debug(m){} verbose(m){} info(m){this._m(1,m)} message(m){this._m(0,m)} error(m){this._m(0,m,'error')} warning(m){this._m(0,m,'warning')}
+  debug(m){} verbose(m){} info(m){log(m)} message(m){log(m)} error(m){log(m,'error')} warning(m){log(m,'warning')}
   clear(){}
   bargraph_start(msg,a,b){const o=(typeof a==='object'&&a)?a:{value_min:a??0,value_max:b??100};this._b={msg,min:o.value_min,max:o.value_max,t:Date.now()};prog.value=0;log(msg+'…')}
   bargraph_update(v,p){if(!this._b)return;const val=(typeof v==='object'&&v)?v.value:v;let pc=p??(this._b.max>this._b.min?100*(val-this._b.min)/(this._b.max-this._b.min):0);prog.value=Math.max(0,Math.min(100,pc))}
@@ -199,43 +158,66 @@ class Dbg {
   set_verbose(){}
 }
 
-let fw = null, stlink = null, device = null, busy = false;
+let sel = FIRMWARES[0], stlink = null, device = null, busy = false;
+const cache = {};
 const hex = b => Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
 
-async function loadFw(){
-  try{
-    const r = await fetch(FW, {cache:'no-store'});
-    if(!r.ok) throw new Error(r.status);
-    fw = new Uint8Array(await r.arrayBuffer());
-    $('size').textContent = fw.length.toLocaleString() + T(' bytes',' octets');
-    $('sha').textContent = hex(await crypto.subtle.digest('SHA-256', fw));
-  }catch(e){ $('sha').textContent = T('cannot load the firmware file: ','impossible de charger le firmware : ') + e.message }
-}
-loadFw();
+// cartes de choix du firmware
+$('fws').innerHTML = FIRMWARES.map((f,i)=>`<label class="fw"><input type="radio" name="fw" value="${i}" ${i?'':'checked'}><b>${f.name}</b> <span style="color:var(--mut)">${f.by}</span>`+
+  `<span class="tag ${f.tested?'':'u'}">${f.tested?'tested on Mini1300':'not tested yet'}</span><small>${f.desc}</small></label>`).join('');
+document.querySelectorAll('input[name=fw]').forEach(r=>r.onchange=()=>{sel=FIRMWARES[+r.value];showMeta()});
 
+async function getFw(f){
+  if(cache[f.id]) return cache[f.id];
+  const r = await fetch(f.file, {cache:'no-store'});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const d = new Uint8Array(await r.arrayBuffer());
+  const h = hex(await crypto.subtle.digest('SHA-256', d));
+  if(h !== f.sha) throw new Error('file damaged (SHA-256 does not match)');
+  return cache[f.id] = d;
+}
+async function showMeta(){
+  const f = sel;
+  $('bflash').textContent = 'Flash ' + f.name;
+  $('meta').innerHTML = `<a href="${f.file}" download>${f.file}</a> · <a href="${f.src}">source</a> · SHA-256 <code>${f.sha}</code>`;
+  try{ const d = await getFw(f); if(sel===f) $('meta').insertAdjacentHTML('afterbegin', `${d.length.toLocaleString('en')} bytes · `) }
+  catch(e){ if(sel===f) $('meta').insertAdjacentHTML('afterbegin', `<span style="color:var(--red)">cannot load: ${e.message}</span> · `) }
+}
+showMeta();
+
+// compteur public (aucune donnée personnelle) ; silencieux si le service ne répond pas
+async function counter(op){
+  try{
+    const r = await fetch(COUNTER.replace('%s',op), {credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store'});
+    const j = await r.json();
+    if(typeof j.value === 'number') $('count').textContent = j.value.toLocaleString('en');
+  }catch(_){}
+}
+counter('get');
+
+if(('usb' in navigator) && matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
 if(!('usb' in navigator)){ $('nosupport').style.display='block'; $('bconnect').disabled = true; }
 
-function setBusy(b){busy=b;$('bconnect').disabled=b;['bbackup','bflash','bfile'].forEach(i=>$(i).disabled=b||!stlink)}
+function setBusy(b){busy=b;$('bconnect').disabled=b||!('usb' in navigator);['bbackup','bflash','bfile'].forEach(i=>$(i).disabled=b||!stlink)}
 
 async function connect(){
   if(stlink){ await disconnect(); return }
   try{
     device = await navigator.usb.requestDevice({filters: libstlink.usb.filters});
-  }catch(e){ log(T('No device chosen.','Aucun appareil choisi.'),'warning'); return }
+  }catch(e){ log('No device chosen.','warning'); return }
   setBusy(true);
   try{
     const s = new WebStlink(new Dbg());
     await s.attach(device);
     const info = await s.detect_cpu([], async mcus => (mcus.find(m=>m.type==='STM32F746xG')||mcus[0]).type);
-    if(info.dev_id !== 0x449) throw new Error(T('this is not an STM32F746 (Mini1300)','ce n\'est pas un STM32F746 (Mini1300)') + ` (dev_id 0x${info.dev_id.toString(16)})`);
-    if(info.flash_size < 1024) throw new Error(T('unexpected flash size','taille de flash inattendue') + `: ${info.flash_size} KB`);
+    if(info.dev_id !== 0x449) throw new Error(`this is not an STM32F746 / Mini1300 (dev_id 0x${info.dev_id.toString(16)})`);
+    if(info.flash_size < 1024) throw new Error(`unexpected flash size: ${info.flash_size} KB`);
     stlink = s;
-    log(T(`Connected: ${info.type}, ${info.flash_size} KB flash.`,`Connecté : ${info.type}, flash ${info.flash_size} Ko.`),'good');
-    $('bconnect').querySelector('[data-l=en]').textContent='Disconnect';
-    $('bconnect').querySelector('[data-l=fr]').textContent='Déconnecter';
+    log(`Connected: ${info.type}, ${info.flash_size} KB flash.`,'good');
+    $('bconnect').textContent='Disconnect';
   }catch(e){
-    log(T('Connection failed: ','Échec de la connexion : ') + (e.message||e), 'error');
-    log(T('Check the cable (ST-Link port), close other ST-Link programs, then retry.','Vérifiez le câble (prise ST-Link), fermez les autres programmes ST-Link, puis réessayez.'),'warning');
+    log('Connection failed: ' + (e.message||e), 'error');
+    log('Check the cable (ST-LINK socket), close other ST-Link programs, then retry.','warning');
     try{ await device.close() }catch(_){}
     stlink = null;
   }
@@ -246,13 +228,12 @@ async function disconnect(){
   setBusy(true);
   try{ await stlink.detach() }catch(e){}
   stlink = null;
-  $('bconnect').querySelector('[data-l=en]').textContent='Connect';
-  $('bconnect').querySelector('[data-l=fr]').textContent='Connecter';
-  log(T('Disconnected.','Déconnecté.'));
+  $('bconnect').textContent='Connect';
+  log('Disconnected.');
   setBusy(false);
 }
 
-navigator.usb && navigator.usb.addEventListener('disconnect', e => { if(e.device===device && stlink){ stlink=null; log(T('ST-Link unplugged.','ST-Link débranché.'),'warning'); setBusy(false); $('bconnect').querySelector('[data-l=en]').textContent='Connect'; $('bconnect').querySelector('[data-l=fr]').textContent='Connecter'; } });
+navigator.usb && navigator.usb.addEventListener('disconnect', e => { if(e.device===device && stlink){ stlink=null; log('ST-Link unplugged.','warning'); setBusy(false); $('bconnect').textContent='Connect'; } });
 
 async function backup(){
   setBusy(true);
@@ -266,37 +247,38 @@ async function backup(){
     a.href = URL.createObjectURL(blob);
     a.download = `mini1300-backup-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.bin`;
     document.body.appendChild(a); a.click(); a.remove();
-    log(T(`Backup saved: ${a.download} (SHA-256 ${hex(await crypto.subtle.digest('SHA-256', data))}).`,`Sauvegarde enregistrée : ${a.download} (SHA-256 ${hex(await crypto.subtle.digest('SHA-256', data))}).`),'good');
-  }catch(e){ log(T('Backup failed: ','Échec de la sauvegarde : ') + (e.message||e), 'error') }
+    log(`Backup saved: ${a.download}`,'good');
+  }catch(e){ log('Backup failed: ' + (e.message||e), 'error') }
   setBusy(false);
 }
 
 async function flashData(data, name){
-  if(data.length < 1024 || data.length > FLASH_SIZE){ log(T('This file is not a Mini1300 firmware (size).','Ce fichier n\'est pas un firmware du Mini1300 (taille).'),'error'); return }
+  if(data.length < 1024 || data.length > FLASH_SIZE){ log('This file is not a Mini1300 firmware (size).','error'); return }
   // un firmware STM32 commence par la pile initiale (RAM) puis le vecteur de reset (flash)
   const dv = new DataView(data.buffer, data.byteOffset, 8), sp = dv.getUint32(0,true), rv = dv.getUint32(4,true);
-  if((sp & 0xFFF00000) !== 0x20000000 || (rv & 0xFFF00000) !== 0x08000000){ log(T('This file does not start like an STM32F746 firmware: refused.','Ce fichier ne commence pas comme un firmware STM32F746 : refusé.'),'error'); return }
-  if(!confirm(T(`Write ${name} to the Mini1300? Keep the charger plugged in and do not unplug the USB cable.`,`Écrire ${name} dans le Mini1300 ? Gardez le chargeur branché et ne débranchez pas le câble USB.`))) return;
+  if((sp & 0xFFF00000) !== 0x20000000 || (rv & 0xFFF00000) !== 0x08000000){ log('This file does not start like an STM32F746 firmware: refused.','error'); return }
+  if(!confirm(`Write ${name} to the Mini1300?\nKeep the charger and the USB cable plugged in.`)) return;
   setBusy(true);
   const t0 = Date.now();
   try{
-    log(T('Erasing, writing and checking…','Effacement, écriture et vérification…'));
+    log(`Flashing ${name}…`);
     await stlink.flash(FLASH_BASE, data);
-    log(T('Final check (read back)…','Vérification finale (relecture)…'));
+    log('Final check (read back)…');
     const back = await stlink.read_memory(FLASH_BASE, data.length);
-    for(let i=0;i<data.length;i++) if(back[i]!==data[i]) throw new Error(T(`mismatch at 0x${(FLASH_BASE+i).toString(16)}`,`différence à 0x${(FLASH_BASE+i).toString(16)}`));
+    for(let i=0;i<data.length;i++) if(back[i]!==data[i]) throw new Error(`mismatch at 0x${(FLASH_BASE+i).toString(16)}`);
     await stlink.reset(false);
-    log(T(`Done in ${((Date.now()-t0)/1000).toFixed(0)} s: the analyzer restarts. Check the version at the top right of the main menu.`,`Terminé en ${((Date.now()-t0)/1000).toFixed(0)} s : l'analyseur redémarre. Vérifiez la version en haut à droite du menu principal.`),'good');
+    log(`Done in ${((Date.now()-t0)/1000).toFixed(0)} s. The analyzer restarts.`,'good');
+    counter('hit');
   }catch(e){
-    log(T('Flash failed: ','Échec du flash : ') + (e.message||e), 'error');
-    log(T('Do not panic: keep everything plugged in and click the flash button again (or flash your backup .bin). The analyzer stays blank until a flash succeeds.','Pas d\'inquiétude : laissez tout branché et recliquez sur le bouton de flash (ou flashez votre sauvegarde .bin). L\'analyseur reste vide tant qu\'un flash n\'a pas réussi.'),'warning');
+    log('Flash failed: ' + (e.message||e), 'error');
+    log('Keep everything plugged in and flash again (or flash your backup). The analyzer stays blank until a flash succeeds.','warning');
   }
   setBusy(false);
 }
 
 $('bconnect').onclick = connect;
 $('bbackup').onclick = backup;
-$('bflash').onclick = () => fw ? flashData(fw, FW) : log(T('Firmware file not loaded.','Fichier firmware non chargé.'),'error');
+$('bflash').onclick = async () => { const f = sel; try{ flashData(await getFw(f), f.file) }catch(e){ log(`Cannot load ${f.file}: ${e.message}`,'error') } };
 $('bfile').onclick = () => $('ffile').click();
 $('ffile').onchange = async e => { const f = e.target.files[0]; e.target.value=''; if(f) flashData(new Uint8Array(await f.arrayBuffer()), f.name) };
 window.addEventListener('beforeunload', e => { if(busy){ e.preventDefault(); e.returnValue=''; } });
