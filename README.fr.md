@@ -5,7 +5,8 @@
 Firmware de l'analyseur d'antenne **Mini1300** (0,1–1300 MHz, carte STM32F746G-Discovery, générateur Si5351).
 Il part de la **1.0A** de KD8CEC, installée d'usine sur les appareils du commerce, et ajoute des corrections de bugs,
 une interface tactile modernisée, la compatibilité NanoVNA-Saver, la compensation de câble et, avec la
-**version 2.0**, l'**Ethernet** : l'analyseur se pilote entièrement depuis un ordinateur, par le réseau.
+**version 2.0**, l'**Ethernet** : l'analyseur se pilote entièrement depuis un ordinateur, par le réseau, **audio et
+PTT compris**. La 2.0 reprend aussi les correctifs du firmware officiel EU1KY 1.04. C'est la version finale de cette édition.
 
 | 1.0A d'origine | 2.0 |
 |---|---|
@@ -17,7 +18,7 @@ Manuel complet de la version 2.0 (tous les écrans, étalonnage, réseau, mise �
 
 - **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
 - **English** : [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
-- **Firmware** : [mini1300-2.0.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0.bin)
+- **Firmware** : [mini1300-2.0.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0.bin) · [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
 
 ## Nouveautés
 
@@ -45,7 +46,22 @@ python3 tools/mini1300_app.py --ip 192.168.1.50  # ou l'adresse affichée sur l'
 Les mesures par le réseau (comme par le port série) ne se font que lorsque le menu principal est affiché ;
 l'écran et l'appui à distance marchent partout. L'API est décrite en tête de `tools/mini1300_app.py`.
 
-**Prévu en 2.1 :** l'audio et le PTT par le réseau.
+### Audio et PTT par le réseau (2.0)
+- Onglet **Audio / PTT** dans l'appli : le son capté par le Mini1300 sort sur l'ordinateur, et le micro de
+  l'ordinateur sort sur la prise casque pendant l'émission (même câblage que les fonctions Audio DSP et Voice Keyer).
+  Le PTT est la sortie PB4, commandée à la souris ou à la barre d'espace, maintenu ou à bascule.
+- Sécurités : le PTT retombe si le flux s'arrête 0,4 s ; le mode audio réseau se termine par son bouton Exit, depuis
+  l'appli, ou après 10 s sans l'ordinateur. Les mesures sont inchangées ensuite.
+- **PTT seul** (`/api/ptt`), utilisable dans tous les écrans, à renouveler avant son délai (2 s par défaut) sinon il retombe.
+- Protocole : UDP port 5026, voir `Src/net/netaudio.c`.
+
+### Correctifs du firmware officiel EU1KY 1.04 (2.0)
+- **Carte SD** : plus de blocage dans les rappels DMA de la carte SD pendant l'enregistrement ou la lecture.
+- **Mémoire** : les tampons de travail des écrans TDR, Track spectrum, FFT, Spectrum, mesure LC et balayage, ainsi que
+  ceux du décodeur BMP, viennent du tas SDRAM de 2 Mo au lieu du petit tas interne (plus de débordement silencieux).
+- **BMP** : l'analyse d'en-tête d'origine du décodeur BMP est rétablie.
+- **Captures d'écran** : effacement avec la couleur de fond du thème au lieu du noir.
+- **Touchstone** : nouveau format `Z RI R 50` pour les fichiers `.s1p` enregistrés avec une capture de balayage (réglage `S1P FILE TYPE`).
 
 ### NanoVNA-Saver et compensation de câble (1.0C)
 - **Shell compatible NanoVNA** sur le port série USB (et sur TCP 5025 depuis la 2.0) : `info`, `version`, `sweep`,
@@ -107,12 +123,18 @@ Tables de calibration et tampons de travail déplacés de la RAM interne vers la
 | 1.0D | polices Roboto lissées, nouveau menu, boutons arrondis |
 | 1.0E | style néon (essai), écran de démarrage plein écran |
 | 1.0F | thème coloré : une couleur vive par fonction |
-| **2.0** | **Ethernet** : DHCP, `mini1300.local`, protocole sur TCP 5025, API JSON, appli avec écran à distance |
+| **2.0** | **Ethernet** : DHCP, `mini1300.local`, protocole sur TCP 5025, API JSON, appli avec écran à distance ; **audio et PTT par le réseau** ; correctifs EU1KY 1.04. Version finale |
 
 Chaque version a son tag git. Les binaires sont joints aux releases GitHub. La branche `upstream-fixes` ne
 contient que les corrections génériques, sur la 1.0A d'origine.
 
 ## Flasher
+
+**Le plus simple : le [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome ou Edge sur un ordinateur, rien à installer) :
+il montre où brancher le câble, sauvegarde le firmware en place, flashe la 2.0 et vérifie l'écriture. Gardez le
+Mini1300 sur son chargeur pendant toute l'opération.
+
+En ligne de commande :
 
 **Sauvegardez d'abord la flash d'origine** (par exemple `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 sauvegarde.bin"`). Puis :
 
@@ -143,6 +165,7 @@ Prérequis : ARM GCC 10.3-2021.10, par défaut dans `../outils/`, sinon indiquez
 - Miroir de la version 1.0A : https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf
 - Polices Roboto (Google), licence Apache 2.0
 - LwIP 2.1.3 (Adam Dunkels et contributeurs), licence BSD (`Src/net/lwip/COPYING`)
+- Correctifs SD, mémoire, BMP, captures et Touchstone repris du firmware EU1KY 1.04
 - Modifications 1.0B–2.0 : TomZ
 
 Licence : GNU GPL v3 (voir `LICENSE`). Certains fichiers d'origine portent aussi la licence WTFPL de leur auteur.

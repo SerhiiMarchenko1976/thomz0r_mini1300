@@ -153,7 +153,8 @@ capacitance or inductance (Cs or Ls). The MCL line gives the matched cable loss,
   <li><b>Z−</b> / <b>Z+</b> zoom; <b>M1</b> to <b>M3</b> store and recall sweeps.</li>
   <li><b>Scan</b> runs one sweep, <b>Auto(fast)</b> sweeps continuously.</li>
   <li><b>Load</b> reloads a stored sweep; <b>Save Snapshot</b> stores the screen and, depending on the
-      <code>S1P FILE TYPE</code> setting, the measurement file.</li>
+      <code>S1P FILE TYPE</code> setting, the measurement file: <code>S MA R 50</code> (default), <code>S RI R 50</code>
+      or <code>Z RI R 50</code> <span class="new">2.0</span> (impedance normalised to 50 Ω, real and imaginary parts).</li>
   <li><b>Menu2</b> gives access to secondary options.</li>
 </ul>
 </div></div>
@@ -418,6 +419,7 @@ main menu; the analyzer also answers as <code>mini1300.local</code>.</p>
 <tr><th>Service</th><th>Port</th><th>Use</th></tr>
 <tr><td>Serial protocol</td><td>TCP 5025</td><td>AA-600 and NanoVNA commands (NanoVNA-Saver, scripts)</td></tr>
 <tr><td>JSON API</td><td>HTTP 80</td><td>sweep, measurement, generator, settings, remote screen and touch</td></tr>
+<tr><td>Audio and PTT</td><td>UDP 5026</td><td>sound both ways and PTT, from the app's Audio / PTT tab</td></tr>
 </table>
 <h3>The desktop app</h3>
 <p>The <code>tools/mini1300_app.py</code> script (Python 3, nothing to install) opens a complete interface in the
@@ -429,6 +431,18 @@ python3 tools/mini1300_app.py --ip 192.168.1.50 # or the address shown on the an
 <p>The API routes are described at the top of <code>tools/mini1300_app.py</code>. Examples: <code>/api/info</code>,
 <code>/api/sweep?f1=3500000&amp;f2=3800000&amp;n=101</code>, <code>/api/measure?f=7100000</code>,
 <code>/api/screen</code>, <code>/api/touch?x=240&amp;y=136</code>.</p>
+<h3>Audio and PTT over the network</h3>
+<p>In the app's <b>Audio / PTT</b> tab, <b>Démarrer l'audio</b> (start audio; the app is in French) switches the analyzer to its "Network audio" screen (it
+must be on the main menu). The sound entering the board (same input as Audio DSP) plays on the computer, and while
+transmitting the computer's microphone goes out of the headphone jack (same wiring as the Voice Keyer). PTT is the
+PB4 output, driven by the <b>PTT</b> button or the space bar, held or in toggle mode; the browser asks for access to
+the microphone.</p>
+<ul>
+  <li>PTT drops by itself if the stream stops for 0.4 s.</li>
+  <li>The mode ends with the <b>Exit</b> button on the analyzer, with <b>Arrêter l'audio</b> in the app, or after 10 s
+      without the computer; measurements work as before afterwards.</li>
+  <li><b>PTT seul</b> (PTT only) keys the transmitter from any screen, without audio, as long as the button is held.</li>
+</ul>
 <div class="note">The network has no password and no encryption: connect the analyzer only to a trusted local
 network, never directly to the Internet.</div>
 </div>
@@ -437,7 +451,12 @@ network, never directly to the Internet.</div>
 <div class="section" style="--c:#546e7a">
 <h2>14. Firmware update</h2>
 <p>The firmware is in the GitHub repository's releases (file <code>mini1300-2.0.bin</code>). The Discovery board
-has a built-in ST-Link programmer reached through the USB jack.</p>
+has a built-in ST-Link programmer reached through the "USB ST-LINK" Mini-USB jack.</p>
+<h3>The easy way: the web flasher <span class="new">2.0</span></h3>
+<p>With Google Chrome or Microsoft Edge on a computer, open <b>https://thomz0r.github.io/mini1300-firmware/flasher/</b>: the page shows where to plug the cable, backs up
+the installed firmware, flashes 2.0 and checks the write, with nothing to install. Keep the Mini1300 on its charger
+during the whole operation.</p>
+<h3>From the command line</h3>
 <ol>
   <li>Install <b>pyOCD</b> (<code>pip install pyocd</code>) or ST's STM32CubeProgrammer.</li>
   <li><b>Back up the original flash first</b>:
@@ -489,6 +508,10 @@ on the microSD card, are kept.</div>
       compensation).</li>
   <li><b>Network</b>: Ethernet, DHCP, <code>mini1300.local</code>, serial protocol on TCP 5025, JSON API, desktop app
       with remote screen and touch.</li>
+  <li><b>Audio and PTT over the network</b> (UDP 5026), from the app's Audio / PTT tab.</li>
+  <li><b>Fixes from the official EU1KY firmware 1.04</b>: no more SD card lock-up in the DMA callbacks, screen work
+      buffers in the 2 MB SDRAM heap, original BMP header parsing restored, snapshot screens cleared with the theme
+      colour, new <code>Z RI R 50</code> Touchstone format.</li>
 </ul>
 <h3>References</h3>
 <ul>

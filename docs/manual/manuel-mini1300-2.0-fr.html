@@ -154,7 +154,7 @@ l'inductance équivalente (Cs ou Ls). La ligne MCL donne les pertes du câble su
   <li><b>&lt;</b> et <b>&gt;</b> déplacent le curseur ; ses valeurs s'affichent en haut.</li>
   <li><b>Z−</b> / <b>Z+</b> zooment ; <b>M1</b> à <b>M3</b> mémorisent puis rappellent des balayages.</li>
   <li><b>Scan</b> lance un balayage, <b>Auto(fast)</b> balaie en continu.</li>
-  <li><b>Load</b> relit un balayage enregistré, <b>Save Snapshot</b> enregistre l'écran et, selon le paramètre <code>S1P FILE TYPE</code>, le fichier de mesure.</li>
+  <li><b>Load</b> relit un balayage enregistré, <b>Save Snapshot</b> enregistre l'écran et, selon le paramètre <code>S1P FILE TYPE</code>, le fichier de mesure : <code>S MA R 50</code> (par défaut), <code>S RI R 50</code> ou <code>Z RI R 50</code> <span class="new">2.0</span> (impédance normalisée à 50 Ω, parties réelle et imaginaire).</li>
   <li><b>Menu2</b> donne accès aux options secondaires.</li>
 </ul>
 </div></div>
@@ -425,6 +425,7 @@ menu principal ; l'appareil répond aussi au nom <code>mini1300.local</code>.</p
 <tr><th>Service</th><th>Port</th><th>Usage</th></tr>
 <tr><td>Protocole série</td><td>TCP 5025</td><td>commandes AA-600 et NanoVNA (NanoVNA-Saver, scripts)</td></tr>
 <tr><td>API JSON</td><td>HTTP 80</td><td>balayage, mesure, générateur, réglages, écran et toucher à distance</td></tr>
+<tr><td>Audio et PTT</td><td>UDP 5026</td><td>son dans les deux sens et PTT, depuis l'onglet Audio / PTT de l'appli</td></tr>
 </table>
 <h3>L'appli de pilotage</h3>
 <p>Le script <code>tools/mini1300_app.py</code> (Python 3, aucun module à installer) ouvre dans le navigateur une
@@ -436,6 +437,18 @@ python3 tools/mini1300_app.py --ip 192.168.1.50 # ou l'adresse affichée par l'a
 <p>Les routes de l'API sont décrites en tête du fichier <code>tools/mini1300_app.py</code>. Exemples :
 <code>/api/info</code>, <code>/api/sweep?f1=3500000&amp;f2=3800000&amp;n=101</code>, <code>/api/measure?f=7100000</code>,
 <code>/api/screen</code>, <code>/api/touch?x=240&amp;y=136</code>.</p>
+<h3>Audio et PTT par le réseau</h3>
+<p>Dans l'onglet <b>Audio / PTT</b> de l'appli, <b>Démarrer l'audio</b> fait passer l'analyseur sur son écran
+« Audio réseau » (il doit être sur le menu principal). Le son qui entre sur la carte (même entrée qu'Audio DSP) sort
+sur l'ordinateur, et pendant l'émission le micro de l'ordinateur sort sur la prise casque (même câblage que le Voice
+Keyer). Le PTT est la sortie PB4, commandée par le bouton <b>PTT</b> ou la barre d'espace, maintenu ou à bascule ;
+le navigateur demande l'accès au micro.</p>
+<ul>
+  <li>Le PTT retombe tout seul si le flux s'arrête 0,4 s.</li>
+  <li>Le mode se termine par le bouton <b>Exit</b> de l'analyseur, par <b>Arrêter l'audio</b> dans l'appli, ou après
+      10 s sans l'ordinateur ; les mesures fonctionnent ensuite comme avant.</li>
+  <li><b>PTT seul</b> passe en émission depuis n'importe quel écran, sans audio, tant que le bouton est maintenu.</li>
+</ul>
 <div class="note">Le réseau n'a ni mot de passe ni chiffrement : ne branchez l'analyseur que sur un réseau local de
 confiance, jamais directement sur Internet.</div>
 </div>
@@ -444,7 +457,12 @@ confiance, jamais directement sur Internet.</div>
 <div class="section" style="--c:#546e7a">
 <h2>14. Mise à jour du firmware</h2>
 <p>Le firmware se trouve dans les « releases » du dépôt GitHub (fichier <code>mini1300-2.0.bin</code>). La carte
-Discovery intègre un programmateur ST-Link accessible par la prise USB.</p>
+Discovery intègre un programmateur ST-Link accessible par la prise Mini-USB « USB ST-LINK ».</p>
+<h3>Le plus simple : le flasheur web <span class="new">2.0</span></h3>
+<p>Avec Google Chrome ou Microsoft Edge sur un ordinateur, ouvrez <b>https://thomz0r.github.io/mini1300-firmware/flasher/</b> : la page explique où brancher le câble,
+sauvegarde le firmware en place, flashe la 2.0 et vérifie l'écriture, sans rien installer. Gardez le Mini1300 sur son
+chargeur pendant toute l'opération.</p>
+<h3>En ligne de commande</h3>
 <ol>
   <li>Installez <b>pyOCD</b> (<code>pip install pyocd</code>) ou l'outil STM32CubeProgrammer de ST.</li>
   <li><b>Sauvegardez d'abord la flash d'origine</b> :
@@ -499,6 +517,10 @@ toujours. Les étalonnages et réglages, stockés sur la carte microSD, sont con
       (compensation de câble).</li>
   <li><b>Réseau</b> : Ethernet, DHCP, <code>mini1300.local</code>, protocole série sur TCP 5025, API JSON, appli de
       pilotage avec écran et toucher à distance.</li>
+  <li><b>Audio et PTT par le réseau</b> (UDP 5026), depuis l'onglet Audio / PTT de l'appli.</li>
+  <li><b>Correctifs du firmware officiel EU1KY 1.04</b> : plus de blocage de la carte SD dans les rappels DMA, tampons
+      de travail des écrans dans le tas SDRAM de 2 Mo, analyse d'en-tête BMP d'origine rétablie, écrans des captures
+      effacés avec la couleur du thème, nouveau format Touchstone <code>Z RI R 50</code>.</li>
 </ul>
 <h3>Références</h3>
 <ul>
