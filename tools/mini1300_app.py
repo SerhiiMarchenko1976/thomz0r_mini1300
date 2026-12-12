@@ -39,6 +39,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 import webbrowser
@@ -103,6 +104,10 @@ class Relais(http.server.BaseHTTPRequestHandler):
             self.envoyer(403, 'text/plain', b'interdit')
             return
         if self.path == '/ws/audio' and self.headers.get('Upgrade', '').lower() == 'websocket':
+            # un WebSocket n'est pas soumis à la règle d'origine : on exige notre propre page
+            if self.headers.get('Origin', '') != 'http://' + self.headers.get('Host', ''):
+                self.envoyer(403, 'text/plain', b'interdit')
+                return
             self.pont_audio()
             return
         if self.path in ('/', '/index.html'):
@@ -180,13 +185,26 @@ def pont_audio(self):
     verrou = threading.Lock()
 
     def recevoir():
+        dernier = time.monotonic()
         while not fin.is_set():
             try:
                 d, _ = u.recvfrom(2048)
             except socket.timeout:
+                if time.monotonic() - dernier > 3:
+                    # l'analyseur a quitté le mode audio (bouton Exit, menu) : on prévient la page
+                    try:
+                        with verrou:
+                            self.wfile.write(ws_trame(1, b"audio arr\xc3\xaat\xc3\xa9 par l'analyseur"))
+                            self.wfile.write(ws_trame(8, b''))
+                            self.wfile.flush()
+                    except OSError:
+                        pass
+                    break
                 continue
             except OSError:
                 break
+            if len(d) >= 4 and d[:2] == b'MA':
+                dernier = time.monotonic()
             if len(d) > 4 and d[:2] == b'MA':
                 try:
                     with verrou:
@@ -214,6 +232,7 @@ def pont_audio(self):
             elif op == 9:
                 with verrou:
                     self.wfile.write(ws_trame(10, d))
+                    self.wfile.flush()
     except OSError:
         pass
     finally:
