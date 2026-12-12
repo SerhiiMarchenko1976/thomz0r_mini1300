@@ -522,7 +522,7 @@ uint8_t* OutBuf=0; //&bmpFileBuffer[0];
     //LCD_FillRect(LCD_MakePoint(0, 267),LCD_MakePoint(479, 271), LCD_COLOR_BLACK);
     while (!TOUCH_IsPressed())
         Sleep(50);
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(BackGrColor);
   //  while (TOUCH_IsPressed())
         Sleep(50);
 }
@@ -550,5 +550,5 @@ char FileName[13];
             }
 
         }
-    LCD_FillRect(LCD_MakePoint(200, 0),LCD_MakePoint(479,30), LCD_COLOR_BLACK);
+    LCD_FillRect(LCD_MakePoint(200, 0),LCD_MakePoint(479,30), BackGrColor);
 }
