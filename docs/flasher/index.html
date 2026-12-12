@@ -85,6 +85,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
   </div>
   <progress id="prog" value="0" max="100"></progress>
   <div id="log"></div>
+  <div class="note">If Connect fails: switch the analyzer off and on, then click Connect right away.</div>
   <div class="note">Do not unplug anything during the flash (1 to 2 min). If it fails, the analyzer stays blank until a flash succeeds: just flash again. It can always be recovered.</div>
 </div>
 
@@ -192,6 +193,11 @@ async function connect(){
   try{
     const s = new WebStlink(new Dbg());
     await s.attach(device);
+    // Certains firmwares (1.04) mettent le processeur en veille entre deux tâches : le debug ne répond plus.
+    // DBGMCU_CR = DBG_SLEEP|DBG_STOP|DBG_STANDBY garde le debug actif en veille (jusqu'à la prochaine coupure).
+    for(let i=0;i<200;i++){
+      try{ await s._stlink.set_debugreg32(0xE0042004, 7); if(((await s._stlink.get_debugreg32(0xE0042004)) & 7) === 7) break }catch(_){}
+    }
     const info = await s.detect_cpu([], async mcus => (mcus.find(m=>m.type==='STM32F746xG')||mcus[0]).type);
     if(info.dev_id !== 0x449) throw new Error(`this is not an STM32F746 / Mini1300 (dev_id 0x${info.dev_id.toString(16)})`);
     if(info.flash_size < 1024) throw new Error(`unexpected flash size: ${info.flash_size} KB`);
