@@ -269,12 +269,21 @@ static void process_half(int16_t *in, int16_t *out)
     lvlOut = (lvlOut * 7 + pout) / 8 > pout ? (lvlOut * 7 + pout) / 8 : pout;
 }
 
-static void wait_audio(uint8_t what)
+/* attend la prochaine moitié de tampon DMA prête ; renvoie AUDIO_TRANSFER_HALF / _COMPLETE, ou NONE après 50 ms */
+static uint8_t wait_audio(void)
 {
     uint32_t t0 = HAL_GetTick();
-    while (Audio_Status != what && HAL_GetTick() - t0 < 50)
+    while (HAL_GetTick() - t0 < 50)
+    {
+        __disable_irq();
+        uint8_t st = Audio_Status;
+        Audio_Status = AUDIO_TRANSFER_NONE;
+        __enable_irq();
+        if (st == AUDIO_TRANSFER_HALF || st == AUDIO_TRANSFER_COMPLETE)
+            return st;
         NET_Poll();
-    Audio_Status = AUDIO_TRANSFER_NONE;
+    }
+    return AUDIO_TRANSFER_NONE;
 }
 
 /* Boucle du mode audio : ne rend la main qu'à la fin de la session */
@@ -304,10 +313,12 @@ void NETAUDIO_Run(void)
 
     while (!stopReq)
     {
-        wait_audio(AUDIO_TRANSFER_HALF);
-        process_half(&bufIn[0], &bufOut[0]);
-        wait_audio(AUDIO_TRANSFER_COMPLETE);
-        process_half(&bufIn[DMA_INT16 / 2], &bufOut[DMA_INT16 / 2]);
+        /* la moitié traitée est celle que le DMA vient de finir, quel que soit l'ordre des événements */
+        uint8_t st = wait_audio();
+        if (st == AUDIO_TRANSFER_HALF)
+            process_half(&bufIn[0], &bufOut[0]);
+        else if (st == AUDIO_TRANSFER_COMPLETE)
+            process_half(&bufIn[DMA_INT16 / 2], &bufOut[DMA_INT16 / 2]);
 
         uint32_t now = HAL_GetTick();
         /* PTT suivi des paquets, relâché si le flux s'arrête */
