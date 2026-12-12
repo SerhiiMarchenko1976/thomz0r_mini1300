@@ -18,11 +18,20 @@ API de l'analyseur (GET, réponses JSON) :
     /api/config?cable=cm&nscans=n   réglages enregistrés sur la carte SD
     /api/screen                     écran 480x272 : uint16 largeur, hauteur, puis paires (répétitions, couleur RGB565)
     /api/touch?x=&y=&ms=            appui virtuel sur l'écran tactile
+    /api/audio?on=1 | on=0          mode audio réseau ; /api/audio : état
+    /api/ptt?on=1&ms=2000           PTT seul, à renouveler avant ms (sinon il retombe)
 Les mesures ne sont faites que lorsque le menu principal est affiché (sinon 503).
+
+Audio : UDP port 5026 dans les deux sens. Paquet = 'M','A', drapeaux (bit 0 = PTT), numéro,
+puis échantillons mono int16 petit-boutiste à 16 kHz. L'application relaie ce flux vers le navigateur
+par un WebSocket (/ws/audio) : octet 0 = drapeaux, puis les échantillons.
 
 Licence GPL v3.
 """
 import argparse
+import base64
+import hashlib
+import struct
 import http.server
 import json
 import os
@@ -93,6 +102,9 @@ class Relais(http.server.BaseHTTPRequestHandler):
         if not self.autorise():
             self.envoyer(403, 'text/plain', b'interdit')
             return
+        if self.path == '/ws/audio' and self.headers.get('Upgrade', '').lower() == 'websocket':
+            self.pont_audio()
+            return
         if self.path in ('/', '/index.html'):
             with open(PAGE, 'rb') as f:
                 self.envoyer(200, 'text/html; charset=utf-8', f.read())
@@ -110,6 +122,111 @@ class Relais(http.server.BaseHTTPRequestHandler):
         except (urllib.error.URLError, OSError) as e:
             msg = json.dumps({'error': 'injoignable', 'msg': 'Mini1300 injoignable (%s) : %s' % (appareil, e)}).encode()
             self.envoyer(502, 'application/json', msg)
+
+
+# ---------- audio : WebSocket (navigateur) <-> UDP (analyseur) ----------
+
+def ws_lire(f):
+    """Lit une trame WebSocket du client ; renvoie (opcode, données) ou None."""
+    h = f.read(2)
+    if len(h) < 2:
+        return None
+    op, n = h[0] & 0x0F, h[1] & 0x7F
+    if n == 126:
+        n = struct.unpack('>H', f.read(2))[0]
+    elif n == 127:
+        n = struct.unpack('>Q', f.read(8))[0]
+    masque = f.read(4) if h[1] & 0x80 else b'\0\0\0\0'
+    d = bytearray(f.read(n))
+    for i in range(len(d)):
+        d[i] ^= masque[i & 3]
+    return op, bytes(d)
+
+
+def ws_trame(op, d):
+    n = len(d)
+    if n < 126:
+        h = struct.pack('>BB', 0x80 | op, n)
+    elif n < 65536:
+        h = struct.pack('>BBH', 0x80 | op, 126, n)
+    else:
+        h = struct.pack('>BBQ', 0x80 | op, 127, n)
+    return h + d
+
+
+def pont_audio(self):
+    cle = self.headers.get('Sec-WebSocket-Key', '')
+    acc = base64.b64encode(hashlib.sha1((cle + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
+    self.send_response(101, 'Switching Protocols')
+    self.send_header('Upgrade', 'websocket')
+    self.send_header('Connection', 'Upgrade')
+    self.send_header('Sec-WebSocket-Accept', acc)
+    self.end_headers()
+    self.wfile.flush()
+
+    try:
+        urllib.request.urlopen('http://%s/api/audio?on=1' % appareil, timeout=5).read()
+    except (urllib.error.URLError, OSError) as e:
+        msg = ('{"error":"%s"}' % e).encode()
+        self.wfile.write(ws_trame(1, msg))
+        self.wfile.write(ws_trame(8, b''))
+        return
+
+    u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    u.bind(('', 0))
+    u.settimeout(0.5)
+    dest = (appareil, 5026)
+    fin = threading.Event()
+    verrou = threading.Lock()
+
+    def recevoir():
+        while not fin.is_set():
+            try:
+                d, _ = u.recvfrom(2048)
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            if len(d) > 4 and d[:2] == b'MA':
+                try:
+                    with verrou:
+                        self.wfile.write(ws_trame(2, bytes([d[2]]) + d[4:]))
+                        self.wfile.flush()
+                except OSError:
+                    break
+        fin.set()
+
+    th = threading.Thread(target=recevoir, daemon=True)
+    th.start()
+    num = 0
+    try:
+        u.sendto(b'MA\0\0', dest)  # premier paquet : l'analyseur connaît notre adresse
+        while not fin.is_set():
+            r = ws_lire(self.rfile)
+            if r is None or r[0] == 8:
+                break
+            op, d = r
+            if op == 2 and len(d) >= 1:
+                ech = d[1:]
+                for i in range(0, max(len(ech), 1), 1024):  # 512 échantillons par paquet au plus
+                    u.sendto(b'MA' + bytes([d[0] & 1, num & 0xFF]) + ech[i:i + 1024], dest)
+                    num += 1
+            elif op == 9:
+                with verrou:
+                    self.wfile.write(ws_trame(10, d))
+    except OSError:
+        pass
+    finally:
+        fin.set()
+        try:
+            u.sendto(b'MA\0\0', dest)  # PTT relâché
+            urllib.request.urlopen('http://%s/api/audio?on=0' % appareil, timeout=5).read()
+        except (urllib.error.URLError, OSError):
+            pass
+        u.close()
+
+
+Relais.pont_audio = pont_audio
 
 
 def main():

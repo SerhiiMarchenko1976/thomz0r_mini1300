@@ -214,6 +214,9 @@
 			<Add option="-eb_lib=n" />
 			<Add option="-TSrc\Sys\STM32F746NGHx_FLASH.ld" />
 		</Linker>
+		<Unit filename="Src\net\netaudio.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="Src\net\ethernetif.c">
 			<Option compilerVar="CC" />
 		</Unit>

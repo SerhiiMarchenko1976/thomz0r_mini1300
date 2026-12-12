@@ -12,6 +12,8 @@
  *   /api/measure?f=         mesure en un point
  *   /api/gen?f=             générateur sur f (Hz), f=0 l'arrête
  *   /api/config?cable=      longueur de câble à soustraire (cm)
+ *   /api/audio?on=1         mode audio réseau (voir netaudio.c) ; on=0 l'arrête (immédiat)
+ * Immédiat aussi : /api/audio (état), /api/ptt?on=0|1&ms= (PTT seul, à renouveler avant ms, 2 s par défaut)
  * Si le menu principal n'est pas affiché, ces requêtes reçoivent 503 et un message.
  * Licence GPL v3.
  */
@@ -23,6 +25,7 @@
 #include "stm32f7xx_hal.h"
 #include "lwip/tcp.h"
 #include "netmain.h"
+#include "netaudio.h"
 #include "httpd_mini.h"
 #include "config.h"
 #include "dsp.h"
@@ -41,7 +44,7 @@ extern void Sleep(uint32_t);
 extern uint32_t NET_MaxGap;
 
 typedef enum { ST_FREE = 0, ST_READ, ST_JOB, ST_SEND, ST_CLOSING } SLOT_STATE;
-typedef enum { JOB_NONE = 0, JOB_SWEEP, JOB_MEASURE, JOB_GEN, JOB_CONFIG } JOB_KIND;
+typedef enum { JOB_NONE = 0, JOB_SWEEP, JOB_MEASURE, JOB_GEN, JOB_CONFIG, JOB_AUDIO } JOB_KIND;
 
 typedef struct
 {
@@ -327,6 +330,24 @@ static void handle_request(SLOT *s)
         return;
     }
 
+    if (strcmp(path, "/api/ptt") == 0)
+    {
+        char *b = bodybuf[s - slots];
+        uint32_t on = q_u32(query, "on", 0), ms = q_u32(query, "ms", 2000);
+        if (ms > 10000) ms = 10000;
+        NETAUDIO_SetPtt(on != 0, ms);
+        respond_json(s, 200, NETAUDIO_Status(b, BODY_MAX));
+        return;
+    }
+    if (strcmp(path, "/api/audio") == 0 && q_u32(query, "on", 2) != 1)
+    {
+        char *b = bodybuf[s - slots];
+        if (q_u32(query, "on", 2) == 0)
+            NETAUDIO_Stop();
+        respond_json(s, 200, NETAUDIO_Status(b, BODY_MAX));
+        return;
+    }
+
     JOB_KIND k = JOB_NONE;
     if (strcmp(path, "/api/sweep") == 0)
     {
@@ -344,6 +365,10 @@ static void handle_request(SLOT *s)
     {
         k = JOB_GEN;
         s->a1 = q_u32(query, "f", 0);
+    }
+    else if (strcmp(path, "/api/audio") == 0)
+    {
+        k = JOB_AUDIO;
     }
     else if (strcmp(path, "/api/config") == 0)
     {
@@ -615,13 +640,26 @@ static void run_job(SLOT *s)
         respond_json(s, 200, n);
 }
 
-/* Appelé par la boucle du menu principal (contexte sûr pour mesurer) */
-void HTTPD_Process(void)
+/* Appelé par la boucle du menu principal (contexte sûr pour mesurer).
+   Renvoie 1 si l'écran du menu doit être redessiné (après le mode audio). */
+int HTTPD_Process(void)
 {
+    int redraw = 0;
     mainAlive = NET_Ticks();
     for (int i = 0; i < NSLOTS; i++)
     {
         SLOT *s = &slots[i];
+        if (s->st == ST_JOB && s->job == JOB_AUDIO)
+        {
+            char *b = bodybuf[s - slots];
+            s->job = JOB_NONE;
+            respond_json(s, 200, snprintf(b, BODY_MAX, "{\"audio\":true,\"port\":%d}", NETAUDIO_PORT));
+            mainAlive = 0; /* pendant l'audio, les mesures demandées reçoivent 503 */
+            NETAUDIO_Run();
+            mainAlive = NET_Ticks();
+            redraw = 1;
+            continue;
+        }
         if (s->st == ST_JOB)
         {
             s->t0 = NET_Ticks(); /* l'envoi a 60 s à partir de maintenant */
@@ -633,6 +671,7 @@ void HTTPD_Process(void)
         else if (s->st == ST_CLOSING)
             slot_close(s);
     }
+    return redraw;
 }
 
 int HTTPD_JobPending(void)

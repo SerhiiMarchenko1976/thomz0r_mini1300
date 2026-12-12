@@ -607,7 +607,18 @@ int counter11;
 
         PROTOCOL_Handler();
         NET_Poll();
-        HTTPD_Process();   //1.0G : measurements requested from the web page
+        if (HTTPD_Process())   //2.0 : measurements requested over the network and network audio
+        {//redraw the main window after the network audio screen
+            BSP_LCD_SelectLayer(1);
+            LCD_DrawBitmap(LCD_MakePoint(0, 0), mainimg_bmp, mainimg_bmp_size);
+            TEXTBOX_DrawContext(&main_ctx);
+            LCD_ShowActiveLayerOnly();
+            PROTOCOL_Reset();
+            FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV);
+            Voltage();
+            DisplayVoltage();
+            DateTime();
+        }
     }
 }
 #define XXa 2

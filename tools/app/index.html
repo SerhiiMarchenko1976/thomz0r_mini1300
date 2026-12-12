@@ -52,6 +52,7 @@ small{color:var(--txt2)}
   <button data-s="sweep" class="on" style="background:var(--blue)">Balayage</button>
   <button data-s="meas" style="background:var(--teal)">Mesure</button>
   <button data-s="screen" style="background:var(--purple)">Écran</button>
+  <button data-s="audio" style="background:var(--pink)">Audio / PTT</button>
   <button data-s="cfg" style="background:#546e7a">Réglages</button>
 </nav>
 <main>
@@ -108,6 +109,31 @@ small{color:var(--txt2)}
       <label>Durée d'appui<select id="tms"><option value="150" selected>court</option><option value="800">long</option></select></label>
       <button class="btn g" id="shot">Capture PNG</button>
     </div>
+  </div>
+</section>
+
+<section id="audio">
+  <div class="card">
+    <p style="margin-top:0"><small>Audio du poste par le réseau, avec le même câblage que les fonctions Audio DSP et Voice Keyer :
+    le son capté par le Mini1300 arrive ici, et le micro de l'ordinateur sort sur la prise casque pendant l'émission.
+    Le PTT est la sortie PB4 (comme le Voice Keyer). Lancez l'audio depuis le menu principal ; l'écran du Mini1300 passe
+    en « Audio réseau ».</small></p>
+    <div class="row">
+      <button class="btn p" id="aon">Démarrer l'audio</button>
+      <label>Volume réception<input id="avol" type="range" min="0" max="300" value="100" style="width:160px"></label>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="atog">PTT à bascule</label>
+    </div>
+    <div style="margin:16px 0;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <button id="ptt" style="width:220px;height:90px;border:0;border-radius:14px;background:#37474f;color:#fff;font-size:26px;font-weight:700;cursor:pointer;user-select:none">PTT</button>
+      <div style="flex:1;min-width:260px">
+        <div><small>Réception (Mini1300 → ordinateur)</small><div style="height:14px;background:var(--bg);border-radius:7px"><div id="lrx" style="height:14px;width:0;background:var(--teal);border-radius:7px"></div></div></div>
+        <div style="margin-top:10px"><small>Émission (micro de l'ordinateur)</small><div style="height:14px;background:var(--bg);border-radius:7px"><div id="ltx" style="height:14px;width:0;background:var(--red);border-radius:7px"></div></div></div>
+      </div>
+    </div>
+    <p><small>Barre d'espace = PTT quand cet onglet est ouvert. Sécurité : le PTT retombe si le flux s'interrompt (0,4 s).
+    Le bouton « PTT seul » commande le PTT sans audio, dans n'importe quel écran.</small></p>
+    <div class="row"><button class="btn g" id="pttonly">PTT seul (maintenir)</button></div>
+    <div class="msg" id="amsg"></div>
   </div>
 </section>
 
@@ -226,6 +252,54 @@ screen();
 sc.onclick=async e=>{const r=sc.getBoundingClientRect();const x=Math.round((e.clientX-r.left)*480/r.width),y=Math.round((e.clientY-r.top)*272/r.height);
   try{await api(`/api/touch?x=${x}&y=${y}&ms=${$('tms').value}`)}catch(e){};setTimeout(screen,150)};
 $('shot').onclick=()=>{const a=document.createElement('a');a.href=sc.toDataURL('image/png');a.download='mini1300-ecran.png';a.click()};
+
+// ---------- audio et PTT ----------
+let ws=null,actx=null,micNode=null,proc=null,micStream=null,playQ=[],playPos=0,pttOn=false,rxLvl=0,txLvl=0;
+const RATE=16000;
+function setPtt(v){pttOn=v;const b=$('ptt');b.style.background=v?'var(--red)':'#37474f';b.textContent=v?'TX':'PTT'}
+async function audioStart(){
+  if(ws){audioStop();return}
+  try{
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  }catch(e){$('amsg').textContent='micro indisponible : '+e.message;return}
+  ws=new WebSocket(`ws://${location.host}/ws/audio`);ws.binaryType='arraybuffer';
+  const ratio=actx.sampleRate/RATE;let rest=[];
+  ws.onopen=()=>{$('aon').textContent="Arrêter l'audio";$('amsg').textContent='audio en cours'};
+  ws.onclose=()=>{audioStop()};
+  ws.onmessage=e=>{if(typeof e.data==='string'){$('amsg').textContent=e.data;return}
+    const s=new Int16Array(e.data.slice(1));const v=$('avol').value/100;let pk=0;
+    // 16 kHz -> fréquence de la carte son (interpolation linéaire)
+    const out=new Float32Array(Math.floor(s.length*ratio));for(let i=0;i<out.length;i++){const x=i/ratio,k=Math.floor(x),f=x-k;const a=s[k]||0,b=s[k+1]!==undefined?s[k+1]:a;out[i]=(a+(b-a)*f)/32768*v;pk=Math.max(pk,Math.abs(out[i]))}
+    rxLvl=Math.max(pk,rxLvl*0.85);playQ.push(out);let tot=0;playQ.forEach(q=>tot+=q.length);
+    while(tot>actx.sampleRate*0.4&&playQ.length>1){tot-=playQ.shift().length;playPos=0}};
+  micNode=actx.createMediaStreamSource(micStream);proc=actx.createScriptProcessor(1024,1,1);
+  proc.onaudioprocess=e=>{
+    // lecture
+    const o=e.outputBuffer.getChannelData(0);for(let i=0;i<o.length;i++){if(playQ.length){o[i]=playQ[0][playPos++];if(playPos>=playQ[0].length){playQ.shift();playPos=0}}else o[i]=0}
+    // capture -> 16 kHz (moyenne par bloc)
+    const inp=e.inputBuffer.getChannelData(0);const n=Math.floor((inp.length+rest.length)/ratio);const all=rest.concat(Array.from(inp));
+    const s=new Int16Array(n);let pk=0;for(let i=0;i<n;i++){const a=Math.floor(i*ratio),b=Math.floor((i+1)*ratio);let m=0;for(let k=a;k<b;k++)m+=all[k];m/=Math.max(1,b-a);pk=Math.max(pk,Math.abs(m));s[i]=Math.max(-32767,Math.min(32767,m*32767))}
+    rest=all.slice(Math.floor(n*ratio));txLvl=pttOn?Math.max(pk,txLvl*0.85):txLvl*0.85;
+    if(ws&&ws.readyState===1){const buf=new Uint8Array(1+s.length*2);buf[0]=pttOn?1:0;if(pttOn)buf.set(new Uint8Array(s.buffer),1);ws.send(buf)}};
+  micNode.connect(proc);proc.connect(actx.destination);
+}
+function audioStop(){setPtt(false);if(ws){try{ws.close()}catch(e){}ws=null}
+  if(proc){proc.disconnect();proc=null}if(micNode){micNode.disconnect();micNode=null}
+  if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}if(actx){actx.close();actx=null}
+  playQ=[];$('aon').textContent="Démarrer l'audio"}
+$('aon').onclick=audioStart;
+const pb=$('ptt');
+pb.onmousedown=()=>{if($('atog').checked)setPtt(!pttOn);else setPtt(true)};
+pb.onmouseup=pb.onmouseleave=()=>{if(!$('atog').checked&&pttOn)setPtt(false)};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&$('audio').classList.contains('on')&&!e.repeat&&document.activeElement.tagName!=='INPUT'){e.preventDefault();if($('atog').checked)setPtt(!pttOn);else setPtt(true)}});
+document.addEventListener('keyup',e=>{if(e.code==='Space'&&$('audio').classList.contains('on')&&!$('atog').checked){e.preventDefault();setPtt(false)}});
+setInterval(()=>{$('lrx').style.width=Math.min(100,rxLvl*140)+'%';$('ltx').style.width=Math.min(100,txLvl*140)+'%';if(!ws){rxLvl*=0.8;txLvl*=0.8}},80);
+// PTT seul : renouvelé toutes les 0,7 s tant que le bouton est maintenu
+let pttTimer=null;const po=$('pttonly');
+function pttOnly(v){clearInterval(pttTimer);if(v){api('/api/ptt?on=1&ms=1500').catch(e=>$('amsg').textContent=e.message);pttTimer=setInterval(()=>api('/api/ptt?on=1&ms=1500').catch(()=>{}),700);po.style.background='var(--red)'}
+  else{api('/api/ptt?on=0').catch(()=>{});po.style.background=''}}
+po.onmousedown=()=>pttOnly(true);po.onmouseup=po.onmouseleave=()=>{if(pttTimer)pttOnly(false)};
 </script>
 </body>
 </html>

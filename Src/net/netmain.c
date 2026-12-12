@@ -17,6 +17,7 @@
 #include "ethernetif.h"
 #include "tcpcons.h"
 #include "httpd_mini.h"
+#include "netaudio.h"
 #include "netmain.h"
 
 static struct netif gnetif;
@@ -88,6 +89,7 @@ void NET_Init(void)
     mdns_resp_init();
     TCPCONS_Init();
     HTTPD_Init();
+    NETAUDIO_Init();
     inited = ethernetif_present();
 }
 
@@ -109,6 +111,7 @@ void NET_Poll(void)
         ethernetif_link_poll(&gnetif);
     }
     HTTPD_Poll();
+    NETAUDIO_Poll();
     polling = 0;
 }
 
