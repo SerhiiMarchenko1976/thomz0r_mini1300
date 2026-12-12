@@ -1,7 +1,16 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-11 (revue + corrections sur `fix/revue-2026-12`).
+Dernière mise à jour : 2026-12-12 (2.0 finale).
+
+**2.0 finale (2026-12-12, tag `v2.0`, binaire SHA-256 `3607d6df…15f0`)** = 2.0 + correctifs EU1KY 1.04 (SD DMA,
+allocations des écrans dans le tas SDRAM `SDRH_*` avec CRASHF si plein, analyse BMP d'origine, captures effacées
+avec `BackGrColor`, Touchstone `Z RI R 50`) + audio et PTT réseau (ex-2.1, `Src/net/netaudio.c`) + relecture :
+moitié de tampon audio réellement prête, délai d'écriture du port 5025, WebSocket de l'appli limité à sa page
+(Origin), texte client de l'écran audio. En-tête du menu « EU1KY · DH1AKF · KD8CEC · TomZ », textes écran en
+anglais (« LAN: no cable »). Flasheur web : `docs/flasher/` (GitHub Pages, WebStlink de Devan Lai, MIT ; puce
+reconnue comme STM32FS comme les F4). `FFTWND_Proc` (fftwnd.c) n'est appelé nulle part : écran inaccessible.
+Audio DSP : le réseau ne répond pas pendant cet écran (pas de Sleep).
 
 ## 1. Matériel et état actuel
 
