@@ -102,21 +102,21 @@ const VOLTAGE_DEPENDEND_PARAMS = [
     {
         'min_voltage': 2.7,
         'max_mass_erase_time': 16,
-        'max_erase_time': {16: .5, 64: 1.1, 128: 2},
+        'max_erase_time': {16: .5, 32: 1, 64: 1.1, 128: 2, 256: 4},
         'FLASH_CR_PSIZE': FLASH_CR_PSIZE_X32,
         'FLASH_WRITER_CODE': FLASH_WRITER_F4_CODE_X32,
     },
     {
         'min_voltage': 2.1,
         'max_mass_erase_time': 22,
-        'max_erase_time': {16: .6, 64: 1.4, 128: 2.6},
+        'max_erase_time': {16: .6, 32: 1.2, 64: 1.4, 128: 2.6, 256: 5},
         'FLASH_CR_PSIZE': FLASH_CR_PSIZE_X16,
         'FLASH_WRITER_CODE': FLASH_WRITER_F4_CODE_X16,
     },
     {
         'min_voltage': 1.8,
         'max_mass_erase_time': 32,
-        'max_erase_time': {16: .8, 64: 2.4, 128: 4},
+        'max_erase_time': {16: .8, 32: 1.6, 64: 2.4, 128: 4, 256: 8},
         'FLASH_CR_PSIZE': FLASH_CR_PSIZE_X8,
         'FLASH_WRITER_CODE': FLASH_WRITER_F4_CODE_X8,
     }
@@ -161,6 +161,8 @@ class Flash {
         if (cr_reg & FLASH_CR_LOCK_BIT) {
             throw new Exception("Error unlocking FLASH");
         }
+        // efface les drapeaux d'erreur restés d'une opération précédente (écriture 1 = effacement)
+        await this._stlink.set_debugreg32(FLASH_SR_REG, 0x000000f3);
     }
 
     async lock() {
@@ -169,8 +171,9 @@ class Flash {
     }
 
     async erase_all() {
-        await this._stlink.set_debugreg32(FLASH_CR_REG, FLASH_CR_MER_BIT);
-        await this._stlink.set_debugreg32(FLASH_CR_REG, (FLASH_CR_MER_BIT | FLASH_CR_STRT_BIT));
+        const cr = FLASH_CR_MER_BIT | this._params["FLASH_CR_PSIZE"];
+        await this._stlink.set_debugreg32(FLASH_CR_REG, cr);
+        await this._stlink.set_debugreg32(FLASH_CR_REG, (cr | FLASH_CR_STRT_BIT));
         await this.wait_busy(this._params["max_mass_erase_time"], "Erasing FLASH");
     }
 
@@ -179,7 +182,13 @@ class Flash {
         flash_cr_value |= (this._params["FLASH_CR_PSIZE"] | (sector << FLASH_CR_SNB_BITINDEX));
         await this._stlink.set_debugreg32(FLASH_CR_REG, flash_cr_value);
         await this._stlink.set_debugreg32(FLASH_CR_REG, (flash_cr_value | FLASH_CR_STRT_BIT));
-        await this.wait_busy(this._params["max_erase_time"][erase_size]);
+        // Mini1300 : erase_size est en octets (32K/128K/256K sur F7), la table est en Ko.
+        // Sans valeur connue, wait_busy recevait undefined et abandonnait tout de suite.
+        let t = this._params["max_erase_time"][erase_size / 1024];
+        if (!(t > 0)) {
+            t = 8;
+        }
+        await this.wait_busy(t);
     }
 
     async erase_sectors(flash_start, erase_sizes, addr, size) {
@@ -228,7 +237,11 @@ class Flash {
     }
 
     async wait_busy(wait_time, bargraph_msg = null) {
-        const end_time = (Date.now() + (wait_time * 1.5 * 1000));
+        if (!(wait_time > 0)) {
+            wait_time = 8;
+        }
+        // marge x2 et au moins 3 s : l'interrogation passe par l'USB du navigateur
+        const end_time = (Date.now() + Math.max(wait_time * 2 * 1000, 3000));
         if (bargraph_msg) {
             this._dbg.bargraph_start(bargraph_msg, {
                 "value_min": Date.now()/1000.0,

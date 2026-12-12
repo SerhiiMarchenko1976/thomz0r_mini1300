@@ -157,8 +157,8 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:10px 20px 30px}
     <button class="act b3" id="bfile" disabled><span data-l="en">Flash a .bin file…</span><span data-l="fr">Flasher un fichier .bin…</span></button>
   </div>
   <div class="ok">
-    <span data-l="en">If something goes wrong (power cut, cable pulled), the board cannot be damaged: its programmer is separate. Reconnect and flash again, here or with STM32CubeProgrammer or pyOCD (<code>pyocd flash -t stm32f746nghx --base-address 0x08000000 file.bin</code>).</span>
-    <span data-l="fr">En cas de problème (coupure, câble arraché), la carte ne peut pas être abîmée : son programmateur est indépendant. Rebranchez et flashez à nouveau, ici ou avec STM32CubeProgrammer ou pyOCD (<code>pyocd flash -t stm32f746nghx --base-address 0x08000000 fichier.bin</code>).</span>
+    <span data-l="en">If something goes wrong (power cut, cable pulled), the analyzer may stay blank (black screen) until it is flashed again, but its programmer is separate so it can always be recovered. Reconnect and flash again, here or with STM32CubeProgrammer or pyOCD (<code>pyocd flash -t stm32f746nghx --base-address 0x08000000 file.bin</code>).</span>
+    <span data-l="fr">En cas de problème (coupure, câble arraché), l'analyseur peut rester vide (écran noir) jusqu'au prochain flash, mais son programmateur est indépendant, il se récupère toujours. Rebranchez et flashez à nouveau, ici ou avec STM32CubeProgrammer ou pyOCD (<code>pyocd flash -t stm32f746nghx --base-address 0x08000000 fichier.bin</code>).</span>
   </div>
   <div class="warn">
     <span data-l="en">Copying the <code>.bin</code> onto the <b>DIS_F746NG</b> drive is not recommended: on our unit it gave an incomplete write.</span>
@@ -289,7 +289,7 @@ async function flashData(data, name){
     log(T(`Done in ${((Date.now()-t0)/1000).toFixed(0)} s: the analyzer restarts. Check the version at the top right of the main menu.`,`Terminé en ${((Date.now()-t0)/1000).toFixed(0)} s : l'analyseur redémarre. Vérifiez la version en haut à droite du menu principal.`),'good');
   }catch(e){
     log(T('Flash failed: ','Échec du flash : ') + (e.message||e), 'error');
-    log(T('Do not panic: keep everything plugged in and click the flash button again. The board cannot be damaged.','Pas d\'inquiétude : laissez tout branché et recliquez sur le bouton de flash. La carte ne peut pas être abîmée.'),'warning');
+    log(T('Do not panic: keep everything plugged in and click the flash button again (or flash your backup .bin). The analyzer stays blank until a flash succeeds.','Pas d\'inquiétude : laissez tout branché et recliquez sur le bouton de flash (ou flashez votre sauvegarde .bin). L\'analyseur reste vide tant qu\'un flash n\'a pas réussi.'),'warning');
   }
   setBusy(false);
 }
