@@ -54,12 +54,59 @@ void LCD_BacklightOff(void)
 {
 }
 
+// 2.1 : attend que le LTDC ait pris en compte le dernier changement de couche (rechargement
+// pendant le retour vertical). Sans cette attente, on peut recommencer à dessiner dans la couche
+// qui est encore affichée jusqu'à la fin de l'image en cours : c'était une source de scintillement.
+static void LCD_WaitLayerReload(void)
+{
+    uint32_t t0 = HAL_GetTick();
+    while ((LTDC->SRCR & (LTDC_SRCR_VBR | LTDC_SRCR_IMR)) != 0)
+    {
+        if ((HAL_GetTick() - t0) > 50) // une image dure ~17 ms
+            break;
+    }
+}
+
 void LCD_ShowActiveLayerOnly(void)
 {
     uint32_t activeLayer = BSP_LCD_GetActiveLayer();
+    LCD_WaitLayerReload();
     BSP_LCD_SetLayerVisible_NoReload(!activeLayer, DISABLE);
     BSP_LCD_SetLayerVisible_NoReload(activeLayer, ENABLE);
     BSP_LCD_Reload(LCD_RELOAD_VERTICAL_BLANKING);
+    // pas d'attente ici : LCD_BeginFrame attend la fin du rechargement avant de toucher l'autre couche
+}
+
+// 2.1 : double tampon (page flipping) avec les deux couches LTDC.
+// Couche visible = la plus haute activée (même règle que l'API HTTP /api/screen).
+uint32_t LCD_GetVisibleLayer(void)
+{
+    return (LTDC_Layer2->CR & LTDC_LxCR_LEN) ? 1 : 0;
+}
+
+static int lcd_frame_depth = 0;
+
+// Début d'une image : la couche cachée reçoit une copie de l'image visible (DMA2D), puis tout le
+// dessin va dans cette couche cachée. Les écrans peuvent ainsi effacer et redessiner une zone sans
+// que l'effacement soit jamais visible. Les appels peuvent s'imbriquer.
+void LCD_BeginFrame(void)
+{
+    if (lcd_frame_depth++ > 0)
+        return;
+    LCD_WaitLayerReload();
+    uint32_t visible = LCD_GetVisibleLayer();
+    BSP_LCD_CopyLayer(visible, !visible);
+    BSP_LCD_SelectLayer(!visible);
+}
+
+// Fin d'une image : la couche dessinée devient visible au prochain retour vertical.
+void LCD_EndFrame(void)
+{
+    if (lcd_frame_depth == 0)
+        return;
+    if (--lcd_frame_depth > 0)
+        return;
+    LCD_ShowActiveLayerOnly();
 }
 
 void LCD_Init(void)
@@ -68,8 +115,9 @@ void LCD_Init(void)
     BSP_LCD_Init();
 
     // Initialize LCD
-    BSP_LCD_LayerDefaultInit(0, LCD_FB_START_ADDRESS);
-    BSP_LCD_LayerDefaultInit(1, LCD_FB_START_ADDRESS+(BSP_LCD_GetXSize()*BSP_LCD_GetYSize()*4));
+    // 2.1 : chaque couche seule en tête de son banc SDRAM (comme l'EU1KY d'origine), voir le script de lien
+    BSP_LCD_LayerDefaultInit(0, LCD_FB_START_ADDRESS);                          // banc 0
+    BSP_LCD_LayerDefaultInit(1, LCD_FB_START_ADDRESS + LCD_FB_SDRAM_BANK_SIZE); // banc 1
 
     // Enable LCD
     BSP_LCD_DisplayOn();
@@ -511,7 +559,7 @@ cleanup:
 //========================================================================================================
 #define LCD_BUF_STACK_DEPTH 2   //Changed 2 -> 4 Version 0.4 -> 2 Version 0.7
 //KD8CEC
-static uint8_t __attribute__((section (".user_sdram"))) scrBufferStack[LCD_BUF_STACK_DEPTH][480 * 272 * 4];
+static uint8_t __attribute__((section (".sdram_b0"))) scrBufferStack[LCD_BUF_STACK_DEPTH][480 * 272 * 4];
 static uint32_t lcd_scr_stack_num = 0;
 
 uint8_t* LCD_Push(void)

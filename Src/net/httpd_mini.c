@@ -65,7 +65,7 @@ typedef struct
 
 static SLOT slots[NSLOTS];
 static char __attribute__((section(".user_sdram"))) bodybuf[NSLOTS][BODY_MAX];
-static uint16_t __attribute__((section(".user_sdram"))) scrbuf[SCREEN_W * SCREEN_H * 2 + 8];
+static uint16_t __attribute__((section(".sdram_b1"))) scrbuf[SCREEN_W * SCREEN_H * 2 + 8];
 static int scrbusy = 0;
 static volatile uint32_t mainAlive = 0;
 static SLOT *jobSlot = NULL;   /* créneau dont le travail est en cours (HTTPD_Process) */

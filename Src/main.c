@@ -321,6 +321,7 @@ void CRASH(const char *text)
 {
     if (LCD_IsOff())
         BSP_LCD_DisplayOn();
+    BSP_LCD_SelectLayer(LCD_GetVisibleLayer()); // 2.1 : message visible même au milieu d'une image en double tampon
     FONT_Write(FONT_FRAN, LCD_RED, LCD_BLACK, 0, 0, text);
     FONT_Write(FONT_FRAN, LCD_RED, LCD_BLACK, 0, 14, "SYSTEM HALTED ");
     for(;;);

@@ -132,6 +132,7 @@ typedef enum
   * @brief  LCD FB_StartAddress
   */
 #define LCD_FB_START_ADDRESS       ((uint32_t)0xC0000000)
+#define LCD_FB_SDRAM_BANK_SIZE     ((uint32_t)0x00200000) /* one framebuffer per SDRAM bank */
 
 /**
   * @brief  LCD color
@@ -233,6 +234,7 @@ sFONT    *BSP_LCD_GetFont(void);
 void BSP_LCD_ReadLine(uint16_t Ypos, uint32_t *buf);
 void BSP_LCD_CopyActiveLayerTo(uint8_t* destination);
 void BSP_LCD_CopyToActiveLayer(uint8_t* source);
+void BSP_LCD_CopyLayer(uint32_t SrcLayer, uint32_t DstLayer);
 
 uint32_t BSP_LCD_ReadPixel(uint16_t Xpos, uint16_t Ypos);
 void     BSP_LCD_DrawPixel(uint16_t Xpos, uint16_t Ypos, uint32_t pixel);

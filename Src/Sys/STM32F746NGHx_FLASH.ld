@@ -44,7 +44,12 @@ MEMORY
 {
 FLASH (rx)     : ORIGIN = 0x08000000, LENGTH = 1024K
 RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 320K     /* DTCM is at the first 64K only, the rest is accessed via AHB */
-SDRAM (rw)     : ORIGIN = 0xC00FF000, LENGTH = 0x701000 /* SDRAM part available to user, behind LCD framebuffers */
+/* 2.1 : SDRAM 8 Mo = 4 bancs internes de 2 Mo. Chaque couche LCD est seule en tête de son banc
+   (couche 0 : banc 0, couche 1 : banc 1), comme dans l'EU1KY d'origine : le dessin dans la couche
+   cachée et les accès aux données ne ferment plus la ligne SDRAM que le LTDC est en train de lire. */
+SDRAM_B0 (rw)  : ORIGIN = 0xC007F800, LENGTH = 0x180800 /* banc 0, après la couche 0 */
+SDRAM_B1 (rw)  : ORIGIN = 0xC027F800, LENGTH = 0x180800 /* banc 1, après la couche 1 */
+SDRAM (rw)     : ORIGIN = 0xC0400000, LENGTH = 0x400000 /* bancs 2 et 3 : données et tas */
 }
 
 /* Define output sections */
@@ -159,15 +164,28 @@ SECTIONS
     . = ALIGN(8);
   } >RAM
 
-  /* User SDRAM section, right after the LCD framebuffer */
+  /* 2.0 : zone de garde de 128 Ko après chaque couche LCD. Certains écrans d'origine (Single Freq.)
+     dessinaient un peu au-delà de la fin de la couche ; sans cette garde ils écrasaient les
+     descripteurs DMA Ethernet (HardFault dans low_level_input). */
+  .sdram_b0 (NOLOAD):
+  {
+    __lcd0_guard_start__ = .;
+    . = . + 0x20000;
+    __lcd0_guard_end__ = .;
+    KEEP(*(.sdram_b0))          /* pile d'écrans LCD_Push/LCD_Pop (copies rares) */
+  } >SDRAM_B0
+
+  .sdram_b1 (NOLOAD):
+  {
+    __lcd1_guard_start__ = .;
+    . = . + 0x20000;
+    __lcd1_guard_end__ = .;
+    KEEP(*(.sdram_b1))          /* image de l'écran pour l'API HTTP (lecture rare) */
+  } >SDRAM_B1
+
+  /* User SDRAM section, banks 2 and 3 */
   .user_sdram (NOLOAD):
   {
-    /* 2.0 : zone de garde de 128 Ko. Certains écrans d'origine (Single Freq.) dessinent un peu
-       au-delà de la fin de la couche LCD 2 ; sans cette garde ils écrasaient les descripteurs
-       DMA Ethernet placés juste après (HardFault dans low_level_input). */
-    __lcd_guard_start__ = .;
-    . = . + 0x20000;
-    __lcd_guard_end__ = .;
     KEEP(*(.user_sdram))
     __user_sdram_end__ = .;
   } >SDRAM

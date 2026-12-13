@@ -632,6 +632,41 @@ void BSP_LCD_CopyToActiveLayer(uint8_t* source)
 }
 
 /**
+  * @brief  Copies a whole layer into the other one with the DMA2D (memory to memory).
+  *         Used for double buffering: the hidden layer starts from the visible picture.
+  * @param  SrcLayer: source layer index
+  * @param  DstLayer: destination layer index
+  * @retval None
+  */
+void BSP_LCD_CopyLayer(uint32_t SrcLayer, uint32_t DstLayer)
+{
+  if ((SrcLayer > 1) || (DstLayer > 1) || (SrcLayer == DstLayer))
+    return;
+  hDma2dHandler.Init.Mode         = DMA2D_M2M;
+  hDma2dHandler.Init.ColorMode    = (hLtdcHandler.LayerCfg[DstLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) ?
+                                    DMA2D_RGB565 : DMA2D_ARGB8888;
+  hDma2dHandler.Init.OutputOffset = 0;
+  hDma2dHandler.LayerCfg[1].AlphaMode = DMA2D_NO_MODIF_ALPHA;
+  hDma2dHandler.LayerCfg[1].InputAlpha = 0xFF;
+  hDma2dHandler.LayerCfg[1].InputColorMode = (hDma2dHandler.Init.ColorMode == DMA2D_RGB565) ?
+                                             DMA2D_INPUT_RGB565 : DMA2D_INPUT_ARGB8888;
+  hDma2dHandler.LayerCfg[1].InputOffset = 0;
+  hDma2dHandler.Instance = DMA2D;
+  if (HAL_DMA2D_Init(&hDma2dHandler) == HAL_OK)
+  {
+    if (HAL_DMA2D_ConfigLayer(&hDma2dHandler, 1) == HAL_OK)
+    {
+      if (HAL_DMA2D_Start(&hDma2dHandler, hLtdcHandler.LayerCfg[SrcLayer].FBStartAdress,
+                          hLtdcHandler.LayerCfg[DstLayer].FBStartAdress,
+                          BSP_LCD_GetXSize(), BSP_LCD_GetYSize()) == HAL_OK)
+      {
+        HAL_DMA2D_PollForTransfer(&hDma2dHandler, 100);
+      }
+    }
+  }
+}
+
+/**
   * @brief  Reads an LCD pixel.
   * @param  Xpos: X position
   * @param  Ypos: Y position

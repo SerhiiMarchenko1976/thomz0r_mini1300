@@ -120,6 +120,13 @@ void LCD_DrawBitmap(LCDPoint origin, const uint8_t *bmpData, uint32_t bmpDataSiz
 
 void LCD_ShowActiveLayerOnly(void);
 
+/// Double buffering (2.1): draw a whole update between LCD_BeginFrame() and LCD_EndFrame().
+/// BeginFrame copies the visible layer into the hidden one and selects it for drawing,
+/// EndFrame shows it at the next vertical blanking. Calls can be nested.
+void LCD_BeginFrame(void);
+void LCD_EndFrame(void);
+uint32_t LCD_GetVisibleLayer(void);
+
 // Functions that store and recover window bitmaps
 // to be used in temporary windows and pop-ups
 
