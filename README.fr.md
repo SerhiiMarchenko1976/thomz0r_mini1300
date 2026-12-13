@@ -1,4 +1,4 @@
-# Firmware Mini1300 2.2-1 — EU1KY AA v3 · DH1AKF · KD8CEC, édition TomZ
+# Firmware Mini1300 2.2-2 — EU1KY AA v3 · DH1AKF · KD8CEC, édition TomZ
 
 [English](README.md) · **Français**
 
@@ -9,7 +9,7 @@ une interface tactile modernisée, la compatibilité NanoVNA-Saver, la compensat
 PTT compris**. La 2.0 reprend aussi les correctifs du firmware officiel EU1KY 1.04. La **2.1** supprime le scintillement de
 l'écran (double tampon LTDC) et ajoute les correctifs EU1KY 1.05. La **2.2** ajoute la mesure de la longueur électrique et du Z0 d'un câble, et deux petits correctifs (codec audio, clavier à l'écran). La **2.2-1** débloque toute seule le bus I2C quand le
 Si5351 reste figé, permet d'écouter l'écran Audio DSP depuis l'ordinateur, guide la calibration pas à pas et
-met l'heure à jour par NTP.
+met l'heure à jour par NTP. La **2.2-2** corrige ce qu'une relecture du code a trouvé dans la 2.2-1.
 
 | 1.0A d'origine | 2.0 |
 |---|---|
@@ -21,9 +21,18 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
 
 - **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
 - **English** : [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
-- **Firmware** : [mini1300-2.2-1.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.2-1/mini1300-2.2-1.bin) · [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
+- **Firmware** : [mini1300-2.2-2.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.2-2/mini1300-2.2-2.bin) · [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
 
 ## Nouveautés
+
+### Corrections de la relecture (2.2-2)
+- **Assistant OSL** : la charge est aussi contrôlée sur sa valeur. Si elle lit à plus de 20 % de la valeur choisie
+  à l'étape 1 (avec la calibration précédente), un avertissement le dit, avec Refaire ou Garder.
+- **Assistant OSL** : après « Redo all », chaque étalon est contrôlé avec la calibration enregistrée sur la carte SD.
+- **Calibration matérielle** : pas de bouton Save quand les valeurs sont hors limites (cavalier absent).
+- **Heure par NTP** : après un échec, nouvel essai 10 minutes plus tard ; case cochée, nouvelle synchronisation
+  toutes les 24 heures (le passage à l'heure d'été est suivi même si l'analyseur reste branché).
+- **Horloge interne** (sans module RTC) : le jour change à minuit, plus de 24:00:00.
 
 ### Assistant de calibration, heure par NTP, plus robuste (2.2-1)
 - **Calibration OSL pas à pas** : un premier écran montre le fichier de calibration et les valeurs du kit
@@ -184,7 +193,8 @@ Tables de calibration et tampons de travail déplacés de la RAM interne vers la
 | 2.0 | **Ethernet** : DHCP, `mini1300.local`, protocole sur TCP 5025, API JSON, appli avec écran à distance ; **audio et PTT par le réseau** ; correctifs EU1KY 1.04 |
 | 2.1 | **plus de scintillement** (double tampon LTDC, un banc SDRAM par couche) ; correctifs EU1KY 1.05 |
 | 2.2 | longueur électrique (degrés) et mesure **Line Z0** d'un câble (EU1KY) ; boucle audio du codec coupée ; retour arrière du clavier corrigé (RA4ASN) |
-| **2.2-1** | déblocage du bus I2C (Si5351, codec, écran tactile) ; Audio DSP écouté depuis l'ordinateur ; calibration OSL pas à pas, calibration matérielle protégée ; heure par NTP |
+| 2.2-1 | déblocage du bus I2C (Si5351, codec, écran tactile) ; Audio DSP écouté depuis l'ordinateur ; calibration OSL pas à pas, calibration matérielle protégée ; heure par NTP |
+| **2.2-2** | corrections de la relecture : valeur de la charge contrôlée, pas d'enregistrement HW hors limites, NTP relancé et resynchronisé chaque jour, minuit de l'horloge interne |
 
 Chaque version a son tag git. Les binaires sont joints aux releases GitHub. La branche `upstream-fixes` ne
 contient que les corrections génériques, sur la 1.0A d'origine.
@@ -192,7 +202,7 @@ contient que les corrections génériques, sur la 1.0A d'origine.
 ## Flasher
 
 **Le plus simple : le [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome ou Edge sur un ordinateur, rien à installer) :
-il montre où brancher le câble, sauvegarde le firmware en place, flashe la 2.2-1 et vérifie l'écriture. Gardez le
+il montre où brancher le câble, sauvegarde le firmware en place, flashe la 2.2-2 et vérifie l'écriture. Gardez le
 Mini1300 sur son chargeur pendant toute l'opération.
 
 En ligne de commande :
@@ -200,7 +210,7 @@ En ligne de commande :
 **Sauvegardez d'abord la flash d'origine** (par exemple `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 sauvegarde.bin"`). Puis :
 
 ```bash
-pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.2-1.bin
+pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.2-2.bin
 ```
 
 La copie du `.bin` sur le disque `DIS_F746NG` (ou `ST-LINK`) du ST-Link a donné chez nous une écriture incomplète : relisez
@@ -227,6 +237,6 @@ Prérequis : ARM GCC 10.3-2021.10, par défaut dans `../outils/`, sinon indiquez
 - Polices Roboto (Google), licence Apache 2.0
 - LwIP 2.1.3 (Adam Dunkels et contributeurs), licence BSD (`Src/net/lwip/COPYING`)
 - Correctifs SD, mémoire, BMP, captures et Touchstone repris du firmware EU1KY 1.04
-- Modifications 1.0B–2.2-1 : TomZ
+- Modifications 1.0B–2.2-2 : TomZ
 
 Licence : GNU GPL v3 (voir `LICENSE`). Certains fichiers d'origine portent aussi la licence WTFPL de leur auteur.
