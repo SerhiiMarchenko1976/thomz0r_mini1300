@@ -67,6 +67,8 @@
 
 extern void Sleep(uint32_t ms);
 extern void TRACK_Beep(int duration);
+#include "netaudio.h"
+#include "netmain.h"
 
 //=============================================================================
 //VARIABLE DEFINE FOR FFT, FIR, IIR
@@ -922,6 +924,7 @@ void AudioDSP_Proc(void)
     BSP_AUDIO_IN_SetVolume(100);
     BSP_AUDIO_OUT_SetVolume(*DSP_OUT_VOL);
     BSP_AUDIO_OUT_SetMute(AUDIO_MUTE_OFF);
+    NETAUDIO_DspBegin(); // 2.2-1 : le son filtre peut partir vers l'ordinateur
 
 	arm_biquad_cascade_df2T_instance_f32 instMain;
 	arm_biquad_cascade_df2T_instance_f32 instSecond;
@@ -944,6 +947,7 @@ void AudioDSP_Proc(void)
 		}
 		Audio_Status = AUDIO_TRANSFER_NONE;	//Receive Start
 		ApplyBiquad(*filterType, instMain, instSecond, AUDIO_BUFFER_IN_FLT, AUDIO_BUFFER_OUT_FLT);
+        NETAUDIO_DspFeed(AUDIO_BUFFER_OUT_FLT, AUDIO_BUFF_SIZE / 4);
         DrawSpectrum(AUDIO_BUFFER_IN_FLT);
 
         if (*isTmpMute > 0)
@@ -966,6 +970,8 @@ void AudioDSP_Proc(void)
 
         DrawSpectrum(&AUDIO_BUFFER_IN_FLT[256]);
 		ApplyBiquad(*filterType, instMain, instSecond, &AUDIO_BUFFER_IN_FLT[256], &AUDIO_BUFFER_OUT_FLT[256]);
+        NETAUDIO_DspFeed(&AUDIO_BUFFER_OUT_FLT[256], AUDIO_BUFF_SIZE / 4);
+        NET_Poll(); // 2.2-1 : le reseau reste actif dans cet ecran (avant : muet)
 
         //==========================================================================================
         //CHECK INPUT USER BUTTONS
@@ -1124,6 +1130,7 @@ void AudioDSP_Proc(void)
 
     }   //end of for
 
+    NETAUDIO_DspEnd();
     //SET_PTT(0);
     //GEN_SetMeasurementFreq(0);
     DSP_Init();

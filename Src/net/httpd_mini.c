@@ -13,6 +13,7 @@
  *   /api/gen?f=             générateur sur f (Hz), f=0 l'arrête
  *   /api/config?cable=      longueur de câble à soustraire (cm)
  *   /api/audio?on=1         mode audio réseau (voir netaudio.c) ; on=0 l'arrête (immédiat)
+ * Pendant l'écran Audio DSP, /api/audio?on=1 est immédiat : le son filtré de l'écran part vers le client (2.2-1).
  * Immédiat aussi : /api/audio (état), /api/ptt?on=0|1&ms= (PTT seul, à renouveler avant ms, 2 s par défaut)
  * Si le menu principal n'est pas affiché, ces requêtes reçoivent 503 et un message.
  * Licence GPL v3.
@@ -30,6 +31,7 @@
 #include "config.h"
 #include "dsp.h"
 #include "gen.h"
+#include "stm32746g_discovery.h"
 
 #define HTTP_PORT     80
 #define NSLOTS        4
@@ -268,12 +270,13 @@ static void api_info(SLOT *s)
     int n = snprintf(b, BODY_MAX,
         "{\"model\":\"Mini1300\",\"version\":\"%s\",\"ip\":\"%s\",\"host\":\"%s.local\","
         "\"fmin\":%lu,\"fmax\":%lu,\"r0\":%lu,\"cable_cm\":%lu,\"vf\":%lu,\"nscans\":%lu,"
-        "\"main\":%s,\"busy\":%s,\"uptime\":%lu,\"maxgap\":%lu}",
+        "\"main\":%s,\"busy\":%s,\"uptime\":%lu,\"maxgap\":%lu,\"i2c_recov\":%lu}",
         AAVERSION_CECV, NET_IpString(), NET_HOSTNAME,
         (unsigned long)BAND_FMIN, (unsigned long)CFG_GetParam(CFG_PARAM_BAND_FMAX),
         (unsigned long)CFG_GetParam(CFG_PARAM_R0), (unsigned long)CFG_GetParam(CFG_PARAM_CABLE_LEN_CM),
         (unsigned long)CFG_GetParam(CFG_PARAM_TDR_VF), (unsigned long)CFG_GetParam(CFG_PARAM_MEAS_NSCANS),
-        alive ? "true" : "false", jobRunning ? "true" : "false", (unsigned long)(NET_Ticks() / 1000), (unsigned long)NET_MaxGap);
+        alive ? "true" : "false", jobRunning ? "true" : "false", (unsigned long)(NET_Ticks() / 1000), (unsigned long)NET_MaxGap,
+        (unsigned long)BSP_I2C_GetRecoveries());
     NET_MaxGap = 0;
     respond_json(s, 200, n);
 }
@@ -345,6 +348,14 @@ static void handle_request(SLOT *s)
         if (q_u32(query, "on", 2) == 0)
             NETAUDIO_Stop();
         respond_json(s, 200, NETAUDIO_Status(b, BODY_MAX));
+        return;
+    }
+
+    if (strcmp(path, "/api/audio") == 0 && NETAUDIO_DspActive())
+    {   /* 2.2-1 : écran Audio DSP ouvert : on écoute son son filtré, sans quitter l'écran */
+        char *b = bodybuf[s - slots];
+        NETAUDIO_DspStart();
+        respond_json(s, 200, snprintf(b, BODY_MAX, "{\"audio\":true,\"port\":%d,\"dsp\":true}", NETAUDIO_PORT));
         return;
     }
 

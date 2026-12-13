@@ -584,6 +584,101 @@ static void I2Cx_Init(I2C_HandleTypeDef *i2c_handler)
   * @param  Length: Length of the data
   * @retval Number of read data
   */
+/* 2.2-1 : deblocage du bus I2C (idee de la version H745 d'EU1KY, reecrite).
+ * Si un esclave (Si5351, codec, ecran tactile) garde SDA a l'etat bas apres une
+ * transaction interrompue, le peripherique I2C reste BUSY et toutes les ecritures
+ * echouent. On reprend les broches en sorties a drain ouvert, on envoie jusqu'a
+ * 9 impulsions d'horloge pour que l'esclave termine son octet, puis un STOP, on
+ * remet le peripherique a zero et on le reinitialise. */
+static uint32_t i2cRecoveries = 0;
+
+uint32_t BSP_I2C_GetRecoveries(void)
+{
+  return i2cRecoveries;
+}
+
+static void I2Cx_HalfBit(void)
+{
+  /* ~5 us a 216 MHz : bus a ~100 kHz pendant le deblocage */
+  for (volatile uint32_t i = 0; i < 270; i++)
+  {
+  }
+}
+
+static void I2Cx_BusRecover(I2C_HandleTypeDef *i2c_handler)
+{
+  GPIO_InitTypeDef gpio;
+  GPIO_TypeDef *port;
+  uint16_t scl, sda;
+  int audio = (i2c_handler == (I2C_HandleTypeDef*)(&hI2cAudioHandler));
+
+  if (audio)
+  {
+    port = DISCOVERY_AUDIO_I2Cx_SCL_SDA_GPIO_PORT;
+    scl = DISCOVERY_AUDIO_I2Cx_SCL_PIN;
+    sda = DISCOVERY_AUDIO_I2Cx_SDA_PIN;
+  }
+  else
+  {
+    port = DISCOVERY_EXT_I2Cx_SCL_SDA_GPIO_PORT;
+    scl = DISCOVERY_EXT_I2Cx_SCL_PIN;
+    sda = DISCOVERY_EXT_I2Cx_SDA_PIN;
+  }
+
+  HAL_I2C_DeInit(i2c_handler);
+
+  /* broches en sorties drain ouvert, au repos (niveau haut) */
+  HAL_GPIO_WritePin(port, scl | sda, GPIO_PIN_SET);
+  gpio.Pin = scl | sda;
+  gpio.Mode = GPIO_MODE_OUTPUT_OD;
+  gpio.Pull = GPIO_NOPULL;
+  gpio.Speed = GPIO_SPEED_FAST;
+  gpio.Alternate = 0;
+  HAL_GPIO_Init(port, &gpio);
+  I2Cx_HalfBit();
+
+  /* jusqu'a 9 coups d'horloge tant que l'esclave tient SDA bas */
+  for (int i = 0; i < 9 && HAL_GPIO_ReadPin(port, sda) == GPIO_PIN_RESET; i++)
+  {
+    HAL_GPIO_WritePin(port, scl, GPIO_PIN_RESET);
+    I2Cx_HalfBit();
+    HAL_GPIO_WritePin(port, scl, GPIO_PIN_SET);
+    I2Cx_HalfBit();
+  }
+
+  /* condition STOP : SDA monte pendant que SCL est haut */
+  HAL_GPIO_WritePin(port, scl, GPIO_PIN_RESET);
+  I2Cx_HalfBit();
+  HAL_GPIO_WritePin(port, sda, GPIO_PIN_RESET);
+  I2Cx_HalfBit();
+  HAL_GPIO_WritePin(port, scl, GPIO_PIN_SET);
+  I2Cx_HalfBit();
+  HAL_GPIO_WritePin(port, sda, GPIO_PIN_SET);
+  I2Cx_HalfBit();
+
+  /* remise a zero du peripherique, puis reinitialisation (les broches repassent en fonction I2C) */
+  if (audio)
+  {
+    DISCOVERY_AUDIO_I2Cx_FORCE_RESET();
+    DISCOVERY_AUDIO_I2Cx_RELEASE_RESET();
+  }
+  else
+  {
+    DISCOVERY_EXT_I2Cx_FORCE_RESET();
+    DISCOVERY_EXT_I2Cx_RELEASE_RESET();
+  }
+  I2Cx_Init(i2c_handler);
+  i2cRecoveries++;
+}
+
+/* Vrai si l'echec ressemble a un bus bloque (et pas a un simple NACK, normal pendant la recherche d'adresse) */
+static int I2Cx_IsStuck(I2C_HandleTypeDef *i2c_handler, HAL_StatusTypeDef status)
+{
+  if (status == HAL_TIMEOUT || status == HAL_BUSY)
+    return 1;
+  return (i2c_handler->ErrorCode & (HAL_I2C_ERROR_TIMEOUT | HAL_I2C_ERROR_BERR | HAL_I2C_ERROR_ARLO)) != 0;
+}
+
 static HAL_StatusTypeDef I2Cx_ReadMultiple(I2C_HandleTypeDef *i2c_handler,
                                            uint8_t Addr,
                                            uint16_t Reg,
@@ -594,6 +689,11 @@ static HAL_StatusTypeDef I2Cx_ReadMultiple(I2C_HandleTypeDef *i2c_handler,
   HAL_StatusTypeDef status = HAL_OK;
 
   status = HAL_I2C_Mem_Read(i2c_handler, Addr, (uint16_t)Reg, MemAddress, Buffer, Length, 1000);
+  if (status != HAL_OK && I2Cx_IsStuck(i2c_handler, status))
+  {
+    I2Cx_BusRecover(i2c_handler); /* 2.2-1 : bus debloque, une seconde tentative */
+    status = HAL_I2C_Mem_Read(i2c_handler, Addr, (uint16_t)Reg, MemAddress, Buffer, Length, 1000);
+  }
 
   /* Check the communication status */
   if(status != HAL_OK)
@@ -624,6 +724,11 @@ static HAL_StatusTypeDef I2Cx_WriteMultiple(I2C_HandleTypeDef *i2c_handler,
   HAL_StatusTypeDef status = HAL_OK;
 
   status = HAL_I2C_Mem_Write(i2c_handler, Addr, (uint16_t)Reg, MemAddress, Buffer, Length, 1000);
+  if (status != HAL_OK && I2Cx_IsStuck(i2c_handler, status))
+  {
+    I2Cx_BusRecover(i2c_handler); /* 2.2-1 : bus debloque, une seconde tentative */
+    status = HAL_I2C_Mem_Write(i2c_handler, Addr, (uint16_t)Reg, MemAddress, Buffer, Length, 1000);
+  }
 
   /* Check the communication status */
   if(status != HAL_OK)

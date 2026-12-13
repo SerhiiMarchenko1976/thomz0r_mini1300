@@ -337,6 +337,7 @@ typedef enum
   * @{
   */
 uint32_t  BSP_GetVersion(void);
+uint32_t  BSP_I2C_GetRecoveries(void); // 2.2-1 : nombre de deblocages du bus I2C
 void      BSP_LED_Init(Led_TypeDef Led);
 void      BSP_LED_DeInit(Led_TypeDef Led);
 void      BSP_LED_On(Led_TypeDef Led);

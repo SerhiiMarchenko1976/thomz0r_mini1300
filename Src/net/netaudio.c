@@ -11,6 +11,10 @@
  * Sécurités : PTT relâché si plus de paquet depuis 400 ms ; mode quitté si plus de paquet depuis 10 s,
  * par /api/audio?on=0, ou par le bouton Exit de l'écran.
  *
+ * 2.2-1 : pendant l'écran Audio DSP, /api/audio?on=1 répond tout de suite et le son filtré de l'écran
+ * (celui du casque) part vers le client dans les mêmes paquets ; l'audio reçu du client est ignoré.
+ * Arrêt par /api/audio?on=0, à la sortie de l'écran ou si plus de paquet du client depuis 10 s.
+ *
  * PTT seul (sans audio, utilisable dans tous les écrans) : /api/ptt?on=1 doit être renouvelé au moins toutes
  * les 2 s, sinon le PTT retombe (NETAUDIO_Poll, appelé par NET_Poll).
  * Licence GPL v3.
@@ -57,6 +61,10 @@ static int16_t txAcc[2 * HALF_SAMPLES];
 static uint32_t txCount = 0;
 static uint32_t lvlIn = 0, lvlOut = 0;
 static uint32_t pktRx = 0, pktTx = 0, underruns = 0;
+
+/* 2.2-1 : écoute de l'écran Audio DSP */
+static volatile int dspScreen = 0;
+static volatile int dspMon = 0;
 
 /* PTT par HTTP */
 static int httpPtt = 0;
@@ -138,6 +146,7 @@ void NETAUDIO_Poll(void)
 void NETAUDIO_Stop(void)
 {
     stopReq = 1;
+    dspMon = 0;
 }
 
 int NETAUDIO_IsRunning(void)
@@ -148,7 +157,7 @@ int NETAUDIO_IsRunning(void)
 int NETAUDIO_Status(char *buf, int len)
 {
     return snprintf(buf, len, "{\"audio\":%s,\"ptt\":%s,\"rx_pkts\":%lu,\"tx_pkts\":%lu,\"underruns\":%lu}",
-                    running ? "true" : "false", ptt_status ? "true" : "false",
+                    (running || dspMon) ? "true" : "false", ptt_status ? "true" : "false",
                     (unsigned long)pktRx, (unsigned long)pktTx, (unsigned long)underruns);
 }
 
@@ -215,6 +224,71 @@ static void draw_dynamic(void)
     FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), BG, 20, 236, t);
 }
 
+/* ---------- envoi au client ---------- */
+
+static void send_acc(void)
+{
+    if (upcb && peerPort && (HAL_GetTick() - lastRx) < 2000)
+    {
+        struct pbuf *p = pbuf_alloc(PBUF_TRANSPORT, 4 + txCount * 2, PBUF_RAM);
+        if (p)
+        {
+            uint8_t *d = (uint8_t *)p->payload;
+            d[0] = 'M'; d[1] = 'A'; d[2] = ptt_status ? 1 : 0; d[3] = txSeq++;
+            memcpy(d + 4, txAcc, txCount * 2);
+            if (udp_sendto(upcb, p, &peer, peerPort) == ERR_OK)
+                pktTx++;
+            pbuf_free(p);
+        }
+    }
+    txCount = 0;
+}
+
+/* ---------- 2.2-1 : écoute de l'écran Audio DSP ---------- */
+
+void NETAUDIO_DspBegin(void)
+{
+    dspMon = 0;
+    txCount = 0;
+    dspScreen = 1;
+}
+
+void NETAUDIO_DspEnd(void)
+{
+    dspScreen = 0;
+    dspMon = 0;
+    txCount = 0;
+}
+
+int NETAUDIO_DspActive(void)
+{
+    return dspScreen;
+}
+
+void NETAUDIO_DspStart(void)
+{
+    txCount = 0;
+    lastRx = HAL_GetTick();
+    dspMon = 1;
+}
+
+void NETAUDIO_DspFeed(const int16_t *stereo, int frames)
+{
+    if (!dspMon)
+        return;
+    if (HAL_GetTick() - lastRx > 10000)
+    {
+        dspMon = 0; /* plus de client */
+        return;
+    }
+    for (int i = 0; i < frames; i++)
+    {
+        txAcc[txCount++] = stereo[i * 2]; /* voie gauche, comme le mode audio réseau */
+        if (txCount >= 2 * HALF_SAMPLES)
+            send_acc();
+    }
+}
+
 /* ---------- traitement d'un demi-tampon ---------- */
 
 static void process_half(int16_t *in, int16_t *out)
@@ -229,22 +303,7 @@ static void process_half(int16_t *in, int16_t *out)
         if (a > pin) pin = a;
     }
     if (txCount >= 2 * HALF_SAMPLES)
-    {
-        if (upcb && peerPort && (HAL_GetTick() - lastRx) < 2000)
-        {
-            struct pbuf *p = pbuf_alloc(PBUF_TRANSPORT, 4 + txCount * 2, PBUF_RAM);
-            if (p)
-            {
-                uint8_t *d = (uint8_t *)p->payload;
-                d[0] = 'M'; d[1] = 'A'; d[2] = ptt_status ? 1 : 0; d[3] = txSeq++;
-                memcpy(d + 4, txAcc, txCount * 2);
-                if (udp_sendto(upcb, p, &peer, peerPort) == ERR_OK)
-                    pktTx++;
-                pbuf_free(p);
-            }
-        }
-        txCount = 0;
-    }
+        send_acc();
     /* lecture : tampon de gigue */
     if (!primed && ring_fill() >= PLAY_TARGET)
         primed = 1;

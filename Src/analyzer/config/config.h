@@ -19,7 +19,7 @@
 
 #include "LCD.h"
 #define AAVERSION "3.0d"        //Must be 4 characters
-#define AAVERSION_CECV "2.2"    //2.2 = 2.1 + codec loopback off, line length (deg), line Z0 (EU1KY) + keyboard fix (RA4ASN)
+#define AAVERSION_CECV "2.2-1"  //2.2-1 = 2.2 + I2C bus recovery (Si5351, codec, touch) + Audio DSP heard over the network
 
 
 //#define BAND_FMIN 500000ul    //BAND_FMIN must be multiple 100000

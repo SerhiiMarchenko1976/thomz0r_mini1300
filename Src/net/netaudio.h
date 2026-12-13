@@ -10,4 +10,10 @@ void NETAUDIO_Stop(void);
 int NETAUDIO_IsRunning(void);
 void NETAUDIO_SetPtt(int on, uint32_t holdMs);
 int NETAUDIO_Status(char *buf, int len);
+/* 2.2-1 : écoute de l'écran Audio DSP depuis l'ordinateur */
+void NETAUDIO_DspBegin(void);                   /* entrée dans l'écran Audio DSP */
+void NETAUDIO_DspEnd(void);                     /* sortie de l'écran */
+int NETAUDIO_DspActive(void);                   /* l'écran Audio DSP est ouvert */
+void NETAUDIO_DspStart(void);                   /* /api/audio?on=1 pendant l'écran : le son filtré part vers le client */
+void NETAUDIO_DspFeed(const int16_t *stereo, int frames); /* demi-tampon de sortie (stéréo entrelacé) */
 #endif
