@@ -24,6 +24,8 @@
 #include "hit.h"
 #include "uitheme.h"
 #include "sdram_heap.h"
+#include <stdio.h>
+#include <string.h>
 
 extern void Sleep(uint32_t);
 
@@ -201,11 +203,12 @@ static void TDR_Exit(void)
 static void TDR_DrawButtons(void)
 {
     LCD_FillRect(LCD_MakePoint(0, 239), LCD_MakePoint(479, 271), BackGrColor);
-    UI_Button(0, 241, 70, 31, "Exit", FONT_FRANBIG, UI_EXIT);
-    UI_Button(95, 241, 95, 31, "Chg.Vf", FONT_FRANBIG, UI_BTN);
-    UI_Button(210, 241, 80, 31, "Save", FONT_FRANBIG, UI_BTN);
-    UI_Button(320, 241, 80, 31, "Scan", FONT_FRANBIG, UI_C_TDR);
-    UI_Button(420, 241, 60, 31, "Variant", FONT_FRAN, UI_BTN);
+    UI_Button(0, 241, 62, 31, "Exit", FONT_FRANBIG, UI_EXIT);
+    UI_Button(70, 241, 85, 31, "Chg.Vf", FONT_FRANBIG, UI_BTN);
+    UI_Button(163, 241, 65, 31, "Save", FONT_FRANBIG, UI_BTN);
+    UI_Button(236, 241, 90, 31, "Line Z0", FONT_FRANBIG, UI_BTN);
+    UI_Button(334, 241, 70, 31, "Scan", FONT_FRANBIG, UI_C_TDR);
+    UI_Button(412, 241, 68, 31, "Variant", FONT_FRAN, UI_BTN);
 }
 
 static void TDR_Title(void)
@@ -537,14 +540,172 @@ static void TDR_Variant(void){
     Sleep(500);
 }
 
+// ---------------------------------------------------------------------------
+// 2.2 : Z0 d'une ligne ouverte (d'après la fonction expérimentale d'EU1KY).
+// En montant en fréquence, X d'une ligne ouverte passe de - à + au quart d'onde
+// (Z -> 0). On encadre ce passage, on l'affine par dichotomie au kHz, puis on
+// mesure à la moitié de cette fréquence (huitième d'onde) : Z = -j Z0.
+// ---------------------------------------------------------------------------
+#define Z0_FMAX 150000000ul
+#define Z0_MINGAMMA 0.7f
+
+static uint32_t z0LastF;
+static float complex z0LastZ;
+
+static int Z0_Measure(uint32_t f, float complex *z)
+{
+    DSP_Measure(f, 1, 1, CFG_GetParam(CFG_PARAM_MEAS_NSCANS));
+    *z = DSP_MeasuredZ();
+    z0LastF = f;
+    z0LastZ = *z;
+    return cabsf(OSL_GFromZ(*z, CFG_GetParam(CFG_PARAM_R0))) >= Z0_MINGAMMA;
+}
+
+static void Z0_Message(int y, LCDColor color, const char *txt)
+{
+    LCD_FillRect(LCD_MakePoint(0, y), LCD_MakePoint(479, y + FONT_GetHeight(FONT_FRANBIG)), BackGrColor);
+    FONT_Write(FONT_FRANBIG, color, BackGrColor, 10, y, txt);
+}
+
+// 0 = ok ; 1 = pas une ligne ouverte ; 2 = trop de pertes ; 3 = au-delà de 150 MHz ; 4 = interrompu ;
+// 5 = bout en court-circuit
+static int Z0_Search(uint32_t *fq, float complex *z8)
+{
+    float complex z;
+    uint32_t flo = 2 * BAND_FMIN, fhi;
+    char str[48];
+    int n = 0;
+
+    Z0_Measure(flo, &z); // première mesure après mise en route du générateur : ignorée
+    Sleep(50);
+    int ok = Z0_Measure(flo, &z);
+    if (cabsf(z) < 0.5f * CFG_GetParam(CFG_PARAM_R0))
+        return 5; // à 200 kHz une ligne ouverte (< 300 m) a une impédance élevée : bout en court-circuit ?
+    if (!ok)
+        return 2;
+    if (cimagf(z) > 0.f)
+        return 1; // une ligne ouverte est capacitive sous le quart d'onde
+
+    // Pas de 2 % : le pôle suivant est au double de la fréquence du quart d'onde,
+    // on ne peut donc pas sauter le passage par zéro.
+    for (;;)
+    {
+        fhi = flo + flo / 50;
+        if (fhi < flo + 10000ul)
+            fhi = flo + 10000ul;
+        if (fhi > Z0_FMAX)
+            return 3;
+        if (!Z0_Measure(fhi, &z))
+            return 2;
+        if (cimagf(z) > 0.f)
+            break;
+        flo = fhi;
+        if (TOUCH_IsPressed())
+            return 4;
+        if ((++n % 8) == 0)
+        {
+            sprintf(str, "Searching... %.2f MHz", fhi / 1e6f);
+            Z0_Message(100, TextColor, str);
+        }
+    }
+
+    // X(flo) < 0 < X(fhi) : dichotomie jusqu'à 1 kHz
+    while (fhi - flo > 1000ul)
+    {
+        uint32_t fm = flo + (fhi - flo) / 2;
+        if (!Z0_Measure(fm, &z))
+            return 2;
+        if (cimagf(z) > 0.f)
+            fhi = fm;
+        else
+            flo = fm;
+    }
+    *fq = flo + (fhi - flo) / 2;
+
+    if (!Z0_Measure(*fq / 2, z8))
+        return 2;
+    return 0;
+}
+
+static void TDR_LineZ0(void)
+{
+    uint32_t fq = 0;
+    float complex z8 = 0;
+    char str[64];
+
+    while(TOUCH_IsPressed());
+    Sleep(100);
+    LCD_Push();
+    LCD_FillAll(BackGrColor);
+    UI_Header("Line Z0  -  open-ended cable", UI_C_TDR, 479);
+    FONT_Write(FONT_FRAN, TextColor, BackGrColor, 10, 30, "Connect the cable with its far end open. Touch the screen to stop.");
+    Z0_Message(100, TextColor, "Searching...");
+
+    int res = Z0_Search(&fq, &z8);
+    GEN_SetMeasurementFreq(0);
+
+    LCD_FillRect(LCD_MakePoint(0, 60), LCD_MakePoint(479, 238), BackGrColor);
+    switch (res)
+    {
+    case 0:
+    {
+        float z0 = -cimagf(z8);
+        float vf = (float)Vf / 100.f;
+        sprintf(str, "Z0 = %.1f Ohm", z0);
+        Z0_Message(70, LCD_GREEN, str);
+        sprintf(str, "Quarter wave at %.3f MHz", fq / 1e6f);
+        Z0_Message(110, TextColor, str);
+        sprintf(str, "Length with Vf %.2f: %.2f m", vf, vf * 299.792458f / (4.f * fq / 1e6f));
+        Z0_Message(150, TextColor, str);
+        if (crealf(z8) > 0.f && fabsf(cimagf(z8)) < 5.f * crealf(z8))
+        {
+            sprintf(str, "Lossy line, Q = %.1f", fabsf(cimagf(z8)) / crealf(z8));
+            Z0_Message(190, LCD_YELLOW, str);
+        }
+        break;
+    }
+    case 1:
+        Z0_Message(100, LCD_RED, "Load is not an open line");
+        break;
+    case 2:
+        Z0_Message(100, LCD_RED, "Load is not a line, too lossy");
+        break;
+    case 3:
+        Z0_Message(100, LCD_RED, "Above 150 MHz: line too short?");
+        break;
+    case 5:
+        Z0_Message(100, LCD_RED, "Far end looks shorted: open it");
+        break;
+    default:
+        Z0_Message(100, LCD_YELLOW, "Stopped");
+        break;
+    }
+    if (res != 0)
+    {
+        sprintf(str, "Last measurement: %.3f MHz, Z = %.1f %c j%.1f Ohm", z0LastF / 1e6f,
+                crealf(z0LastZ), cimagf(z0LastZ) < 0.f ? '-' : '+', fabsf(cimagf(z0LastZ)));
+        FONT_Write(FONT_FRAN, TextColor, BackGrColor, 10, 150, str);
+    }
+    UI_Button(0, 241, 70, 31, "Exit", FONT_FRANBIG, UI_EXIT);
+
+    while(TOUCH_IsPressed());
+    Sleep(200);
+    while(!TOUCH_IsPressed())
+        Sleep(50);
+    while(TOUCH_IsPressed());
+    LCD_Pop();
+    Sleep(100);
+}
+
 static const struct HitRect hitArr[] =
 {
     //        x0,  y0, width, height, callback
-    HITRECT(   0, 241,  70,     31, TDR_Exit),
-    HITRECT(  95, 241,  95,     31, TDR_Vf),
-    HITRECT( 210, 241,  80,     31, TDR_Screenshot),
-    HITRECT( 320, 241,  80,     31, TDR_DoScan),
-    HITRECT( 420, 241,  60,     31, TDR_Variant),
+    HITRECT(   0, 241,  62,     31, TDR_Exit),
+    HITRECT(  70, 241,  85,     31, TDR_Vf),
+    HITRECT( 163, 241,  65,     31, TDR_Screenshot),
+    HITRECT( 236, 241,  90,     31, TDR_LineZ0),
+    HITRECT( 334, 241,  70,     31, TDR_DoScan),
+    HITRECT( 412, 241,  68,     31, TDR_Variant),
     HITRECT( 308, Y0 - 135,  40,     30, TDR_10m),
     HITRECT( 348, Y0 - 135,  40,     30, TDR_50m),
     HITRECT( 388, Y0 - 135,  46,     30, TDR_155m),

@@ -275,15 +275,27 @@ char str[40] = "";
 
     LCD_Rectangle(LCD_MakePoint(0,65),LCD_MakePoint(274,152),TextColor);
     //Calculated matched cable loss at this frequency
-    FONT_ClearHalfLine(FONT_FRAN, BackGrColor, 158);
-    float ga = cabsf(OSL_GFromZ(rx, CFG_GetParam(CFG_PARAM_R0))); //G amplitude
+    LCD_FillRect(LCD_MakePoint(0, 158), LCD_MakePoint(274, 158 + FONT_GetHeight(FONT_FRAN)), BackGrColor); // 2.2 : ligne plus longue
+    float complex g = OSL_GFromZ(rx, CFG_GetParam(CFG_PARAM_R0));
+    float ga = cabsf(g); //G amplitude
     if (ga > 0.01)
     {
+        char strl[64];
         float cl = -10. * log10f(ga);
         if (cl < 0.001f)
             cl = 0.f;
-        sprintf(str, "MCL: %.2f dB  |Z|: %.1f", cl, cabsf(rx));
-        FONT_Write(FONT_FRAN, Color1, BackGrColor, 0, 158, str);
+        sprintf(strl, "MCL: %.2f dB  |Z|: %.1f", cl, cabsf(rx));
+        // 2.2 (EU1KY) : longueur électrique d'une ligne ouverte, en degrés.
+        // Seulement pour une ligne courte et peu perdante (|G| > 0.9).
+        if (ga > 0.9f)
+        {
+            float complex fi = clogf(g) / (-2.f * I);
+            float deg = crealf(fi) * 180.f / (float)M_PI;
+            if (deg < 0.f)
+                deg += 180.f;
+            sprintf(&strl[strlen(strl)], "  Line: %.1f deg", deg);
+        }
+        FONT_Write(FONT_FRAN, Color1, BackGrColor, 0, 158, strl);
     }
 }
 
