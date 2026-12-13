@@ -19,7 +19,7 @@
 
 #include "LCD.h"
 #define AAVERSION "3.0d"        //Must be 4 characters
-#define AAVERSION_CECV "2.0"    //2.0 = network + network audio/PTT + EU1KY 1.04 fixes
+#define AAVERSION_CECV "2.1"    //2.1 = 2.0 + LTDC double buffering (no flicker) + EU1KY 1.05 fixes
 
 
 //#define BAND_FMIN 500000ul    //BAND_FMIN must be multiple 100000
