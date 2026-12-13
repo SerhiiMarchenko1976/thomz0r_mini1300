@@ -19,7 +19,7 @@
 
 #include "LCD.h"
 #define AAVERSION "3.0d"        //Must be 4 characters
-#define AAVERSION_CECV "2.1"    //2.1 = 2.0 + LTDC double buffering (no flicker) + EU1KY 1.05 fixes
+#define AAVERSION_CECV "2.2"    //2.2 = 2.1 + codec loopback off (EU1KY) + keyboard backspace fix (RA4ASN)
 
 
 //#define BAND_FMIN 500000ul    //BAND_FMIN must be multiple 100000

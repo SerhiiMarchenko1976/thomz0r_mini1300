@@ -57,8 +57,11 @@ static void KeybHitCb(const TEXTBOX_t* tb)
     txtbuf[CurPos] = tb->text[0];//overwrite
     color = LCD_GREEN;
     LCD_FillRect((LCDPoint){150+(CurPos)*23,5},(LCDPoint){173+(CurPos)*23,33}, LCD_BLACK);// delete the old character
+    if(CurPos+1>lenTxt) {   // typed past the end: extend and terminate the text
+        lenTxt=CurPos+1;
+        txtbuf[lenTxt]='\0';
+    }
     if(CurPos<maxlen-1)   CurPos++;
-    if((CurPos==lenTxt)&&(lenTxt<=maxlen-1)) lenTxt++;
 
     WriteText();
 }
@@ -71,7 +74,7 @@ static void KeybHitBackspaceCb(void)
         return;
     lenTxt-=1;
     isChanged=1;
-    pos=CurPos+1;
+    pos=CurPos;
     while  (txtbuf[pos]!='\0'){
         txtbuf[pos]=txtbuf[pos+1];
         pos++;
@@ -223,6 +226,7 @@ uint32_t CursorPosition;
         maxlen = sizeof(txtbuf) - 1;
     else maxlen = max_len;
     memcpy(txtbuf, buffer, maxlen);
+    txtbuf[maxlen] = '\0';
     presult = buffer;
     color=LCD_WHITE;
     FONT_Write(FONT_FRAN, LCD_WHITE, LCD_BLACK, KBDX0, 0, header_text);
