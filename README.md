@@ -7,7 +7,7 @@ It starts from KD8CEC's **1.0A**, the version shipped on the commercial units, a
 touch interface, NanoVNA-Saver support, cable compensation and, with **version 2.0**, **Ethernet**: the
 analyzer can be driven entirely from a computer over the network, **audio and PTT included**. Version 2.0 also
 brings in the fixes of the official EU1KY firmware 1.04. **Version 2.1** removes the screen flicker (LTDC double
-buffering) and adds the EU1KY 1.05 fixes. **Version 2.2** adds two small fixes (audio codec, on-screen keyboard).
+buffering) and adds the EU1KY 1.05 fixes. **Version 2.2** adds the electrical length and Z0 measurement of a cable, and two small fixes (audio codec, on-screen keyboard).
 
 | Original 1.0A | 2.0 |
 |---|---|
@@ -22,6 +22,15 @@ Complete manual for version 2.x (every screen, calibration, network, firmware up
 - **Firmware**: [mini1300-2.2.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.2/mini1300-2.2.bin) · [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
 
 ## What's new
+
+### Cable length and Z0 (2.2)
+- **Single Freq.**: with an open-ended line, the electrical length is shown in degrees ("Line: 83.0 deg") next to
+  MCL and |Z|, when the reflection is strong enough to make sense (|Γ| > 0.9). From the original EU1KY firmware.
+- **TDR → Line Z0**: connect a cable with its far end open and touch **Line Z0**. The analyzer finds the frequency
+  where the cable is a quarter wave (up to 150 MHz), then measures at half that frequency, where Z = −j·Z0. It shows
+  **Z0**, the quarter-wave frequency, the **length** computed with the TDR velocity factor, and a warning if the line
+  is lossy. It says so when the far end is shorted, the load is not a line, or the line is too short. Based on an
+  experimental function of EU1KY; the search is rewritten (2 % steps, then bisection to 1 kHz).
 
 ### Small fixes (2.2)
 - Audio codec: the audio output is no longer looped back into the measurement input (fix from the original
@@ -142,7 +151,7 @@ Calibration tables and work buffers moved from internal RAM to SDRAM, freeing 26
 | 1.0F | colourful theme: one vivid colour per function |
 | 2.0 | **Ethernet**: DHCP, `mini1300.local`, protocol on TCP 5025, JSON API, desktop app with remote screen; **audio and PTT over the network**; EU1KY 1.04 fixes |
 | 2.1 | **no more screen flicker** (LTDC double buffering, one SDRAM bank per layer); EU1KY 1.05 fixes |
-| **2.2** | audio codec loopback off (EU1KY), on-screen keyboard backspace fixed (RA4ASN) |
+| **2.2** | cable electrical length (deg) and **Line Z0** measurement (EU1KY); audio codec loopback off; on-screen keyboard backspace fixed (RA4ASN) |
 
 Each version has a git tag. Binaries are attached to the GitHub releases. Branch `upstream-fixes` holds the
 generic fixes only, on top of the original 1.0A.

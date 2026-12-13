@@ -7,7 +7,7 @@ Il part de la **1.0A** de KD8CEC, installée d'usine sur les appareils du commer
 une interface tactile modernisée, la compatibilité NanoVNA-Saver, la compensation de câble et, avec la
 **version 2.0**, l'**Ethernet** : l'analyseur se pilote entièrement depuis un ordinateur, par le réseau, **audio et
 PTT compris**. La 2.0 reprend aussi les correctifs du firmware officiel EU1KY 1.04. La **2.1** supprime le scintillement de
-l'écran (double tampon LTDC) et ajoute les correctifs EU1KY 1.05. La **2.2** ajoute deux petits correctifs (codec audio, clavier à l'écran).
+l'écran (double tampon LTDC) et ajoute les correctifs EU1KY 1.05. La **2.2** ajoute la mesure de la longueur électrique et du Z0 d'un câble, et deux petits correctifs (codec audio, clavier à l'écran).
 
 | 1.0A d'origine | 2.0 |
 |---|---|
@@ -22,6 +22,17 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
 - **Firmware** : [mini1300-2.2.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.2/mini1300-2.2.bin) · [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
 
 ## Nouveautés
+
+### Longueur et Z0 d'un câble (2.2)
+- **Single Freq.** : avec une ligne ouverte au bout, la longueur électrique s'affiche en degrés (« Line: 83.0 deg »)
+  à côté de MCL et |Z|, quand la réflexion est assez forte pour que ça ait un sens (|Γ| > 0,9). Repris du firmware
+  EU1KY d'origine.
+- **TDR → Line Z0** : branchez un câble ouvert au bout et touchez **Line Z0**. L'analyseur cherche la fréquence où le
+  câble fait un quart d'onde (jusqu'à 150 MHz), puis mesure à la moitié de cette fréquence, où Z = −j·Z0. Il affiche
+  le **Z0**, la fréquence du quart d'onde, la **longueur** calculée avec le facteur de vélocité du TDR, et prévient si
+  la ligne a des pertes. Il le dit aussi quand le bout est en court-circuit, que la charge n'est pas une ligne ou que
+  la ligne est trop courte. D'après une fonction expérimentale d'EU1KY ; la recherche est réécrite (pas de 2 %, puis
+  dichotomie au kHz).
 
 ### Petits correctifs (2.2)
 - Codec audio : la sortie audio n'est plus réinjectée dans l'entrée de mesure (correctif du firmware EU1KY
@@ -148,7 +159,7 @@ Tables de calibration et tampons de travail déplacés de la RAM interne vers la
 | 1.0F | thème coloré : une couleur vive par fonction |
 | 2.0 | **Ethernet** : DHCP, `mini1300.local`, protocole sur TCP 5025, API JSON, appli avec écran à distance ; **audio et PTT par le réseau** ; correctifs EU1KY 1.04 |
 | 2.1 | **plus de scintillement** (double tampon LTDC, un banc SDRAM par couche) ; correctifs EU1KY 1.05 |
-| **2.2** | boucle audio du codec coupée (EU1KY), retour arrière du clavier corrigé (RA4ASN) |
+| **2.2** | longueur électrique (degrés) et mesure **Line Z0** d'un câble (EU1KY) ; boucle audio du codec coupée ; retour arrière du clavier corrigé (RA4ASN) |
 
 Chaque version a son tag git. Les binaires sont joints aux releases GitHub. La branche `upstream-fixes` ne
 contient que les corrections génériques, sur la 1.0A d'origine.

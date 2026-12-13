@@ -3,7 +3,16 @@
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
 Dernière mise à jour : 2026-12-13 (2.2).
 
-**2.2 (2026-12-13, tag `v2.2`, binaire SHA-256 `8f76c488…95bd`)** = 2.1 + deux petits correctifs.
+**2.2 (2026-12-13, tag `v2.2`, binaire SHA-256 `076dd5ec…bcb0`)** = 2.1 + longueur/Z0 de câble + deux petits correctifs.
+- Single Freq. (`MeasurementModeDraw`) : « Line: x deg » = arg(Γ)/(−2) ramené dans 0–180°, si |Γ| > 0,9 (EU1KY e7af73e).
+  Ligne effacée jusqu'à x = 274 (avant : demi-écran).
+- TDR, bouton « Line Z0 » (`TDR_LineZ0`, `Z0_Search`) : bout ouvert ; mesure à 200 kHz (1re ignorée) ; |Z| < R0/2 →
+  « bout en court-circuit » ; X > 0 → pas une ligne ouverte ; |Γ| < 0,7 → trop de pertes ; puis pas de 2 % jusqu'au
+  passage X − → + (quart d'onde), dichotomie à 1 kHz, Z0 = −X à f/2 ; longueur = Vf·c/(4f). Limite 150 MHz.
+  D'après EU1KY ca3bc38 (son affinage final avait un pas de 10 kHz au lieu de 1 kHz). Vérifié par simulation
+  (0,5 à 100 m, 50 et 75 Ω) ; cas « court-circuit » vérifié sur l'appareil. Sauvegarde : `sauvegarde/avant-2.2-z0/`.
+- Le 2026-12-13, le câble branché sur l'appareil de Tom est en court-circuit au bout : ≈ 7,6–7,8 m avec Vf 0,83
+  (TDR 7,78 m, écart des résonances 16,5 MHz), ≈ 6,0–6,2 m si Vf 0,66.
 - `wm8994.c` : registres 0x29/0x2A à 0x0020 (boucle sortie → entrée coupée, commit 0642a3e d'eu1ky_aa_v3).
   Mesures 2.1 / 2.2 comparées à chaud sur la même charge : identiques au bruit près.
 - `keyboard.c` : retour arrière = `pos = CurPos` (RA4ASN) ; taper après la fin allonge `lenTxt` et termine
