@@ -110,9 +110,13 @@ import * as libstlink from './webstlink/lib/package.js';
 
 // Firmwares proposés : fichier, empreinte attendue, sources (GPL v3)
 const FIRMWARES = [
+  {id:'2.2-1', file:'mini1300-2.2-1.bin', name:'2.2-1', by:'TomZ', tested:true,
+   sha:'347881b88781f250603963844f8845a2253b45b67b277a136ae75057c5cfd848',
+   desc:'Latest. 2.2 + I2C bus recovery (Si5351 hang), Audio DSP heard from the computer.',
+   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.2-1'},
   {id:'2.2', file:'mini1300-2.2.bin', name:'2.2', by:'TomZ', tested:true,
    sha:'076dd5ecfb190d80a4e235eed62f46b01347a5254ba0ea6a30aa11c64ae1bcb0',
-   desc:'Latest. 2.1 + cable electrical length and Line Z0 measurement, audio codec loopback off, keyboard fix.',
+   desc:'2.1 + cable electrical length and Line Z0 measurement, audio codec loopback off, keyboard fix.',
    src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.2'},
   {id:'2.1', file:'mini1300-2.1.bin', name:'2.1', by:'TomZ', tested:true,
    sha:'4531439d404dca2f92bbad38e16f18de508e6465d6704165c0639b2ec4d8afc5',

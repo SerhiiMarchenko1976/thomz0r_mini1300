@@ -1,4 +1,4 @@
-# Mini1300 firmware 2.2 — EU1KY AA v3 · DH1AKF · KD8CEC, TomZ edition
+# Mini1300 firmware 2.2-1 — EU1KY AA v3 · DH1AKF · KD8CEC, TomZ edition
 
 **English** · [Français](README.fr.md)
 
@@ -7,7 +7,8 @@ It starts from KD8CEC's **1.0A**, the version shipped on the commercial units, a
 touch interface, NanoVNA-Saver support, cable compensation and, with **version 2.0**, **Ethernet**: the
 analyzer can be driven entirely from a computer over the network, **audio and PTT included**. Version 2.0 also
 brings in the fixes of the official EU1KY firmware 1.04. **Version 2.1** removes the screen flicker (LTDC double
-buffering) and adds the EU1KY 1.05 fixes. **Version 2.2** adds the electrical length and Z0 measurement of a cable, and two small fixes (audio codec, on-screen keyboard).
+buffering) and adds the EU1KY 1.05 fixes. **Version 2.2** adds the electrical length and Z0 measurement of a cable, and two small fixes (audio codec, on-screen keyboard). **Version 2.2-1** unlocks the I2C bus by itself when the
+Si5351 hangs, and lets you listen to the Audio DSP screen from the computer.
 
 | Original 1.0A | 2.0 |
 |---|---|
@@ -19,9 +20,18 @@ Complete manual for version 2.x (every screen, calibration, network, firmware up
 
 - **English**: [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
 - **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
-- **Firmware**: [mini1300-2.2.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.2/mini1300-2.2.bin) · [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
+- **Firmware**: [mini1300-2.2-1.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.2-1/mini1300-2.2-1.bin) · [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
 
 ## What's new
+
+### More robust, Audio DSP on the network (2.2-1)
+- **I2C bus recovery**: if the Si5351 generator (or the codec, or the touch screen) is left holding the I2C bus after
+  an interrupted transfer, the firmware clocks the bus free, resets the I2C peripheral and retries once, instead of
+  failing every later write. The number of recoveries is shown in `/api/info` (`i2c_recov`). Idea from the H745
+  version of EU1KY, rewritten.
+- **Audio DSP from the computer**: while the Audio DSP screen is open, starting the audio in the desktop app sends
+  the filtered sound of the screen (what you hear in the headphones) to the computer. The network also keeps working
+  in that screen (it used to be silent).
 
 ### Cable length and Z0 (2.2)
 - **Single Freq.**: with an open-ended line, the electrical length is shown in degrees ("Line: 83.0 deg") next to
@@ -151,7 +161,8 @@ Calibration tables and work buffers moved from internal RAM to SDRAM, freeing 26
 | 1.0F | colourful theme: one vivid colour per function |
 | 2.0 | **Ethernet**: DHCP, `mini1300.local`, protocol on TCP 5025, JSON API, desktop app with remote screen; **audio and PTT over the network**; EU1KY 1.04 fixes |
 | 2.1 | **no more screen flicker** (LTDC double buffering, one SDRAM bank per layer); EU1KY 1.05 fixes |
-| **2.2** | cable electrical length (deg) and **Line Z0** measurement (EU1KY); audio codec loopback off; on-screen keyboard backspace fixed (RA4ASN) |
+| 2.2 | cable electrical length (deg) and **Line Z0** measurement (EU1KY); audio codec loopback off; on-screen keyboard backspace fixed (RA4ASN) |
+| **2.2-1** | I2C bus recovery (Si5351, codec, touch screen); Audio DSP heard from the computer |
 
 Each version has a git tag. Binaries are attached to the GitHub releases. Branch `upstream-fixes` holds the
 generic fixes only, on top of the original 1.0A.
@@ -159,7 +170,7 @@ generic fixes only, on top of the original 1.0A.
 ## Flashing
 
 **Easiest: the [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge on a computer, nothing to install):
-it shows where to plug the cable, backs up the installed firmware, flashes 2.2 and checks the write. Keep the
+it shows where to plug the cable, backs up the installed firmware, flashes 2.2-1 and checks the write. Keep the
 Mini1300 on its charger during the whole operation.
 
 From the command line:
@@ -167,7 +178,7 @@ From the command line:
 **Back up the original flash first** (for example `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 backup.bin"`). Then:
 
 ```bash
-pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.2.bin
+pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.2-1.bin
 ```
 
 Copying the `.bin` onto the ST-Link `DIS_F746NG` (or `ST-LINK`) drive gave us an incomplete write: always read the flash back to
@@ -193,6 +204,6 @@ Requires ARM GCC 10.3-2021.10, by default in `../outils/`, otherwise set `ARM_TO
 - Roboto fonts (Google), Apache 2.0 licence
 - LwIP 2.1.3 (Adam Dunkels and contributors), BSD licence (`Src/net/lwip/COPYING`)
 - SD, memory, BMP, snapshot and Touchstone fixes taken from EU1KY firmware 1.04
-- 1.0B–2.2 changes: TomZ
+- 1.0B–2.2-1 changes: TomZ
 
 Licence: GNU GPL v3 (see `LICENSE`). Some original files also carry their author's WTFPL licence.

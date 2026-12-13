@@ -1,7 +1,21 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-13 (2.2).
+Dernière mise à jour : 2026-12-13 (2.2-1).
+
+**2.2-1 (2026-12-13, tag `v2.2-1`, binaire SHA-256 `347881b8…d848`)** = 2.2 + déblocage I2C + Audio DSP réseau.
+- `stm32746g_discovery.c` : `I2Cx_BusRecover` (broches en drain ouvert, ≤ 9 coups d'horloge tant que SDA est bas,
+  STOP, reset du périphérique, `I2Cx_Init`) appelé par `I2Cx_Read/WriteMultiple` si l'échec ressemble à un bus bloqué
+  (HAL_TIMEOUT/BUSY ou erreur TIMEOUT/BERR/ARLO, pas sur un simple NACK), puis une seconde tentative. Compteur
+  `BSP_I2C_GetRecoveries()` → `i2c_recov` dans `/api/info`. Testé en forçant un déblocage toutes les 4 écritures du
+  Si5351 : 101 déblocages pendant un balayage, mesures identiques (médiane 0,02 Ω).
+- `netaudio.c` : `NETAUDIO_DspBegin/End/Start/Feed`. Écran Audio DSP ouvert → `/api/audio?on=1` immédiat
+  (`"dsp":true`), la sortie filtrée (voie gauche, 16 kHz) part dans les paquets UDP 5026 habituels ; audio du
+  client ignoré ; arrêt par on=0, sortie de l'écran ou 10 s sans paquet. `audiodsp.c` appelle `NET_Poll()` une fois
+  par cycle (16 ms). Testé : 16 kHz reçus, mode audio réseau du menu toujours bon.
+- Écran FFT : déjà accessible par Réglages → DSP (la note « aucun menu ne l'appelle » était fausse).
+- Vérification de mise à jour depuis l'appareil : abandonnée (GitHub n'est qu'en HTTPS, pas de TLS dans le firmware).
+  Sauvegarde flash avant la 2.2-1 : `sauvegarde/avant-2.2-1/`.
 
 **2.2 (2026-12-13, tag `v2.2`, binaire SHA-256 `076dd5ec…bcb0`)** = 2.1 + longueur/Z0 de câble + deux petits correctifs.
 - Single Freq. (`MeasurementModeDraw`) : « Line: x deg » = arg(Γ)/(−2) ramené dans 0–180°, si |Γ| > 0,9 (EU1KY e7af73e).
@@ -50,15 +64,15 @@ avec `BackGrColor`, Touchstone `Z RI R 50`) + audio et PTT réseau (ex-2.1, `Src
 moitié de tampon audio réellement prête, délai d'écriture du port 5025, WebSocket de l'appli limité à sa page
 (Origin), texte client de l'écran audio. En-tête du menu « EU1KY · DH1AKF · KD8CEC · TomZ », textes écran en
 anglais (« LAN: no cable »). Flasheur web : `docs/flasher/` (GitHub Pages, WebStlink de Devan Lai, MIT ; puce
-reconnue comme STM32FS comme les F4). `FFTWND_Proc` (fftwnd.c) n'est appelé nulle part : écran inaccessible.
-Audio DSP : le réseau ne répond pas pendant cet écran (pas de Sleep).
+reconnue comme STM32FS comme les F4). `FFTWND_Proc` (fftwnd.c) : Réglages → DSP.
+Audio DSP : réseau actif depuis la 2.2-1 (NET_Poll par cycle, son envoyé à la demande).
 
 ## 1. Matériel et état actuel
 
 - **Appareil** : Mini1300 du commerce (0,1–1300 MHz), carte STM32F746G-Discovery (écran tactile 480×272,
   codec WM8994, micro-SD, ST-Link V2-1 intégré). Générateur **Si5351 uniquement** (`gen.c` force le Si5351 ;
   le code ADF4350/4351/Si5338 est mort). RTC DS3231 si présente.
-- **Firmware installé** : **2.0** mise à jour sur place le 2026-12-11 (binaire `mini1300-2.0.bin` de la release, SHA-256 `e8a883da…c012`, tag `v2.0` déplacé). Contenu ajouté depuis la première 2.0 : zone de garde 128 Ko après les couches LCD + primitives LCD/BSP bornées (les rectangles vides donnaient une taille négative → remplissage DMA2D géant qui écrasait les descripteurs Ethernet : HardFault dans `low_level_input`, BFAR = une couleur), thème A sur Settings et sous-écrans, Quartz, TDR, RF Gen, Snapshots (`Src/analyzer/lcd/uitheme.c`), manuels FR/EN dans `docs/manual/` (HTML → PDF par Chrome headless), corrections de la revue de code ci-dessous. Audio DSP : le réseau ne répond pas pendant cet écran (pas de Sleep), normal. Wiki GitHub : Home, Le-Mini1300-et-moi, The-Mini1300-and-me. Adresse par DHCP, nom `mini1300.local`.
+- **Firmware installé** : **2.0** mise à jour sur place le 2026-12-11 (binaire `mini1300-2.0.bin` de la release, SHA-256 `e8a883da…c012`, tag `v2.0` déplacé). Contenu ajouté depuis la première 2.0 : zone de garde 128 Ko après les couches LCD + primitives LCD/BSP bornées (les rectangles vides donnaient une taille négative → remplissage DMA2D géant qui écrasait les descripteurs Ethernet : HardFault dans `low_level_input`, BFAR = une couleur), thème A sur Settings et sous-écrans, Quartz, TDR, RF Gen, Snapshots (`Src/analyzer/lcd/uitheme.c`), manuels FR/EN dans `docs/manual/` (HTML → PDF par Chrome headless), corrections de la revue de code ci-dessous. Audio DSP : réseau muet jusqu’à la 2.2 (corrigé en 2.2-1). Wiki GitHub : Home, Le-Mini1300-et-moi, The-Mini1300-and-me. Adresse par DHCP, nom `mini1300.local`.
   DH1AKF & KD8CEC ver 1.0A », compilé le 2019-06-08 (`main` = branche `version1.0A` de maker99, commit `7732d6d`). La date 2021-08-27 sur l'écran est l'horloge.
 - **Mac** : le ST-Link apparaît comme `/dev/cu.usbmodem*` (VID 0483, PID 374B) + un disque `DIS_F746NG`
   (DETAILS.TXT/mbed.htm du ST-Link, **pas** la carte SD). Puce non protégée (RDP 0xAA).
