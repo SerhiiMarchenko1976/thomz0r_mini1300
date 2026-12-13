@@ -1,7 +1,17 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-13 (2.1).
+Dernière mise à jour : 2026-12-13 (2.2).
+
+**2.2 (2026-12-13, tag `v2.2`, binaire SHA-256 `8f76c488…95bd`)** = 2.1 + deux petits correctifs.
+- `wm8994.c` : registres 0x29/0x2A à 0x0020 (boucle sortie → entrée coupée, commit 0642a3e d'eu1ky_aa_v3).
+  Mesures 2.1 / 2.2 comparées à chaud sur la même charge : identiques au bruit près.
+- `keyboard.c` : retour arrière = `pos = CurPos` (RA4ASN) ; taper après la fin allonge `lenTxt` et termine
+  `txtbuf` ; `txtbuf[maxlen]` terminé à l'ouverture. Testé à l'écran (capture, noms de fichiers).
+- Revue des autres sources (2026-12-13) : branches d'eu1ky_aa_v3 (rien de neuf hors DH1AKF ancien et R3YAP
+  2017), eu1ky_aa_v3_h745 (reprise I2C, bande 160 m, curseur DrawRX : code trop différent), forks AKF (seul
+  RA4ASN en avance : GT911, Si5351 sur I2C3, démarrage rapide, touche espace), branches maker99 (CI, Audio DSP
+  déjà présent). Sauvegarde flash avant la 2.2 : `sauvegarde/avant-2.2/flash_avant_2.2.bin`.
 
 **2.1 (2026-12-13, tag `v2.1`, binaire SHA-256 `4531439d…afc5`)** = 2.0 + double tampon LTDC + correctifs EU1KY 1.05.
 - **Double tampon** : `LCD_BeginFrame()` copie (DMA2D, `BSP_LCD_CopyLayer`) la couche visible dans la cachée et

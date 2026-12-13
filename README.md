@@ -1,4 +1,4 @@
-# Mini1300 firmware 2.1 — EU1KY AA v3 · DH1AKF · KD8CEC, TomZ edition
+# Mini1300 firmware 2.2 — EU1KY AA v3 · DH1AKF · KD8CEC, TomZ edition
 
 **English** · [Français](README.fr.md)
 
@@ -7,7 +7,7 @@ It starts from KD8CEC's **1.0A**, the version shipped on the commercial units, a
 touch interface, NanoVNA-Saver support, cable compensation and, with **version 2.0**, **Ethernet**: the
 analyzer can be driven entirely from a computer over the network, **audio and PTT included**. Version 2.0 also
 brings in the fixes of the official EU1KY firmware 1.04. **Version 2.1** removes the screen flicker (LTDC double
-buffering) and adds the EU1KY 1.05 fixes.
+buffering) and adds the EU1KY 1.05 fixes. **Version 2.2** adds two small fixes (audio codec, on-screen keyboard).
 
 | Original 1.0A | 2.0 |
 |---|---|
@@ -19,9 +19,15 @@ Complete manual for version 2.x (every screen, calibration, network, firmware up
 
 - **English**: [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
 - **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
-- **Firmware**: [mini1300-2.1.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.1/mini1300-2.1.bin) · [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
+- **Firmware**: [mini1300-2.2.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.2/mini1300-2.2.bin) · [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
 
 ## What's new
+
+### Small fixes (2.2)
+- Audio codec: the audio output is no longer looped back into the measurement input (fix from the original
+  EU1KY firmware). Measurements are unchanged within noise.
+- On-screen keyboard (snapshot names, WSPR/FT8 fields): backspace now erases the character before the cursor (the
+  text shown and the text saved could differ), and typing past the end lengthens the text cleanly (fix from RA4ASN).
 
 ### No more flicker (2.1)
 - The measurement screens used to erase and redraw directly in the picture being displayed, so every refresh
@@ -135,7 +141,8 @@ Calibration tables and work buffers moved from internal RAM to SDRAM, freeing 26
 | 1.0E | neon style (trial), full-screen boot image |
 | 1.0F | colourful theme: one vivid colour per function |
 | 2.0 | **Ethernet**: DHCP, `mini1300.local`, protocol on TCP 5025, JSON API, desktop app with remote screen; **audio and PTT over the network**; EU1KY 1.04 fixes |
-| **2.1** | **no more screen flicker** (LTDC double buffering, one SDRAM bank per layer); EU1KY 1.05 fixes |
+| 2.1 | **no more screen flicker** (LTDC double buffering, one SDRAM bank per layer); EU1KY 1.05 fixes |
+| **2.2** | audio codec loopback off (EU1KY), on-screen keyboard backspace fixed (RA4ASN) |
 
 Each version has a git tag. Binaries are attached to the GitHub releases. Branch `upstream-fixes` holds the
 generic fixes only, on top of the original 1.0A.
@@ -143,7 +150,7 @@ generic fixes only, on top of the original 1.0A.
 ## Flashing
 
 **Easiest: the [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge on a computer, nothing to install):
-it shows where to plug the cable, backs up the installed firmware, flashes 2.1 and checks the write. Keep the
+it shows where to plug the cable, backs up the installed firmware, flashes 2.2 and checks the write. Keep the
 Mini1300 on its charger during the whole operation.
 
 From the command line:
@@ -151,7 +158,7 @@ From the command line:
 **Back up the original flash first** (for example `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 backup.bin"`). Then:
 
 ```bash
-pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.1.bin
+pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.2.bin
 ```
 
 Copying the `.bin` onto the ST-Link `DIS_F746NG` (or `ST-LINK`) drive gave us an incomplete write: always read the flash back to
@@ -177,6 +184,6 @@ Requires ARM GCC 10.3-2021.10, by default in `../outils/`, otherwise set `ARM_TO
 - Roboto fonts (Google), Apache 2.0 licence
 - LwIP 2.1.3 (Adam Dunkels and contributors), BSD licence (`Src/net/lwip/COPYING`)
 - SD, memory, BMP, snapshot and Touchstone fixes taken from EU1KY firmware 1.04
-- 1.0B–2.1 changes: TomZ
+- 1.0B–2.2 changes: TomZ
 
 Licence: GNU GPL v3 (see `LICENSE`). Some original files also carry their author's WTFPL licence.
