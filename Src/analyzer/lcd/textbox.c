@@ -44,10 +44,17 @@ static void TB_DrawButton(TEXTBOX_t* b)
     LCDColor fill = TB_Soften(b->bgcolor);
     LCD_FillRoundRect(LCD_MakePoint(b->x0, b->y0), LCD_MakePoint(b->x0 + b->width, b->y0 + b->height), BTN_RADIUS, fill);
     int x = b->x0, y = b->y0;
+    FONTS fnt = b->font;
+    //2.1: a label wider than its button was not drawn at all (negative x), e.g. "Ham Bands" in Find Freq.
+    //   A few pixels over the edge are fine (they were always drawn that way, e.g. "Frequency").
+    if (b->width && FONT_GetStrPixelWidth(fnt, b->text) > (int)b->width + 8 && fnt == FONT_FRANBIG)
+        fnt = FONT_FRAN;
     if (b->center)
     {
-        x = (int)b->x0 + (int)b->width / 2 - FONT_GetStrPixelWidth(b->font, b->text) / 2;
-        y = (int)b->y0 + (int)b->height / 2 - FONT_GetHeight(b->font) / 2;
+        x = (int)b->x0 + (int)b->width / 2 - FONT_GetStrPixelWidth(fnt, b->text) / 2;
+        y = (int)b->y0 + (int)b->height / 2 - FONT_GetHeight(fnt) / 2;
+        if (x < 0)
+            x = 0;
     }
     LCDColor fg = b->fgcolor | 0xFF000000ul;
     if (fg == LCD_YELLOW) //2.0: the old yellow labels become white (or dark on light fills)
@@ -55,7 +62,7 @@ static void TB_DrawButton(TEXTBOX_t* b)
         uint32_t r = (fill >> 16) & 0xFF, g = (fill >> 8) & 0xFF, bl = fill & 0xFF;
         fg = (r * 299 + g * 587 + bl * 114) > 150000 ? LCD_RGB(20, 22, 28) : LCD_WHITE;
     }
-    FONT_Write(b->font, fg, 0, x, y, b->text); //transparent: keeps the rounded corners of auto-sized buttons
+    FONT_Write(fnt, fg, 0, x, y, b->text); //transparent: keeps the rounded corners of auto-sized buttons
 }
 static  void* TEXTBOX_previous;
 

@@ -446,8 +446,8 @@ static void DrawCursorText()
     if (Q > 2000.f)
         Q = 2000.f;
     LCD_FillRect(LCD_MakePoint(150, Y0 + WHEIGHT + 16),LCD_MakePoint(409 , Y0 + WHEIGHT + 30),BackGrColor);
-    FONT_Print(FONT_FRAN, TextColor, BackGrColor, 60, Y0 + WHEIGHT + 16, "F: %.3f   Z: %.1f%+.1fj   SWR: %.1f   MCL: %.2f dB   Q: %.1f       ",
-               fcur,
+    FONT_Print(FONT_FRAN, TextColor, BackGrColor, 60, Y0 + WHEIGHT + 16, "F: %.4f MHz  Z: %.1f%+.1fj   SWR: %.1f   MCL: %.2f dB   Q: %.1f       ",
+               fcur / 1000.f, // 2.1 : en MHz (avant : kHz sans unité)
                crealf(rx),
                cimagf(rx),
                DSP_CalcVSWR(rx),
@@ -471,8 +471,8 @@ static void DrawCursorTextWithS11()
     if (fcur * 1000.f > (float)(CFG_GetParam(CFG_PARAM_BAND_FMAX) + 1))
         fcur = 0.f;
     LCD_FillRect(LCD_MakePoint(150, Y0 + WHEIGHT + 16),LCD_MakePoint(409 , Y0 + WHEIGHT + 30),BackGrColor);
-    FONT_Print(FONT_FRAN, TextColor, BackGrColor, 60, Y0 + WHEIGHT + 16, "F: %.3f   Z: %.1f%+.1fj   SWR: %.1f   S11: %.2f dB          ",
-               fcur,
+    FONT_Print(FONT_FRAN, TextColor, BackGrColor, 60, Y0 + WHEIGHT + 16, "F: %.4f MHz  Z: %.1f%+.1fj   SWR: %.1f   S11: %.2f dB          ",
+               fcur / 1000.f, // 2.1 : en MHz (avant : kHz sans unité)
                crealf(rx),
                cimagf(rx),
                DSP_CalcVSWR(rx),
