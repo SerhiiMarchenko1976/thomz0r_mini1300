@@ -110,9 +110,13 @@ import * as libstlink from './webstlink/lib/package.js';
 
 // Firmwares proposés : fichier, empreinte attendue, sources (GPL v3)
 const FIRMWARES = [
+  {id:'2.1', file:'mini1300-2.1.bin', name:'2.1', by:'TomZ', tested:true,
+   sha:'4531439d404dca2f92bbad38e16f18de508e6465d6704165c0639b2ec4d8afc5',
+   desc:'Latest. 2.0 without screen flicker (LTDC double buffering), EU1KY 1.05 fixes.',
+   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.1'},
   {id:'2.0', file:'mini1300-2.0.bin', name:'2.0', by:'TomZ', tested:true,
    sha:'3607d6dfe297694ef79cfc3a247c72f9d4a43c38c04a7a87c19c76837b8415f0',
-   desc:'Latest. Ethernet, JSON API, network audio and PTT, EU1KY 1.04 fixes.',
+   desc:'Ethernet, JSON API, network audio and PTT, EU1KY 1.04 fixes.',
    src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.0'},
   {id:'1.04', file:'eu1ky-1.04.bin', name:'1.04', by:'EU1KY', tested:true,
    sha:'2367d9ce5a26607cbeeda5dcf6c5d3f008b6357df3e0f92bf6d69315b527f8bf',

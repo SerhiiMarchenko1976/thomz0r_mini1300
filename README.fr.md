@@ -1,4 +1,4 @@
-# Firmware Mini1300 2.0 — EU1KY AA v3 · DH1AKF · KD8CEC, édition TomZ
+# Firmware Mini1300 2.1 — EU1KY AA v3 · DH1AKF · KD8CEC, édition TomZ
 
 [English](README.md) · **Français**
 
@@ -6,7 +6,8 @@ Firmware de l'analyseur d'antenne **Mini1300** (0,1–1300 MHz, carte STM32F746G
 Il part de la **1.0A** de KD8CEC, installée d'usine sur les appareils du commerce, et ajoute des corrections de bugs,
 une interface tactile modernisée, la compatibilité NanoVNA-Saver, la compensation de câble et, avec la
 **version 2.0**, l'**Ethernet** : l'analyseur se pilote entièrement depuis un ordinateur, par le réseau, **audio et
-PTT compris**. La 2.0 reprend aussi les correctifs du firmware officiel EU1KY 1.04. C'est la version finale de cette édition.
+PTT compris**. La 2.0 reprend aussi les correctifs du firmware officiel EU1KY 1.04. La **2.1** supprime le scintillement de
+l'écran (double tampon LTDC) et ajoute les correctifs EU1KY 1.05.
 
 | 1.0A d'origine | 2.0 |
 |---|---|
@@ -14,13 +15,28 @@ PTT compris**. La 2.0 reprend aussi les correctifs du firmware officiel EU1KY 1.
 
 ## Manuel d'utilisation
 
-Manuel complet de la version 2.0 (tous les écrans, étalonnage, réseau, mise à jour, limites de l'appareil) :
+Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise à jour, limites de l'appareil) :
 
 - **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
 - **English** : [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
-- **Firmware** : [mini1300-2.0.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0.bin) · [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
+- **Firmware** : [mini1300-2.1.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.1/mini1300-2.1.bin) · [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
 
 ## Nouveautés
+
+### Plus de scintillement (2.1)
+- Les écrans de mesure effaçaient et redessinaient directement dans l'image affichée : chaque rafraîchissement
+  clignotait (le page flipping du firmware EU1KY d'origine avait été mis en commentaire dans la branche
+  DH1AKF/KD8CEC). Chaque mise à jour est maintenant dessinée dans la couche LTDC cachée, puis affichée au retour
+  vertical suivant : panoramique, Single Freq., Tune SWR, Multi SWR, suivi S21, mesure L/C, fréquencemètre et TDR.
+- Comme dans le firmware EU1KY d'origine, chaque couche d'affichage est seule en tête de son banc SDRAM : le dessin
+  et les accès aux données ne gênent plus le banc lu par l'affichage.
+- Multi SWR : le ROS d'une ligne ne disparaît plus pendant sa mesure.
+- Sweep : la fréquence du curseur s'affiche en MHz (elle était en kHz, sans unité).
+- Les libellés trop larges pour leur bouton s'affichent en plus petit au lieu de disparaître (« Ham Bands » dans Find Freq.).
+
+### Correctifs du firmware officiel EU1KY 1.05 (2.1)
+- **Single Freq.** : réactance fausse quand elle est proche de zéro (X série affichée à plus de 5 k, X parallèle indéfinie).
+- Deux chaînes trop courtes (état du Voice Keyer, liste des captures), et une de plus dans l'écran S21 (AUTO SPEED).
 
 ### Réseau (2.0)
 - Ethernet sur la prise RJ45 de la carte Discovery : **DHCP**, l'adresse s'affiche en bas du menu principal, et
@@ -123,7 +139,8 @@ Tables de calibration et tampons de travail déplacés de la RAM interne vers la
 | 1.0D | polices Roboto lissées, nouveau menu, boutons arrondis |
 | 1.0E | style néon (essai), écran de démarrage plein écran |
 | 1.0F | thème coloré : une couleur vive par fonction |
-| **2.0** | **Ethernet** : DHCP, `mini1300.local`, protocole sur TCP 5025, API JSON, appli avec écran à distance ; **audio et PTT par le réseau** ; correctifs EU1KY 1.04. Version finale |
+| 2.0 | **Ethernet** : DHCP, `mini1300.local`, protocole sur TCP 5025, API JSON, appli avec écran à distance ; **audio et PTT par le réseau** ; correctifs EU1KY 1.04 |
+| **2.1** | **plus de scintillement** (double tampon LTDC, un banc SDRAM par couche) ; correctifs EU1KY 1.05 |
 
 Chaque version a son tag git. Les binaires sont joints aux releases GitHub. La branche `upstream-fixes` ne
 contient que les corrections génériques, sur la 1.0A d'origine.
@@ -131,7 +148,7 @@ contient que les corrections génériques, sur la 1.0A d'origine.
 ## Flasher
 
 **Le plus simple : le [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome ou Edge sur un ordinateur, rien à installer) :
-il montre où brancher le câble, sauvegarde le firmware en place, flashe la 2.0 et vérifie l'écriture. Gardez le
+il montre où brancher le câble, sauvegarde le firmware en place, flashe la 2.1 et vérifie l'écriture. Gardez le
 Mini1300 sur son chargeur pendant toute l'opération.
 
 En ligne de commande :
@@ -139,7 +156,7 @@ En ligne de commande :
 **Sauvegardez d'abord la flash d'origine** (par exemple `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 sauvegarde.bin"`). Puis :
 
 ```bash
-pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.0.bin
+pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.1.bin
 ```
 
 La copie du `.bin` sur le disque `DIS_F746NG` (ou `ST-LINK`) du ST-Link a donné chez nous une écriture incomplète : relisez
@@ -166,6 +183,6 @@ Prérequis : ARM GCC 10.3-2021.10, par défaut dans `../outils/`, sinon indiquez
 - Polices Roboto (Google), licence Apache 2.0
 - LwIP 2.1.3 (Adam Dunkels et contributeurs), licence BSD (`Src/net/lwip/COPYING`)
 - Correctifs SD, mémoire, BMP, captures et Touchstone repris du firmware EU1KY 1.04
-- Modifications 1.0B–2.0 : TomZ
+- Modifications 1.0B–2.1 : TomZ
 
 Licence : GNU GPL v3 (voir `LICENSE`). Certains fichiers d'origine portent aussi la licence WTFPL de leur auteur.

@@ -1,4 +1,4 @@
-# Mini1300 firmware 2.0 — EU1KY AA v3 · DH1AKF · KD8CEC, TomZ edition
+# Mini1300 firmware 2.1 — EU1KY AA v3 · DH1AKF · KD8CEC, TomZ edition
 
 **English** · [Français](README.fr.md)
 
@@ -6,7 +6,8 @@ Firmware for the **Mini1300** antenna analyzer (0.1–1300 MHz, STM32F746G-Disco
 It starts from KD8CEC's **1.0A**, the version shipped on the commercial units, and adds bug fixes, a modern
 touch interface, NanoVNA-Saver support, cable compensation and, with **version 2.0**, **Ethernet**: the
 analyzer can be driven entirely from a computer over the network, **audio and PTT included**. Version 2.0 also
-brings in the fixes of the official EU1KY firmware 1.04. It is the final version of this edition.
+brings in the fixes of the official EU1KY firmware 1.04. **Version 2.1** removes the screen flicker (LTDC double
+buffering) and adds the EU1KY 1.05 fixes.
 
 | Original 1.0A | 2.0 |
 |---|---|
@@ -14,13 +15,28 @@ brings in the fixes of the official EU1KY firmware 1.04. It is the final version
 
 ## User manual
 
-Complete manual for version 2.0 (every screen, calibration, network, firmware update, limits of the instrument):
+Complete manual for version 2.x (every screen, calibration, network, firmware update, limits of the instrument):
 
 - **English**: [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
 - **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
-- **Firmware**: [mini1300-2.0.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0.bin) · [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
+- **Firmware**: [mini1300-2.1.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.1/mini1300-2.1.bin) · [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
 
 ## What's new
+
+### No more flicker (2.1)
+- The measurement screens used to erase and redraw directly in the picture being displayed, so every refresh
+  blinked (the page flipping of the original EU1KY firmware had been commented out in the DH1AKF/KD8CEC line).
+  Each update is now drawn in the hidden LTDC layer, then shown at the next vertical blanking: Panoramic,
+  Single Freq., Tune SWR, Multi SWR, S21 tracking, L/C meter, frequency counter and TDR.
+- As in the original EU1KY firmware, each display layer sits alone at the start of its own SDRAM bank, so drawing
+  and data accesses no longer disturb the bank being read by the display.
+- Multi SWR: a line's SWR value no longer disappears while it is being measured.
+- Sweep: the cursor frequency is shown in MHz (it was in kHz, without unit).
+- Button labels too wide for their button are drawn in a smaller font instead of not at all ("Ham Bands" in Find Freq.).
+
+### Fixes from the official EU1KY firmware 1.05 (2.1)
+- **Single Freq.**: the reactance was wrong when close to zero (series X shown as more than 5 k, parallel X undefined).
+- Two strings too short (Voice Keyer status, snapshot list), and one more in the S21 screen (AUTO SPEED).
 
 ### Network (2.0)
 - Ethernet on the Discovery board's RJ45: **DHCP**, the address is shown at the bottom of the main menu, and the
@@ -118,7 +134,8 @@ Calibration tables and work buffers moved from internal RAM to SDRAM, freeing 26
 | 1.0D | anti-aliased Roboto fonts, new main menu, rounded buttons |
 | 1.0E | neon style (trial), full-screen boot image |
 | 1.0F | colourful theme: one vivid colour per function |
-| **2.0** | **Ethernet**: DHCP, `mini1300.local`, protocol on TCP 5025, JSON API, desktop app with remote screen; **audio and PTT over the network**; EU1KY 1.04 fixes. Final version |
+| 2.0 | **Ethernet**: DHCP, `mini1300.local`, protocol on TCP 5025, JSON API, desktop app with remote screen; **audio and PTT over the network**; EU1KY 1.04 fixes |
+| **2.1** | **no more screen flicker** (LTDC double buffering, one SDRAM bank per layer); EU1KY 1.05 fixes |
 
 Each version has a git tag. Binaries are attached to the GitHub releases. Branch `upstream-fixes` holds the
 generic fixes only, on top of the original 1.0A.
@@ -126,7 +143,7 @@ generic fixes only, on top of the original 1.0A.
 ## Flashing
 
 **Easiest: the [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge on a computer, nothing to install):
-it shows where to plug the cable, backs up the installed firmware, flashes 2.0 and checks the write. Keep the
+it shows where to plug the cable, backs up the installed firmware, flashes 2.1 and checks the write. Keep the
 Mini1300 on its charger during the whole operation.
 
 From the command line:
@@ -134,7 +151,7 @@ From the command line:
 **Back up the original flash first** (for example `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 backup.bin"`). Then:
 
 ```bash
-pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.0.bin
+pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.1.bin
 ```
 
 Copying the `.bin` onto the ST-Link `DIS_F746NG` (or `ST-LINK`) drive gave us an incomplete write: always read the flash back to
@@ -160,6 +177,6 @@ Requires ARM GCC 10.3-2021.10, by default in `../outils/`, otherwise set `ARM_TO
 - Roboto fonts (Google), Apache 2.0 licence
 - LwIP 2.1.3 (Adam Dunkels and contributors), BSD licence (`Src/net/lwip/COPYING`)
 - SD, memory, BMP, snapshot and Touchstone fixes taken from EU1KY firmware 1.04
-- 1.0B–2.0 changes: TomZ
+- 1.0B–2.1 changes: TomZ
 
 Licence: GNU GPL v3 (see `LICENSE`). Some original files also carry their author's WTFPL licence.

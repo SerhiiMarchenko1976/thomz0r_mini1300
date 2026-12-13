@@ -1,7 +1,29 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-12 (2.0 finale).
+Dernière mise à jour : 2026-12-13 (2.1).
+
+**2.1 (2026-12-13, tag `v2.1`, binaire SHA-256 `4531439d…afc5`)** = 2.0 + double tampon LTDC + correctifs EU1KY 1.05.
+- **Double tampon** : `LCD_BeginFrame()` copie (DMA2D, `BSP_LCD_CopyLayer`) la couche visible dans la cachée et
+  dessine dedans ; `LCD_EndFrame()` bascule au retour vertical (`LCD_ShowActiveLayerOnly`). Imbricable. Couche
+  visible = la plus haute activée (`LCD_GetVisibleLayer`). `LCD_BeginFrame` attend la fin du rechargement LTDC
+  (SRCR.VBR) avant de toucher l'autre couche. Hors image : couche active = couche visible.
+  Utilisé dans : panoramique (RedrawWindow, curseur, Tune SWR, Multi SWR), Single Freq., S21 (RedrawWindow, curseur),
+  L/C (`DrawMeasureLC`), fréquencemètre (`FX_ShowResult`), TDR. Ne jamais attendre un toucher entre Begin et End.
+  `CRASH` écrit dans la couche visible.
+- **SDRAM** (8 Mo, 4 bancs de 2 Mo) : couche 0 à 0xC0000000 (banc 0), couche 1 à **0xC0200000** (banc 1), comme
+  l'EU1KY d'origine. Reste du banc 0 : garde 128 Ko + pile `LCD_Push` (`.sdram_b0`) ; reste du banc 1 : garde +
+  image de `/api/screen` (`.sdram_b1`) ; `.user_sdram` et tas SDRH dans les bancs 2–3 (0xC0400000).
+- Correctifs EU1KY 1.05 (master d'EU1KY/Analyzer_EU1KY_CEC_AKF, commit f3086c1, seule branche) : `xp` au lieu de `im`
+  dans `MeasurementModeDraw`, chaînes de 10 → 16 (recandplay, screenshot). En plus : tampon AUTO SPEED (S21),
+  fréquence du curseur du panoramique affichée en MHz (était en kHz sans unité), libellé de bouton trop large
+  dessiné en petite police au lieu de disparaître (« Ham Bands »).
+- Testé sur l'appareil le 2026-12-13 (pilotage par `/api/touch` + captures `/api/screen`) : tous les écrans de mesure,
+  bascule des couches vérifiée (LTDC L1CR/L2CR alternent en mode Auto), API, port 5025.
+- Dépôt de travail propre : `Analyser_EU1KY/v21/m13` (clone de GitHub après le nettoyage de l'historique) ;
+  `firmware-mini1300/` garde l'ancien historique, ne plus pousser depuis lui. Sauvegarde flash avant la 2.1 :
+  `sauvegarde/avant-2.1/flash_avant_2.1.bin`.
+
 
 **2.0 finale (2026-12-12, tag `v2.0`, binaire SHA-256 `3607d6df…15f0`)** = 2.0 + correctifs EU1KY 1.04 (SD DMA,
 allocations des écrans dans le tas SDRAM `SDRH_*` avec CRASHF si plein, analyse BMP d'origine, captures effacées
@@ -128,7 +150,7 @@ Code applicatif = `Src/analyzer/` (le reste : HAL ST, BSP Discovery, CMSIS-DSP, 
 - **Boutons** : tout TEXTBOX texte avec `border` est dessiné en bouton arrondi (`TB_DrawButton`, `textbox.c`),
   couleurs primaires adoucies (`TB_Soften`). `LCD_FillRoundRect` / `LCD_RoundRect` (coins lissés) dans `LCD.c`.
 - **Capture d'écran sans toucher l'appareil** : `pyocd cmd -t stm32f746nghx -O connect_mode=attach -c "savemem
-  0xC0000000 1044480 fb.bin"` = 2 calques ARGB8888 480×272 (le calque visible est en général le 2e, 0xC007F800).
+  0xC0000000 1044480 fb.bin"` = 2 calques ARGB8888 480×272 (2.0 ; depuis la 2.1 les couches sont à 0xC0000000 et 0xC0200000, lire LTDC L1CR/L2CR pour savoir laquelle est affichée).
 
 ### Interface 1.0E (« cyberpunk clean », demandé par Tom : néon mais épuré)
 
