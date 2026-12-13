@@ -3,7 +3,24 @@
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
 Dernière mise à jour : 2026-12-13 (2.2-1).
 
-**2.2-1 (2026-12-13, tag `v2.2-1`, binaire SHA-256 `347881b8…d848`)** = 2.2 + déblocage I2C + Audio DSP réseau.
+**2.2-1 (2026-12-13, tag `v2.2-1`, binaire SHA-256 `f29fdcaf…5aa7`)** = 2.2 + déblocage I2C + Audio DSP réseau
++ assistant de calibration + heure par NTP (même numéro : personne d'autre n'avait flashé la première 2.2-1, `347881b8…d848`).
+- `oslcal.c` réécrit : assistant OSL en 5 écrans (réglages du kit, court-circuit, ouvert, charge, vérification), boutons
+  maison (`cal_btn`, `MAXBTN` 10), barre de progression avec Stop (`OSL_StopRequest`, `NET_Poll` toutes les 16 mesures).
+  Contrôle d'un étalon : les mesures brutes sont très déformées (un court-circuit brut lit ≈ +1,6) ; on les corrige avec
+  la calibration précédente du fichier (`OSL_SnapshotForCheck`, copie en SDRAM), puis |G| moyen 0,5–30 MHz < 0,6 → charge,
+  sinon signe de Re(G) 0,1–1 MHz → court-circuit / ouvert. Rien n'est écrit avant « Save » (`OSL_CalculateNoStore`,
+  `OSL_SaveCalculated`) ; Cancel recharge le fichier. La vérification finale coupe l'extension de câble.
+- Calibration matérielle : `OSL_ScanErrCorrNoStore` puis `OSL_StoreErrCorr` (copie `errcorr_prev.osl` à chaque fois,
+  `errcorr_factory.osl` une seule fois), `OSL_RestorePrevErrCorr` échange les deux. Les vraies valeurs vont de −57 à +4 dB.
+- `/api/cal` et `/api/oslfile?n=0..18&off=` (A..P, errcorr, prev, factory ; blocs de 32 Ko), lecture seule, menu principal.
+- NTP : `Src/net/ntpclient.c` (ajouté au .ebp), LWIP_DNS activé, pool.ntp.org puis la passerelle, heure de Paris
+  (vérifiée contre la base des fuseaux du Mac de 2000 à 2080). Réglage `CFG_PARAM_NTP_AUTO` (en fin de config, 1 par
+  défaut). L'heure est appliquée dans la boucle du menu principal ou l'écran Date/Time (`NTP_ApplyIfReady`), jamais
+  depuis un rappel LwIP.
+- Calibration de Tom refaite le 2026-12-13 avec l'assistant (fichier A). Vue par l'ancienne calibration, sa charge lit
+  ≈ 25 Ω : une des deux calibrations utilisait une charge différente. Copies : `sauvegarde/avant-2.2-1-calib/sd_osl/`
+  (avant) et `sauvegarde/apres-calib-tom/`.
 - `stm32746g_discovery.c` : `I2Cx_BusRecover` (broches en drain ouvert, ≤ 9 coups d'horloge tant que SDA est bas,
   STOP, reset du périphérique, `I2Cx_Init`) appelé par `I2Cx_Read/WriteMultiple` si l'échec ressemble à un bus bloqué
   (HAL_TIMEOUT/BUSY ou erreur TIMEOUT/BERR/ARLO, pas sur un simple NACK), puis une seconde tentative. Compteur

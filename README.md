@@ -8,7 +8,8 @@ touch interface, NanoVNA-Saver support, cable compensation and, with **version 2
 analyzer can be driven entirely from a computer over the network, **audio and PTT included**. Version 2.0 also
 brings in the fixes of the official EU1KY firmware 1.04. **Version 2.1** removes the screen flicker (LTDC double
 buffering) and adds the EU1KY 1.05 fixes. **Version 2.2** adds the electrical length and Z0 measurement of a cable, and two small fixes (audio codec, on-screen keyboard). **Version 2.2-1** unlocks the I2C bus by itself when the
-Si5351 hangs, and lets you listen to the Audio DSP screen from the computer.
+Si5351 hangs, lets you listen to the Audio DSP screen from the computer, guides the calibration step by step and sets
+the clock by NTP.
 
 | Original 1.0A | 2.0 |
 |---|---|
@@ -24,7 +25,19 @@ Complete manual for version 2.x (every screen, calibration, network, firmware up
 
 ## What's new
 
-### More robust, Audio DSP on the network (2.2-1)
+### Calibration assistant, clock by NTP, more robust (2.2-1)
+- **OSL calibration, step by step**: a first screen shows the calibration file and the kit values (tap to change
+  them); then one screen per standard (short, open, load) says what to connect, with a progress bar, the time left
+  and a Stop button. Each standard is checked against the previous calibration (a swapped short and open is
+  reported). A final check measures the load at 8 frequencies (R, X, SWR) before anything is saved; connecting the
+  short or the open there is recognised too. Cancel at any step keeps the saved calibration.
+- **HW calibration protected**: warning screen, confirmation, comparison of the new values with the current ones,
+  and backups on the SD card before saving (`errcorr_prev.osl`, and `errcorr_factory.osl` kept once), with a
+  restore button. `/api/cal` shows the calibration state and `/api/oslfile` downloads the calibration files
+  (read-only).
+- **Clock by NTP**: Settings > Date/Time has a **Set by NTP** button and a box to set the clock automatically when
+  the Ethernet is connected (on by default). Paris time, summer time automatic, server `pool.ntp.org`. Manual entry
+  is still there.
 - **I2C bus recovery**: if the Si5351 generator (or the codec, or the touch screen) is left holding the I2C bus after
   an interrupted transfer, the firmware clocks the bus free, resets the I2C peripheral and retries once, instead of
   failing every later write. The number of recoveries is shown in `/api/info` (`i2c_recov`). Idea from the H745
@@ -162,7 +175,7 @@ Calibration tables and work buffers moved from internal RAM to SDRAM, freeing 26
 | 2.0 | **Ethernet**: DHCP, `mini1300.local`, protocol on TCP 5025, JSON API, desktop app with remote screen; **audio and PTT over the network**; EU1KY 1.04 fixes |
 | 2.1 | **no more screen flicker** (LTDC double buffering, one SDRAM bank per layer); EU1KY 1.05 fixes |
 | 2.2 | cable electrical length (deg) and **Line Z0** measurement (EU1KY); audio codec loopback off; on-screen keyboard backspace fixed (RA4ASN) |
-| **2.2-1** | I2C bus recovery (Si5351, codec, touch screen); Audio DSP heard from the computer |
+| **2.2-1** | I2C bus recovery (Si5351, codec, touch screen); Audio DSP heard from the computer; step-by-step OSL calibration, protected HW calibration; clock by NTP |
 
 Each version has a git tag. Binaries are attached to the GitHub releases. Branch `upstream-fixes` holds the
 generic fixes only, on top of the original 1.0A.

@@ -8,7 +8,8 @@ une interface tactile modernisée, la compatibilité NanoVNA-Saver, la compensat
 **version 2.0**, l'**Ethernet** : l'analyseur se pilote entièrement depuis un ordinateur, par le réseau, **audio et
 PTT compris**. La 2.0 reprend aussi les correctifs du firmware officiel EU1KY 1.04. La **2.1** supprime le scintillement de
 l'écran (double tampon LTDC) et ajoute les correctifs EU1KY 1.05. La **2.2** ajoute la mesure de la longueur électrique et du Z0 d'un câble, et deux petits correctifs (codec audio, clavier à l'écran). La **2.2-1** débloque toute seule le bus I2C quand le
-Si5351 reste figé, et permet d'écouter l'écran Audio DSP depuis l'ordinateur.
+Si5351 reste figé, permet d'écouter l'écran Audio DSP depuis l'ordinateur, guide la calibration pas à pas et
+met l'heure à jour par NTP.
 
 | 1.0A d'origine | 2.0 |
 |---|---|
@@ -24,7 +25,20 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
 
 ## Nouveautés
 
-### Plus robuste, Audio DSP sur le réseau (2.2-1)
+### Assistant de calibration, heure par NTP, plus robuste (2.2-1)
+- **Calibration OSL pas à pas** : un premier écran montre le fichier de calibration et les valeurs du kit
+  (modifiables d'un appui) ; puis un écran par étalon (court-circuit, ouvert, charge) dit quoi brancher, avec une
+  barre de progression, le temps restant et un bouton Stop. Chaque étalon est contrôlé avec la calibration
+  précédente (une inversion entre court-circuit et ouvert est signalée). Une vérification finale mesure la charge
+  sur 8 fréquences (R, X, ROS) avant d'enregistrer ; le court-circuit ou l'ouvert y sont aussi reconnus. Annuler à
+  n'importe quelle étape garde la calibration enregistrée.
+- **Calibration matérielle protégée** : écran d'avertissement, confirmation, comparaison des nouvelles valeurs avec
+  les actuelles, copies sur la carte SD avant d'enregistrer (`errcorr_prev.osl`, et `errcorr_factory.osl` gardée
+  une fois), avec un bouton de restauration. `/api/cal` donne l'état des calibrations et `/api/oslfile` télécharge
+  les fichiers de calibration (lecture seule).
+- **Heure par NTP** : Settings > Date/Time propose un bouton **Set by NTP** et une case pour régler l'heure
+  automatiquement au branchement de l'Ethernet (cochée par défaut). Heure de Paris, heure d'été automatique,
+  serveur `pool.ntp.org`. La saisie manuelle reste.
 - **Déblocage du bus I2C** : si le générateur Si5351 (ou le codec, ou l'écran tactile) garde le bus I2C après un
   échange interrompu, le firmware libère le bus en envoyant des coups d'horloge, remet le périphérique I2C à zéro et
   refait l'échange une fois, au lieu d'échouer sur toutes les écritures suivantes. Le nombre de déblocages est
@@ -169,7 +183,7 @@ Tables de calibration et tampons de travail déplacés de la RAM interne vers la
 | 2.0 | **Ethernet** : DHCP, `mini1300.local`, protocole sur TCP 5025, API JSON, appli avec écran à distance ; **audio et PTT par le réseau** ; correctifs EU1KY 1.04 |
 | 2.1 | **plus de scintillement** (double tampon LTDC, un banc SDRAM par couche) ; correctifs EU1KY 1.05 |
 | 2.2 | longueur électrique (degrés) et mesure **Line Z0** d'un câble (EU1KY) ; boucle audio du codec coupée ; retour arrière du clavier corrigé (RA4ASN) |
-| **2.2-1** | déblocage du bus I2C (Si5351, codec, écran tactile) ; Audio DSP écouté depuis l'ordinateur |
+| **2.2-1** | déblocage du bus I2C (Si5351, codec, écran tactile) ; Audio DSP écouté depuis l'ordinateur ; calibration OSL pas à pas, calibration matérielle protégée ; heure par NTP |
 
 Chaque version a son tag git. Les binaires sont joints aux releases GitHub. La branche `upstream-fixes` ne
 contient que les corrections génériques, sur la 1.0A d'origine.
