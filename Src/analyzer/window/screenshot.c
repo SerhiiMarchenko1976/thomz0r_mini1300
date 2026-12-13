@@ -175,7 +175,7 @@ int hh, mm;
 
 int16_t SCREENSHOT_SelectFileNames(int fileNoMin)
 {
-char string0[10];
+char string0[16]; // EU1KY 1.05 : 10 trop court
 
     f_mkdir(SNDIR);
     //Scan dir for snapshot files

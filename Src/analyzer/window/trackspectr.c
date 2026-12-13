@@ -252,6 +252,7 @@ static void MoveCursor(int moveDirection)
             return;
     }
 
+    LCD_BeginFrame(); // 2.1
     DrawCursor();
     cursorPos += moveDirection;
     DrawCursor();
@@ -278,6 +279,7 @@ static void MoveCursor(int moveDirection)
                rx);
     LCD_HLine(LCD_MakePoint(40,226), 400, CurvColor);
     LCD_HLine(LCD_MakePoint(40,239), 400, CurvColor);
+    LCD_EndFrame();
 
     if (cursorChangeCount++ < 10)
         Sleep(100); //Slow down at first steps
@@ -805,6 +807,7 @@ static void Track_DrawRX(int SelQu, int SelEqu)// SelQu=1, if quartz measurement
 int nowLayerIndex = 0;
 static void RedrawWindow(int justGraphDraw)
 {
+    LCD_BeginFrame(); // 2.1 : double tampon
     Track_DrawGrid(justGraphDraw);
     Track_DrawRX(0, 0);// 1
     DrawCursor();
@@ -816,6 +819,7 @@ static void RedrawWindow(int justGraphDraw)
     }
 
     DrawAutoText();
+    LCD_EndFrame();
 }
 
 
@@ -1080,15 +1084,17 @@ void Track_Proc(void)
                 //BSP_LCD_SelectLayer(!activeLayer);
                 //RedrawWindow(0);
                 //BSP_LCD_SelectLayer(activeLayer);
+                LCD_BeginFrame();
                 RedrawWindow(0);
                 redrawRequired = 0;
 
                 if (autofast)
                 {
-                    char tmpBuff[16];
+                    char tmpBuff[24];
                     sprintf(tmpBuff, "AUTO SPEED : [%d] ", autoMeasureSpeed);
                     FONT_Write(FONT_FRAN, LCD_BLACK, LCD_RED, 50, 0, tmpBuff);
                 }
+                LCD_EndFrame();
             }
 
             while(TOUCH_IsPressed())

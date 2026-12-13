@@ -505,6 +505,7 @@ static void DecrCursor()
         return;
     if (cursorPos == 0)
         return;
+    LCD_BeginFrame();
     DrawCursor();
     cursorPos--;
     DrawCursor();
@@ -518,6 +519,7 @@ static void DecrCursor()
         DrawCursorText();
     }
     TEXTBOX_DrawContext(&SWR1);
+    LCD_EndFrame();
     if (cursorChangeCount++ < 10)
         Sleep(100); //Slow down at first steps
     Sleep(5);
@@ -530,6 +532,7 @@ static void IncrCursor()
     if (cursorPos == WWIDTH)
         return;
 
+    LCD_BeginFrame();
     DrawCursor();
     cursorPos++;
     DrawCursor();
@@ -542,6 +545,7 @@ static void IncrCursor()
         DrawCursorText();
     }
     TEXTBOX_DrawContext(&SWR1);
+    LCD_EndFrame();
     if (cursorChangeCount++ < 10)
         Sleep(100); //Slow down at first steps
 
@@ -1477,6 +1481,7 @@ static void DrawSmith(void)
 static void RedrawWindow()
 {
     isSaved = 0;
+    LCD_BeginFrame(); // 2.1 : dessin dans la couche cachée, plus de scintillement
 
     if ((grType == GRAPH_VSWR)||(grType == GRAPH_VSWR_Z)||(grType == GRAPH_VSWR_RX))
     {
@@ -1512,6 +1517,7 @@ static void RedrawWindow()
     {
         DrawFootText();
     }
+    LCD_EndFrame();
 }
 
 
@@ -1897,6 +1903,7 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
                     UB_TIMER2_Stop();
 
                 sprintf(str, "SWR: %.2f  ", vswrf);
+                LCD_BeginFrame(); // 2.1
                 LCD_FillRect(LCD_MakePoint(200, 60), LCD_MakePoint(470,115), BackGrColor);
                 FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 200, 60, str);
                 width=(uint32_t)(3*vswLogf-400.0);
@@ -1910,6 +1917,7 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
                 LCD_FillRect(LCD_MakePoint(0, 116), LCD_MakePoint(width,160), TextColor);
                 LCD_FillRect(LCD_MakePoint(0, 161), LCD_MakePoint(width,205), color1);
                 LCD_FillRect(LCD_MakePoint(width+1, 116), LCD_MakePoint(479,205), BackGrColor);
+                LCD_EndFrame();
             }
         }
         Sleep(1);//5
@@ -2042,6 +2050,7 @@ int Scan200(uint8_t line, int index1)
         FONT_Print(FONT_FRAN, HIGHLIGHT_TEXT, BackGrColor, XX0+138, 35 + lineOffset, " %u Ohm", r);// r
         FONT_Print(FONT_FRAN, Color1, BackGrColor, XX0+138, 55 + lineOffset, "%d *j Ohm", x);// x
         */
+        LCD_BeginFrame(); // 2.1
         LCD_FillRect((LCDPoint){XX0+137, YY0 + lineOffset}, (LCDPoint){480, YY0 + 29 + lineOffset}, BackGrColor);
 
         sprintf(tmpBuff, "%u Ohm", r);
@@ -2057,7 +2066,7 @@ int Scan200(uint8_t line, int index1)
         LCD_Line(LCD_MakePoint(XX0-5, YY0+10+lineOffset), LCD_MakePoint(XX0+135, YY0 + 10 + lineOffset), TextColor);
         LCD_Rectangle(LCD_MakePoint(XX0-5, YY0-9+lineOffset), LCD_MakePoint(XX0+135, YY0 + 29 + lineOffset), TextColor);
         LCD_Line(LCD_MakePoint(XX0+70, YY0+10+lineOffset), LCD_MakePoint(XX0+70, YY0 + 29 + lineOffset), TextColor);
-
+        LCD_EndFrame();
     }
     else
     {
@@ -2147,7 +2156,14 @@ void ShowResult(int indx)
     float VSWR;
     float complex z0;
 
-    if(ShowFreq(indx)==-1) return;// nothing to do
+    // 2.1 : mesure d'abord, puis ligne redessinée d'un coup (avant, la valeur du ROS restait
+    // effacée pendant toute la mesure)
+    if ((indx > 4) || (multi_fr[indx] == 0))
+    {
+        ShowFreq(indx); // efface la ligne vide
+        return;
+    }
+    freqx = multi_fr[indx];
     GEN_SetMeasurementFreq(multi_fr[indx]*1000);
     Sleep(10);
     DSP_Measure(freqx*1000, 1, 1, CFG_GetParam(CFG_PARAM_MEAS_NSCANS));
@@ -2158,7 +2174,10 @@ void ShowResult(int indx)
     else
         sprintf(str, "%.1f", VSWR);
 
+    LCD_BeginFrame();
+    ShowFreq(indx);
     FONT_Write_RightAlign(FONT_FRANBIG, TextColor, BackGrColor, 145, YY0 - 10 + indx * MULTISWR_LINEHEIGHT, 210, str);
+    LCD_EndFrame();
 }
 
 
@@ -2989,8 +3008,10 @@ void PANVSWR2_Proc(void)// *****************************************************
         }
 
         if(redrawRequired!=0){
+            LCD_BeginFrame();
             RedrawWindow();
             DrawFootText();
+            LCD_EndFrame();
             redrawRequired=0;
         }
         if(autofast==0)

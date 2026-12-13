@@ -234,6 +234,7 @@ static void TDR_Screenshot (void)
 
 static void TDR_DrawCursorText(void)
 {
+    LCD_BeginFrame(); // 2.1
     FONT_Write(FONT_FRANBIG, CurvColor, BackGrColor, 4, Y0 +20, "<");
     FONT_Write(FONT_FRANBIG, CurvColor, BackGrColor, 462, Y0 +20, ">");
     float val = time_domain[(uint16_t)(TDR_cursorPos*((float)TDR_Length/(float)MaxTDR_Length))];
@@ -257,6 +258,7 @@ static void TDR_DrawCursorText(void)
     FONT_Print(FONT_FRANBIG, LCD_RED, BackGrColor, 0, 28, "Z: %.1f Ohm", Zt);
     FONT_Print(FONT_FRANBIG, TextColor, BackGrColor, 170, 28, "%.2f m", lenm);
     LCD_Rectangle(LCD_MakePoint(X0-4, Y0 - 90), LCD_MakePoint(X0 + WWIDTH - 1, Y0 + 90), TextColor);
+    LCD_EndFrame();
 }
 
 
@@ -308,10 +310,12 @@ static void TDR_DecrCursor(void)
         return;
     if (TDR_cursorPos == 0)
         return;
+    LCD_BeginFrame(); // 2.1
     TDR_DrawCursor();
     TDR_cursorPos--;
     TDR_DrawCursor();
     TDR_DrawCursorText();
+    LCD_EndFrame();
     if (TDR_cursorChangeCount++ < 10)
         Sleep(100); //Slow down at first steps
 }
@@ -330,10 +334,12 @@ static void TDR_AdvCursor(void)
         wd = (WWIDTH - 1);
     if (TDR_cursorPos >= wd)
         return;
+    LCD_BeginFrame(); // 2.1
     TDR_DrawCursor();
     TDR_cursorPos++;
     TDR_DrawCursor();
     TDR_DrawCursorText();
+    LCD_EndFrame();
     if (TDR_cursorChangeCount++ < 10)
         Sleep(100); //Slow down at first steps
 }
@@ -398,10 +404,12 @@ static void TDR_DoScan (void)
     FONT_Write(FONT_FRANBIG, LCD_RED, BackGrColor, 180, 100, "  Scanning...  ");
     TDR_Scan();
     TDR_isScanned = 1;
+    LCD_BeginFrame(); // 2.1 : double tampon
     TDR_DrawGrid();
     TDR_DrawGraph();
     TDR_DrawCursor();
     TDR_DrawCursorText();
+    LCD_EndFrame();
 }
 
 static void TDR_10m(void){
@@ -520,10 +528,12 @@ static void TDR_Variant(void){
     else{
         variant=0;
     }
+    LCD_BeginFrame(); // 2.1 : double tampon
     TDR_DrawGrid();
     TDR_DrawGraph();
     TDR_DrawCursor();
     TDR_DrawCursorText();
+    LCD_EndFrame();
     Sleep(500);
 }
 

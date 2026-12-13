@@ -192,7 +192,7 @@ float r= fabsf(crealf(rx));
 float im= cimagf(rx);
 float rp,xp,Cppf,Lpuh;
 if(r>0.05) rp=r+im*(im/r); else rp=10000.0;
-if(im*im>0.0025) xp=im+r*(r/im); else im=10000.0;
+if(im*im>0.0025) xp=im+r*(r/im); else xp=10000.0f; // EU1KY 1.05 : xp (pas im)
 if(parallel==1){
     r=rp;
     im=xp;
@@ -484,7 +484,6 @@ void Single_Frequency_Proc(void)
 {
     float delta, r, im;
     uint32_t fbkup,f_mess;
-    uint32_t activeLayer;
     int l,j=0,k, firstRun;
     uint32_t speedcnt = 0;
     bool first = true;
@@ -590,6 +589,7 @@ void Single_Frequency_Proc(void)
         }
 
         MeasRedrawWindow = 0;
+        LCD_BeginFrame(); // 2.1 : double tampon
         LCD_FillRect(LCD_MakePoint(SCAN_ORIGIN_X, SCAN_ORIGIN_Y-9), LCD_MakePoint(SCAN_ORIGIN_X + 200, SCAN_ORIGIN_Y + 21), BackGrColor); // Graph rectangle
         LCD_Rectangle(LCD_MakePoint(SCAN_ORIGIN_X - 5, SCAN_ORIGIN_Y-10), LCD_MakePoint(SCAN_ORIGIN_X + 201, SCAN_ORIGIN_Y + 22), LCD_BLUE);
         FONT_Write(FONT_FRAN, TextColor, BackGrColor, SCAN_ORIGIN_X - 20, SCAN_ORIGIN_Y - 35, "VSWR (1.0 ... 12.0), F +/- 500 KHz, step 10:");
@@ -627,6 +627,7 @@ void Single_Frequency_Proc(void)
 
         DrawSmallSmith(380, 180, 80, rx);
         MeasurementModeDraw(rx);
+        LCD_EndFrame();
 
         if(MeasMagDif>=10.5f){
             Sleep(1000);
@@ -674,15 +675,14 @@ void Single_Frequency_Proc(void)
                 l=0;
                 k=(k+2)%5;//0 2 4 1 3 0...
 
+                LCD_BeginFrame(); // 2.1 : tout l'affichage d'un coup, dans la couche cachée
                 MeasurementModeDraw(rmid);
                 if(MeasMagDif<10.5f){
-                    BSP_LCD_SelectLayer(!activeLayer);
                     DrawSmallSmith(380, 180, 80, rx);
-                    BSP_LCD_SelectLayer(!activeLayer);// WK
-                    LCD_ShowActiveLayerOnly();
                     MeasurementModeGraph(rx);
                 }
-                else Sleep(10);// open - nothing connected
+                LCD_EndFrame();
+                if(MeasMagDif>=10.5f) Sleep(10);// open - nothing connected
             }
 
            // DSP_Measure(CFG_GetParam(CFG_PARAM_MEAS_F), 1, 1, CFG_GetParam(CFG_PARAM_MEAS_NSCANS));

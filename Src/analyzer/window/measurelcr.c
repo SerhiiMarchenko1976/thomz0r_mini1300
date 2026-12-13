@@ -101,6 +101,7 @@ int GetLCStepFreq(uint32_t targetIndex)
 //DrawMeasureLC(rx, findedIndex, MeasureFreq[findedIndex]);
 static void DrawMeasureLC(DSP_RX rx, int findedIndex, uint32_t findedFreq, int isFinded, float qualityValue, int isFirstDraw)
 {
+    LCD_BeginFrame(); // 2.1 : double tampon
     #define PANEL_LEFT1   4
     #define PANEL_LEFT2 130
     char str[40] = "";
@@ -275,6 +276,7 @@ static void DrawMeasureLC(DSP_RX rx, int findedIndex, uint32_t findedFreq, int i
     LCD_VLine(LCD_MakePoint(0, 35),  55, LCD_BLACK);
     LCD_HLine(LCD_MakePoint(0, 90), 479, LCD_WHITE);
     LCD_VLine(LCD_MakePoint(479, 35),  55, LCD_WHITE);
+    LCD_EndFrame();
 }
 
 

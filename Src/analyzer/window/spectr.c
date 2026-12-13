@@ -135,6 +135,7 @@ float   PowerMax, powermw, powerdb;
 unsigned long testFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
 
 
+        LCD_BeginFrame(); // 2.1 : double tampon
         PowerMax=Maxmag*5.0f;
         if(fx>fmaxSIhz)   PowerMax*=1.5;
     if((found==1)&&(PowerMax>164.0)){ // trigger value: ~ 2.2mV <=>      -40 dBm: 164
@@ -165,6 +166,7 @@ unsigned long testFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
         LCD_FillRect((LCDPoint){132 ,100},(LCDPoint){479,190},BackGrColor);
         FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 150, 160, "No signal found");
     }
+    LCD_EndFrame();
 }
 
 void SetUpperLower(void){
