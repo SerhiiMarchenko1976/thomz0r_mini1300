@@ -24,6 +24,11 @@ code{background:#eef1f5;border-radius:4px;padding:1px 5px;font-size:13px;word-br
 .fw input{margin-right:6px}
 .fw b{font-size:17px}
 .fw small{display:block;color:var(--mut);font-size:13px;line-height:1.4;margin-top:4px}
+.fw details{margin-top:6px;font-size:13px;line-height:1.45}
+.fw summary{cursor:pointer;color:var(--blue);font-weight:600}
+.fw details ul{margin:6px 0 0;padding-left:18px}
+.fw details li{margin:2px 0}
+.fw details li b{font-size:13px}
 .tag{display:inline-block;font-size:12px;border-radius:10px;padding:0 8px;margin-left:4px;color:#fff;background:var(--green)}
 .tag.u{background:var(--orange)}
 .meta{font-size:13px;color:var(--mut);margin-top:10px;word-break:break-all}
@@ -112,15 +117,24 @@ import * as libstlink from './webstlink/lib/package.js';
 const FIRMWARES = [
   {id:'2.2-1', file:'mini1300-2.2-1.bin', name:'2.2-1', by:'TomZ', tested:true,
    sha:'f29fdcafc5b34b3eefac75a512fc26792dc627fd28f579a62ec4c5299b535aa7',
-   desc:'Latest. 2.2 + I2C bus recovery (Si5351 hang), Audio DSP heard from the computer, step-by-step calibration, clock by NTP.',
+   desc:'Latest. Recommended for every Mini1300.',
+   more:{title:'What it adds over 1.0A and 1.04', items:[
+     '<b>Screen</b>: modern colour interface, no more flicker.',
+     '<b>Network</b>: Ethernet, <code>mini1300.local</code>, live screen and remote touch, desktop app, JSON API.',
+     '<b>NanoVNA-Saver</b>: connects over the network (TCP 5025) or USB.',
+     '<b>Audio and PTT</b> over the network; Audio DSP heard from the computer.',
+     '<b>Calibration</b>: step-by-step OSL assistant that checks each standard; HW calibration with backups.',
+     '<b>Cables</b>: port extension, electrical length, Line Z0.',
+     '<b>Clock</b> set by NTP (Paris time, summer time automatic).',
+     '<b>Reliability</b>: EU1KY 1.04 and 1.05 fixes, I2C bus recovery (Si5351), memory and SD card fixes, calibration interpolation and phase fixes.']},
    src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.2-1'},
   {id:'1.04', file:'eu1ky-1.04.bin', name:'1.04', by:'EU1KY', tested:true,
    sha:'2367d9ce5a26607cbeeda5dcf6c5d3f008b6357df3e0f92bf6d69315b527f8bf',
-   desc:'EU1KY line (DH1AKF/KD8CEC base). NanoVNA protocol, Bluetooth, no network.',
+   desc:'Official EU1KY firmware (DH1AKF/KD8CEC base). NanoVNA protocol, Bluetooth, no network. Choose it to compare with the upstream line.',
    src:'https://github.com/EU1KY/Analyzer_EU1KY_CEC_AKF/tree/1.04'},
   {id:'1.0A', file:'mini1300-1.0A.bin', name:'1.0A', by:'KD8CEC / DH1AKF', tested:true,
    sha:'8be729e915eb5b57c3bf5c5e4c951d311c0d8d7407cd3144bb24403bac690bf3',
-   desc:'Original Mini1300 firmware, built from its published source.',
+   desc:'Original Mini1300 firmware, built from its published source. Choose it to go back to factory state.',
    src:'https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf/tree/7732d6d'},
 ];
 const COUNTER = 'https://abacus.jasoncameron.dev/%s/mini1300-flasher/flashes';
@@ -146,7 +160,9 @@ const hex = b => Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,
 
 // cartes de choix du firmware
 $('fws').innerHTML = FIRMWARES.map((f,i)=>`<label class="fw"><input type="radio" name="fw" value="${i}" ${i?'':'checked'}><b>${f.name}</b> <span style="color:var(--mut)">${f.by}</span>`+
-  `<span class="tag ${f.tested?'':'u'}">${f.tested?'tested on Mini1300':'not tested yet'}</span><small>${f.desc}</small></label>`).join('');
+  `<span class="tag ${f.tested?'':'u'}">${f.tested?'tested on Mini1300':'not tested yet'}</span><small>${f.desc}</small>`+
+  (f.more?`<details><summary>${f.more.title}</summary><ul>${f.more.items.map(x=>`<li>${x}</li>`).join('')}</ul></details>`:'')+
+  `</label>`).join('');
 document.querySelectorAll('input[name=fw]').forEach(r=>r.onchange=()=>{sel=FIRMWARES[+r.value];showMeta()});
 
 async function getFw(f){
