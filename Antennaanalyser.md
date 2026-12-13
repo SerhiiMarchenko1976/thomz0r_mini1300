@@ -1,7 +1,13 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-13 (2.2-1).
+Dernière mise à jour : 2026-12-13 (2.2-2).
+
+**2.2-2 (2026-12-13, tag `v2.2-2`, binaire SHA-256 `f8a6fc4d…7b02`)** = 2.2-1 + corrections de la relecture :
+contrôle de la valeur de la charge dans l'assistant OSL (écart > 20 % avec la calibration précédente), pas de Save HW
+hors limites, contrôle après « Redo all » contre le fichier enregistré, NTP relancé 10 min après un échec et toutes les
+24 h (case automatique), minuit de l'horloge interne. Sauvegardes avant flash : `sauvegarde/avant-2.2-2/` (flash 1 Mo,
+A.osl, errcorr.osl). Réglage trouvé sur l'appareil : charge du kit OSL à 100 Ω (court 0, ouvert « open »).
 
 **2.2-1 (2026-12-13, tag `v2.2-1`, binaire SHA-256 `f4909a84…e142`)** = 2.2 + déblocage I2C + Audio DSP réseau
 + assistant de calibration + heure par NTP (même numéro : personne d'autre n'avait flashé la première 2.2-1, `347881b8…d848`).
