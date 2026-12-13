@@ -168,7 +168,7 @@ int NTP_Take(uint32_t *unixNow)
     return 1;
 }
 
-/* ---------- heure de Paris (CET/CEST) ---------- */
+/* ---------- heure locale : décalage UTC + règle d'heure d'été ---------- */
 
 static void civil_from_days(int32_t z, int *y, int *m, int *d)
 {   /* algorithme de H. Hinnant, jours depuis le 1er janvier 1970 */
@@ -194,22 +194,53 @@ static int32_t days_from_civil(int y, int m, int d)
     return era * 146097 + (int32_t)doe - 719468;
 }
 
-/* dernier dimanche du mois, à 01:00 UTC, en secondes Unix */
-static uint32_t last_sunday_1utc(int y, int m)
+/* jour de la semaine : 0 = dimanche (1970-01-01 était un jeudi) */
+static int weekday(int32_t days)
 {
-    int32_t last = days_from_civil(y, m + 1, 1) - 1;
-    int wd = (int)((last + 4) % 7); /* 0 = dimanche (1970-01-01 était un jeudi) */
-    return (uint32_t)(last - wd) * 86400u + 3600u;
+    return (int)(((days % 7) + 11) % 7);
 }
 
-void NTP_ToParis(uint32_t utc, int *y, int *mo, int *d, int *h, int *mi, int *s, int *summer)
+/* n-ième dimanche du mois (n = 0 : le dernier), en jours depuis 1970 */
+static int32_t sunday_of(int y, int m, int n)
 {
-    int yy, mm, dd;
-    civil_from_days((int32_t)(utc / 86400), &yy, &mm, &dd);
-    int dst = (utc >= last_sunday_1utc(yy, 3) && utc < last_sunday_1utc(yy, 10));
-    uint32_t loc = utc + 3600u * (dst ? 2 : 1);
+    if (n == 0)
+    {
+        int32_t last = days_from_civil(y, m + 1 > 12 ? 1 : m + 1, 1) - 1;
+        if (m == 12)
+            last = days_from_civil(y + 1, 1, 1) - 1;
+        return last - weekday(last);
+    }
+    int32_t first = days_from_civil(y, m, 1);
+    return first + (7 - weekday(first)) % 7 + 7 * (n - 1);
+}
+
+int NTP_IsSummer(uint32_t utc, int32_t ofsMin, int rule)
+{
+    int y, m, d;
+    if (rule == 1)
+    {   /* Europe : du dernier dimanche de mars au dernier dimanche d'octobre, 01:00 UTC */
+        civil_from_days((int32_t)(utc / 86400), &y, &m, &d);
+        uint32_t a = (uint32_t)sunday_of(y, 3, 0) * 86400u + 3600u;
+        uint32_t b = (uint32_t)sunday_of(y, 10, 0) * 86400u + 3600u;
+        return utc >= a && utc < b;
+    }
+    if (rule == 2)
+    {   /* Amérique du Nord : 2e dimanche de mars 02:00 locale, 1er dimanche de novembre 02:00 locale (heure d'été) */
+        int64_t std = (int64_t)utc + (int64_t)ofsMin * 60;
+        civil_from_days((int32_t)(std / 86400), &y, &m, &d);
+        int64_t a = (int64_t)sunday_of(y, 3, 2) * 86400 + 7200;
+        int64_t b = (int64_t)sunday_of(y, 11, 1) * 86400 + 3600;
+        return std >= a && std < b;
+    }
+    return 0;
+}
+
+void NTP_ToLocal(uint32_t utc, int32_t ofsMin, int rule, int *y, int *mo, int *d, int *h, int *mi, int *s, int *summer)
+{
+    int dst = NTP_IsSummer(utc, ofsMin, rule);
+    int64_t loc = (int64_t)utc + (int64_t)ofsMin * 60 + (dst ? 3600 : 0);
     civil_from_days((int32_t)(loc / 86400), y, mo, d);
-    uint32_t r = loc % 86400;
+    uint32_t r = (uint32_t)(loc % 86400);
     *h = (int)(r / 3600);
     *mi = (int)(r / 60 % 60);
     *s = (int)(r % 60);

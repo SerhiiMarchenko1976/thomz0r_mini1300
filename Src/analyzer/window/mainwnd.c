@@ -1076,9 +1076,30 @@ int k;
     rqExitR=1;// back to main menu
 }
 
-//2.2-1 : clock set by NTP (Paris time, summer time automatic) =====================================
+//2.2-1 : clock set by NTP, local time = UTC offset (15 min steps) + summer time rule ===================
 static int ntpLastOk = 0;        //1 when the clock was set by NTP since power on
 static char ntpLastTxt[24] = "";
+static const char *dstName[3] = { "none", "Europe", "N. America" };
+
+static int32_t TZ_Offset(void)
+{
+    int32_t o = (int32_t)CFG_GetParam(CFG_PARAM_UTC_OFS);
+    if (o < -720 || o > 840 || o % 15)
+        o = 0;
+    return o;
+}
+
+static int TZ_Rule(void)
+{
+    uint32_t r = CFG_GetParam(CFG_PARAM_DST_RULE);
+    return r <= 2 ? (int)r : 0;
+}
+
+static void TZ_Text(char *s, int32_t o)
+{
+    int32_t a = o < 0 ? -o : o;
+    sprintf(s, "UTC%c%02d:%02d", o < 0 ? '-' : '+', (int)(a / 60), (int)(a % 60));
+}
 
 //Applies the time received by NTP, if any. Main context only (I2C RTC, SD card). Returns 1 if applied.
 int NTP_ApplyIfReady(void)
@@ -1087,7 +1108,7 @@ int NTP_ApplyIfReady(void)
     if (!NTP_Take(&utc))
         return 0;
     int y, mo, d, h, mi, sec, summer;
-    NTP_ToParis(utc, &y, &mo, &d, &h, &mi, &sec, &summer);
+    NTP_ToLocal(utc, TZ_Offset(), TZ_Rule(), &y, &mo, &d, &h, &mi, &sec, &summer);
     if (y < 2020 || y > 2079)
         return 0;
     uint32_t dt = (uint32_t)(y * 10000 + mo * 100 + d), tm = (uint32_t)(h * 100 + mi);
@@ -1105,7 +1126,9 @@ int NTP_ApplyIfReady(void)
     CFG_SetParam(CFG_PARAM_Time, tm);
     CFG_TryFlush();
     ntpLastOk = 1;
-    sprintf(ntpLastTxt, "%02d:%02d %s", h, mi, summer ? "CEST" : "CET");
+    char z[16];
+    TZ_Text(z, TZ_Offset() + (summer ? 60 : 0));
+    sprintf(ntpLastTxt, "%02d:%02d %s", h, mi, z);
     return 1;
 }
 
@@ -1124,19 +1147,34 @@ static void ReadClock(uint32_t *d, uint32_t *t, uint8_t *sec)
     }
 }
 
+static void MenuRTC_Zone(void)
+{
+    char z[40];
+    TZ_Text(z, TZ_Offset());
+    LCD_FillRect(LCD_MakePoint(164, 140), LCD_MakePoint(296, 170), UI_BG);
+    int w = FONT_GetStrPixelWidth(FONT_FRANBIG, z);
+    FONT_Write(FONT_FRANBIG, LCD_WHITE, UI_BG, 230 - w / 2, 142, z);
+    sprintf(z, "Summer: %s", dstName[TZ_Rule()]);
+    UI_Button(346, 138, 130, 34, z, FONT_FRAN, UI_BTN);
+}
+
 static void MenuRTC_Draw(void)
 {
     LCD_FillAll(UI_BG);
     UI_Header("Date / Time", LCD_RGB(255, 152, 0), 479);
-    UI_Button(20, 104, 210, 40, "Set by NTP", FONT_FRANBIG, UI_OK);
-    UI_Button(250, 104, 210, 40, "Set manually", FONT_FRANBIG, UI_BTN);
-    LCDPoint p1 = LCD_MakePoint(22, 162), p2 = LCD_MakePoint(46, 186);
+    UI_Button(20, 94, 210, 38, "Set by NTP", FONT_FRANBIG, UI_OK);
+    UI_Button(250, 94, 210, 38, "Set manually", FONT_FRANBIG, UI_BTN);
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 22, 147, "Time zone");
+    UI_Button(118, 138, 46, 34, "-", FONT_FRANBIG, UI_BTN);
+    UI_Button(296, 138, 46, 34, "+", FONT_FRANBIG, UI_BTN);
+    MenuRTC_Zone();
+    LCDPoint p1 = LCD_MakePoint(22, 184), p2 = LCD_MakePoint(46, 208);
     LCD_FillRect(p1, p2, UI_BG);
     LCD_Rectangle(p1, p2, LCD_WHITE);
     if (CFG_GetParam(CFG_PARAM_NTP_AUTO))
-        LCD_FillRect(LCD_MakePoint(27, 167), LCD_MakePoint(41, 181), UI_OK);
-    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 58, 167, "Set automatically by NTP when Ethernet is connected");
-    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 22, 200, "Time zone: Paris (summer time automatic). Server: pool.ntp.org");
+        LCD_FillRect(LCD_MakePoint(27, 189), LCD_MakePoint(41, 203), UI_OK);
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 58, 189, "Set automatically by NTP when Ethernet is connected");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 110, 248, "Server: pool.ntp.org (or the network gateway)");
     UI_Button(0, 238, 100, 34, "Back", FONT_FRANBIG, UI_EXIT);
 }
 
@@ -1151,7 +1189,7 @@ static void MenuRTC(void){// Date/Time: NTP or manual entry (2.2-1)
     char txt[64];
     uint32_t d, t, lastShown = 0xFFFFFFFF;
     uint8_t sec;
-    int waiting = 0;
+    int waiting = 0, dirty = 0;
     uint32_t tWait = 0;
 
     while(TOUCH_IsPressed());
@@ -1188,19 +1226,57 @@ static void MenuRTC(void){// Date/Time: NTP or manual entry (2.2-1)
             lastShown = t * 100 + sec;
             sprintf(txt, "%04u-%02u-%02u   %02u:%02u:%02u", (unsigned)(d / 10000), (unsigned)(d / 100 % 100),
                     (unsigned)(d % 100), (unsigned)(t / 100), (unsigned)(t % 100), (unsigned)sec);
-            LCD_FillRect(LCD_MakePoint(0, 46), LCD_MakePoint(479, 90), UI_BG);
-            FONT_Write(FONT_FRANBIG, LCD_WHITE, UI_BG, 22, 54, txt);
+            LCD_FillRect(LCD_MakePoint(0, 40), LCD_MakePoint(479, 88), UI_BG);
+            FONT_Write(FONT_FRANBIG, LCD_WHITE, UI_BG, 22, 48, txt);
             sprintf(txt, "LAN: %s", NET_StatusString());
-            FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 330, 60, txt);
+            FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 330, 54, txt);
         }
         if (!TOUCH_Poll(&pt))
             continue;
         while (TOUCH_IsPressed())
             Sleep(10);
+        int ask = 0;
         if (pt.y >= 238 && pt.x < 100)
-            return;                                    //Back: to Settings
-        if (pt.y >= 104 && pt.y < 144 && pt.x >= 20 && pt.x < 230)
-        {   //Set by NTP
+        {   //Back: to Settings
+            if (dirty)
+                CFG_Flush();
+            return;
+        }
+        if (pt.y >= 94 && pt.y < 132 && pt.x >= 20 && pt.x < 230)
+            ask = 1;                                   //Set by NTP
+        else if (pt.y >= 94 && pt.y < 132 && pt.x >= 250 && pt.x < 460)
+        {   //Manual entry (keypads), then back to the main menu as before
+            if (dirty)
+                CFG_Flush();
+            MenuRTC_Manual();
+            return;
+        }
+        else if (pt.y >= 138 && pt.y < 174 && pt.x >= 118 && pt.x < 342)
+        {   //Time zone - / +, steps of 15 min, UTC-12:00 .. UTC+14:00
+            int32_t o = TZ_Offset() + (pt.x < 230 ? -15 : 15);
+            if (o < -720) o = 840;
+            if (o > 840) o = -720;
+            CFG_SetParam(CFG_PARAM_UTC_OFS, (uint32_t)o);
+            dirty = 1;
+            MenuRTC_Zone();
+            ask = 2;
+        }
+        else if (pt.y >= 138 && pt.y < 174 && pt.x >= 346)
+        {   //Summer time rule
+            CFG_SetParam(CFG_PARAM_DST_RULE, (uint32_t)((TZ_Rule() + 1) % 3));
+            dirty = 1;
+            MenuRTC_Zone();
+            ask = 2;
+        }
+        else if (pt.y >= 180 && pt.y < 212 && pt.x < 470)
+        {   //Automatic NTP check box
+            CFG_SetParam(CFG_PARAM_NTP_AUTO, CFG_GetParam(CFG_PARAM_NTP_AUTO) ? 0 : 1);
+            CFG_Flush();
+            MenuRTC_Draw();
+            lastShown = 0xFFFFFFFF;
+        }
+        if (ask == 1 || (ask == 2 && NET_IsUp()))
+        {   //after a zone change, the clock is set again by NTP (when the network is there)
             if (!NET_IsUp())
                 MenuRTC_Status("No network: connect the Ethernet cable.", LCD_RGB(239, 83, 80));
             else
@@ -1211,18 +1287,8 @@ static void MenuRTC(void){// Date/Time: NTP or manual entry (2.2-1)
                 MenuRTC_Status("Asking pool.ntp.org...", LCD_WHITE);
             }
         }
-        else if (pt.y >= 104 && pt.y < 144 && pt.x >= 250 && pt.x < 460)
-        {   //Manual entry (keypads), then back to the main menu as before
-            MenuRTC_Manual();
-            return;
-        }
-        else if (pt.y >= 156 && pt.y < 192 && pt.x < 470)
-        {   //Automatic NTP check box
-            CFG_SetParam(CFG_PARAM_NTP_AUTO, CFG_GetParam(CFG_PARAM_NTP_AUTO) ? 0 : 1);
-            CFG_Flush();
-            MenuRTC_Draw();
-            lastShown = 0xFFFFFFFF;
-        }
+        else if (ask == 2)
+            MenuRTC_Status("Zone saved. Connect the Ethernet, or set the time manually.", UI_TEXT2);
     }
 }
 

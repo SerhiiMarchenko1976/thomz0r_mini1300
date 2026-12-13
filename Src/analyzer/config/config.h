@@ -175,6 +175,8 @@ typedef enum
     //Added for Mini1300 1.0C (keep new parameters at the end: the SD file is read by index)
     CFG_PARAM_CABLE_LEN_CM,           //Port extension: coax length to subtract, cm (0 = off), uses TDR_VF
     CFG_PARAM_NTP_AUTO,               //2.2-1: set the clock by NTP when the network comes up (1 = yes)
+    CFG_PARAM_UTC_OFS,                //2.2-1: local time offset from UTC, minutes (signed, steps of 15)
+    CFG_PARAM_DST_RULE,               //2.2-1: summer time rule: 0 none, 1 Europe, 2 North America
 
     //For count of params ---------------------
     CFG_NUM_PARAMS

@@ -36,8 +36,8 @@ Complete manual for version 2.x (every screen, calibration, network, firmware up
   restore button. `/api/cal` shows the calibration state and `/api/oslfile` downloads the calibration files
   (read-only).
 - **Clock by NTP**: Settings > Date/Time has a **Set by NTP** button and a box to set the clock automatically when
-  the Ethernet is connected (on by default). Paris time, summer time automatic, server `pool.ntp.org`. Manual entry
-  is still there.
+  the Ethernet is connected (on by default). The time zone is set on the same screen: UTC offset in 15-minute steps,
+  and summer time (none, Europe or North America). Server `pool.ntp.org`. Manual entry is still there.
 - **I2C bus recovery**: if the Si5351 generator (or the codec, or the touch screen) is left holding the I2C bus after
   an interrupted transfer, the firmware clocks the bus free, resets the I2C peripheral and retries once, instead of
   failing every later write. The number of recoveries is shown in `/api/info` (`i2c_recov`). Idea from the H745

@@ -37,8 +37,9 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
   une fois), avec un bouton de restauration. `/api/cal` donne l'état des calibrations et `/api/oslfile` télécharge
   les fichiers de calibration (lecture seule).
 - **Heure par NTP** : Settings > Date/Time propose un bouton **Set by NTP** et une case pour régler l'heure
-  automatiquement au branchement de l'Ethernet (cochée par défaut). Heure de Paris, heure d'été automatique,
-  serveur `pool.ntp.org`. La saisie manuelle reste.
+  automatiquement au branchement de l'Ethernet (cochée par défaut). Le fuseau se règle sur le même écran :
+  décalage UTC par pas de 15 min, et heure d'été (aucune, Europe ou Amérique du Nord). Serveur `pool.ntp.org`. La
+  saisie manuelle reste.
 - **Déblocage du bus I2C** : si le générateur Si5351 (ou le codec, ou l'écran tactile) garde le bus I2C après un
   échange interrompu, le firmware libère le bus en envoyant des coups d'horloge, remet le périphérique I2C à zéro et
   refait l'échange une fois, au lieu d'échouer sur toutes les écritures suivantes. Le nombre de déblocages est

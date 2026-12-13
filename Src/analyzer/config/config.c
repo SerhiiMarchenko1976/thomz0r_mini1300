@@ -493,6 +493,8 @@ void CFG_Init(void)
     CFG_SetParam(CFG_PARAM_S21_AUTOSPEED, 8);
     CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, 0);
     CFG_SetParam(CFG_PARAM_NTP_AUTO, 1);
+    CFG_SetParam(CFG_PARAM_UTC_OFS, 0);
+    CFG_SetParam(CFG_PARAM_DST_RULE, 0);
 
     //Load parameters from file on SD card
     FRESULT res;

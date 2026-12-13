@@ -3,7 +3,7 @@
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
 Dernière mise à jour : 2026-12-13 (2.2-1).
 
-**2.2-1 (2026-12-13, tag `v2.2-1`, binaire SHA-256 `f29fdcaf…5aa7`)** = 2.2 + déblocage I2C + Audio DSP réseau
+**2.2-1 (2026-12-13, tag `v2.2-1`, binaire SHA-256 `f4909a84…e142`)** = 2.2 + déblocage I2C + Audio DSP réseau
 + assistant de calibration + heure par NTP (même numéro : personne d'autre n'avait flashé la première 2.2-1, `347881b8…d848`).
 - `oslcal.c` réécrit : assistant OSL en 5 écrans (réglages du kit, court-circuit, ouvert, charge, vérification), boutons
   maison (`cal_btn`, `MAXBTN` 10), barre de progression avec Stop (`OSL_StopRequest`, `NET_Poll` toutes les 16 mesures).
@@ -14,9 +14,11 @@ Dernière mise à jour : 2026-12-13 (2.2-1).
 - Calibration matérielle : `OSL_ScanErrCorrNoStore` puis `OSL_StoreErrCorr` (copie `errcorr_prev.osl` à chaque fois,
   `errcorr_factory.osl` une seule fois), `OSL_RestorePrevErrCorr` échange les deux. Les vraies valeurs vont de −57 à +4 dB.
 - `/api/cal` et `/api/oslfile?n=0..18&off=` (A..P, errcorr, prev, factory ; blocs de 32 Ko), lecture seule, menu principal.
-- NTP : `Src/net/ntpclient.c` (ajouté au .ebp), LWIP_DNS activé, pool.ntp.org puis la passerelle, heure de Paris
-  (vérifiée contre la base des fuseaux du Mac de 2000 à 2080). Réglage `CFG_PARAM_NTP_AUTO` (en fin de config, 1 par
-  défaut). L'heure est appliquée dans la boucle du menu principal ou l'écran Date/Time (`NTP_ApplyIfReady`), jamais
+- NTP : `Src/net/ntpclient.c` (ajouté au .ebp), LWIP_DNS activé, pool.ntp.org puis la passerelle. Heure locale =
+  `CFG_PARAM_UTC_OFS` (minutes, pas de 15, défaut 0) + `CFG_PARAM_DST_RULE` (0 aucune, 1 Europe, 2 Amérique du Nord,
+  défaut 0), réglés dans Date/Time (Tom : UTC+1, Europe). Vérifié contre la base des fuseaux du Mac (Paris, Londres,
+  Helsinki, New York, Los Angeles, Inde, Népal, Brisbane, 2010–2080). Réglage `CFG_PARAM_NTP_AUTO` (en fin de config,
+  1 par défaut). L'heure est appliquée dans la boucle du menu principal ou l'écran Date/Time (`NTP_ApplyIfReady`), jamais
   depuis un rappel LwIP.
 - Calibration de Tom refaite le 2026-12-13 avec l'assistant (fichier A). Vue par l'ancienne calibration, sa charge lit
   ≈ 25 Ω : une des deux calibrations utilisait une charge différente. Copies : `sauvegarde/avant-2.2-1-calib/sd_osl/`
