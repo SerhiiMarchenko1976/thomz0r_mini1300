@@ -66,6 +66,7 @@ static void progress_cb(uint32_t new_percent)
 #define CAL_WARN    LCD_RGB(255, 167, 38)
 #define CAL_GOOD    LCD_RGB(102, 187, 106)
 #define CAL_BAD     LCD_RGB(239, 83, 80)
+#define KIT_ODD     LCD_RGB(200, 110, 0)
 #define BTN_Y       238
 #define BTN_H       34
 #define MAXBTN      10
@@ -261,16 +262,22 @@ static int osl_intro(void)
         }
         else
             sprintf(s, "File: %s (%s)", OSL_GetSelectedName(), osl_file_exists(sel) ? "will be replaced" : "new");
+        //values that differ from a standard kit (short 0, load 50, open) are shown in orange
+        int oddS = CFG_GetParam(CFG_PARAM_OSL_RSHORT) != 0;
+        int oddL = CFG_GetParam(CFG_PARAM_OSL_RLOAD) != 50;
+        int oddO = CFG_GetParam(CFG_PARAM_OSL_ROPEN) < 10000;
+        if (sel >= 0 && (oddS || oddL || oddO))
+            cal_text(44, CAL_WARN, "Orange: not a standard kit value. Is it really your kit?");
         cal_btn_at(12, 64, 228, 30, s, UI_BTN, 10);
         ohm_txt(a, CFG_GetParam(CFG_PARAM_OSL_RSHORT));
         sprintf(s, "Short: %s", a);
-        cal_btn_at(248, 64, 220, 30, s, UI_BTN, 11);
+        cal_btn_at(248, 64, 220, 30, s, oddS ? KIT_ODD : UI_BTN, 11);
         ohm_txt(b, CFG_GetParam(CFG_PARAM_OSL_RLOAD));
         sprintf(s, "Load: %s", b);
-        cal_btn_at(12, 100, 228, 30, s, UI_BTN, 12);
+        cal_btn_at(12, 100, 228, 30, s, oddL ? KIT_ODD : UI_BTN, 12);
         ohm_txt(c, CFG_GetParam(CFG_PARAM_OSL_ROPEN));
         sprintf(s, "Open: %s", c);
-        cal_btn_at(248, 100, 220, 30, s, UI_BTN, 13);
+        cal_btn_at(248, 100, 220, 30, s, oddO ? KIT_ODD : UI_BTN, 13);
         cal_text(140, UI_TEXT2, "Tap a value to change it: it must match your calibration kit.");
         cal_text(160, LCD_WHITE, "3 standards in turn: short, open, load. On the port, or at the cable end.");
         sprintf(s, "Each scan measures %u frequencies, %.1f to %u MHz, averaging %u.",

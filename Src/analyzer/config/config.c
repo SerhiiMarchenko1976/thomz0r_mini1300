@@ -424,8 +424,8 @@ void CFG_Init(void)
     CFG_SetParam(CFG_PARAM_OSL_SELECTED, 0ul);// wk 21.01.2019
     CFG_SetParam(CFG_PARAM_R0, 50);
     CFG_SetParam(CFG_PARAM_OSL_RLOAD, 50);
-    CFG_SetParam(CFG_PARAM_OSL_RSHORT, 5);
-    CFG_SetParam(CFG_PARAM_OSL_ROPEN, 500);
+    CFG_SetParam(CFG_PARAM_OSL_RSHORT, 0);      //2.2-2: standard kit (short 0, load 50, open)
+    CFG_SetParam(CFG_PARAM_OSL_ROPEN, 999999);
     CFG_SetParam(CFG_PARAM_OSL_NSCANS, 1);
     CFG_SetParam(CFG_PARAM_MEAS_NSCANS, 1);
     CFG_SetParam(CFG_PARAM_PAN_NSCANS, 1);

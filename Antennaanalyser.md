@@ -3,7 +3,7 @@
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
 Dernière mise à jour : 2026-12-13 (2.2-2).
 
-**2.2-2 (2026-12-13, tag `v2.2-2`, binaire SHA-256 `f8a6fc4d…7b02`)** = 2.2-1 + corrections de la relecture :
+**2.2-2 (2026-12-13, tag `v2.2-2`, binaire SHA-256 `5862c15b…833b`)** = 2.2-1 + corrections de la relecture :
 contrôle de la valeur de la charge dans l'assistant OSL (écart > 20 % avec la calibration précédente), pas de Save HW
 hors limites, contrôle après « Redo all » contre le fichier enregistré, NTP relancé 10 min après un échec et toutes les
 24 h (case automatique), minuit de l'horloge interne. Sauvegardes avant flash : `sauvegarde/avant-2.2-2/` (flash 1 Mo,
