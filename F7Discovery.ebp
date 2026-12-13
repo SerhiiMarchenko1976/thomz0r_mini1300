@@ -316,6 +316,9 @@
 		<Unit filename="Src\net\netmain.c">
 			<Option compilerVar="CC" />
 		</Unit>
+		<Unit filename="Src\net\ntpclient.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="Src\net\tcpcons.c">
 			<Option compilerVar="CC" />
 		</Unit>

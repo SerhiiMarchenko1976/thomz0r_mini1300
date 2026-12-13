@@ -272,8 +272,7 @@ static int osl_intro(void)
         sprintf(s, "Open: %s", c);
         cal_btn_at(248, 100, 220, 30, s, UI_BTN, 13);
         cal_text(140, UI_TEXT2, "Tap a value to change it: it must match your calibration kit.");
-        sprintf(s, "3 standards to connect in turn at the end of your cable: short, open, load.");
-        cal_text(160, LCD_WHITE, s);
+        cal_text(160, LCD_WHITE, "3 standards in turn: short, open, load. On the port, or at the cable end.");
         sprintf(s, "Each scan measures %u frequencies, %.1f to %u MHz, averaging %u.",
                 (unsigned)cal_npoints(), CFG_GetParam(CFG_PARAM_BAND_FMIN) / 1e6f,
                 (unsigned)(CFG_GetParam(CFG_PARAM_BAND_FMAX) / 1000000ul), (unsigned)CFG_GetParam(CFG_PARAM_OSL_NSCANS));
@@ -327,8 +326,8 @@ static int osl_step(int which, int step)
         cal_screen(t, CAL_TEAL);
         sprintf(s, "Connect the %s standard", stdName[which]);
         cal_big(50, LCD_WHITE, s);
-        cal_text(84, LCD_WHITE, "at the end of the cable you will use for your measurements,");
-        cal_text(104, LCD_WHITE, "tighten it, then press Start.");
+        cal_text(84, LCD_WHITE, "where you want to measure: on the analyser port, or at the end");
+        cal_text(104, LCD_WHITE, "of your cable to remove it. Tighten it, then press Start.");
         if (which == 1)
         {
             char r[16];

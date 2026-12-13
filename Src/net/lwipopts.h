@@ -33,7 +33,8 @@
 #define LWIP_DHCP                   1
 #define LWIP_AUTOIP                 0
 #define LWIP_IGMP                   1
-#define LWIP_DNS                    0
+#define LWIP_DNS                    1  /* 2.2-1 : NTP (pool.ntp.org) */
+#define DNS_TABLE_SIZE              2
 #define LWIP_NETIF_HOSTNAME         1
 #define LWIP_NETIF_STATUS_CALLBACK  1
 #define LWIP_NETIF_LINK_CALLBACK    1

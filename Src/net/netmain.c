@@ -19,6 +19,7 @@
 #include "httpd_mini.h"
 #include "netaudio.h"
 #include "netmain.h"
+#include "ntpclient.h"
 
 static struct netif gnetif;
 static int inited = 0;
@@ -112,6 +113,7 @@ void NET_Poll(void)
     }
     HTTPD_Poll();
     NETAUDIO_Poll();
+    NTP_Poll();
     polling = 0;
 }
 

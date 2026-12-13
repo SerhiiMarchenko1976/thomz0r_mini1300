@@ -1,0 +1,13 @@
+/* Mini1300 2.2-1 : client NTP minimal. Licence GPL v3. */
+#ifndef NTPCLIENT_H
+#define NTPCLIENT_H
+#include <stdint.h>
+
+enum { NTP_IDLE = 0, NTP_DNS, NTP_WAIT, NTP_OK, NTP_FAIL };
+
+int NTP_Request(void);          /* lance une demande ; 0 sans réseau */
+void NTP_Poll(void);            /* appelé par NET_Poll */
+int NTP_State(void);
+int NTP_Take(uint32_t *unixNow);/* 1 une seule fois par réponse reçue : heure UTC actuelle */
+void NTP_ToParis(uint32_t utc, int *y, int *mo, int *d, int *h, int *mi, int *s, int *summer);
+#endif

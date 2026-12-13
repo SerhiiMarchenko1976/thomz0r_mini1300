@@ -41,6 +41,7 @@
 //KD8CEC
 #include "guicontrol.h"
 #include "uitheme.h"
+#include "ntpclient.h"
 #include "aaprotocol.h"
 #include "netmain.h"
 #include "httpd_mini.h"
@@ -607,6 +608,8 @@ int counter11;
 
         PROTOCOL_Handler();
         NET_Poll();
+        if (NTP_ApplyIfReady())   //2.2-1 : clock set by NTP
+            DateTime();
         if (HTTPD_Process())   //2.0 : measurements requested over the network and network audio
         {//redraw the main window after the network audio screen
             BSP_LCD_SelectLayer(1);
@@ -1010,7 +1013,7 @@ short AMPM;
     return RTCpresent;
 }
 
-static void MenuRTC(void){// Date/Time real time clock
+static void MenuRTC_Manual(void){// Date/Time real time clock (manual entry)
 unsigned char seconOld;
 uint32_t date3,time3;
 short AMPM;
@@ -1071,6 +1074,156 @@ int k;
     CFG_SetParam(CFG_PARAM_Time, time);
     CFG_Flush();// write config data into file
     rqExitR=1;// back to main menu
+}
+
+//2.2-1 : clock set by NTP (Paris time, summer time automatic) =====================================
+static int ntpLastOk = 0;        //1 when the clock was set by NTP since power on
+static char ntpLastTxt[24] = "";
+
+//Applies the time received by NTP, if any. Main context only (I2C RTC, SD card). Returns 1 if applied.
+int NTP_ApplyIfReady(void)
+{
+    uint32_t utc;
+    if (!NTP_Take(&utc))
+        return 0;
+    int y, mo, d, h, mi, sec, summer;
+    NTP_ToParis(utc, &y, &mo, &d, &h, &mi, &sec, &summer);
+    if (y < 2020 || y > 2079)
+        return 0;
+    uint32_t dt = (uint32_t)(y * 10000 + mo * 100 + d), tm = (uint32_t)(h * 100 + mi);
+    date = dt;
+    time = tm;
+    NoDate = 0;
+    if (RTCpresent)
+    {
+        setDate(dt);
+        setTime(tm, (unsigned char)sec, 0, 0);
+    }
+    else
+        secondsCounter = (uint32_t)(h * 3600 + mi * 60 + sec);
+    CFG_SetParam(CFG_PARAM_Date, dt);
+    CFG_SetParam(CFG_PARAM_Time, tm);
+    CFG_TryFlush();
+    ntpLastOk = 1;
+    sprintf(ntpLastTxt, "%02d:%02d %s", h, mi, summer ? "CEST" : "CET");
+    return 1;
+}
+
+static void ReadClock(uint32_t *d, uint32_t *t, uint8_t *sec)
+{
+    short ampm;
+    if (RTCpresent)
+    {
+        getTime(t, sec, &ampm, 0);
+        getDate(d);
+    }
+    else
+    {
+        *t = GetInternTime(sec);
+        *d = date;
+    }
+}
+
+static void MenuRTC_Draw(void)
+{
+    LCD_FillAll(UI_BG);
+    UI_Header("Date / Time", LCD_RGB(255, 152, 0), 479);
+    UI_Button(20, 104, 210, 40, "Set by NTP", FONT_FRANBIG, UI_OK);
+    UI_Button(250, 104, 210, 40, "Set manually", FONT_FRANBIG, UI_BTN);
+    LCDPoint p1 = LCD_MakePoint(22, 162), p2 = LCD_MakePoint(46, 186);
+    LCD_FillRect(p1, p2, UI_BG);
+    LCD_Rectangle(p1, p2, LCD_WHITE);
+    if (CFG_GetParam(CFG_PARAM_NTP_AUTO))
+        LCD_FillRect(LCD_MakePoint(27, 167), LCD_MakePoint(41, 181), UI_OK);
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 58, 167, "Set automatically by NTP when Ethernet is connected");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 22, 200, "Time zone: Paris (summer time automatic). Server: pool.ntp.org");
+    UI_Button(0, 238, 100, 34, "Back", FONT_FRANBIG, UI_EXIT);
+}
+
+static void MenuRTC_Status(const char *msg, LCDColor c)
+{
+    LCD_FillRect(LCD_MakePoint(0, 214), LCD_MakePoint(479, 234), UI_BG);
+    FONT_Write(FONT_FRAN, c, UI_BG, 22, 216, msg);
+}
+
+static void MenuRTC(void){// Date/Time: NTP or manual entry (2.2-1)
+    LCDPoint pt;
+    char txt[64];
+    uint32_t d, t, lastShown = 0xFFFFFFFF;
+    uint8_t sec;
+    int waiting = 0;
+    uint32_t tWait = 0;
+
+    while(TOUCH_IsPressed());
+    MenuRTC_Draw();
+    if (ntpLastOk)
+    {
+        sprintf(txt, "Set by NTP at %s.", ntpLastTxt);
+        MenuRTC_Status(txt, UI_TEXT2);
+    }
+    for (;;)
+    {
+        Sleep(20);
+        if (NTP_ApplyIfReady())
+        {
+            sprintf(txt, "Clock set by NTP (%s).", ntpLastTxt);
+            MenuRTC_Status(txt, LCD_RGB(102, 187, 106));
+            waiting = 0;
+            lastShown = 0xFFFFFFFF;
+        }
+        if (waiting && NTP_State() == NTP_FAIL)
+        {
+            MenuRTC_Status("No answer from the time server. Check the network.", LCD_RGB(239, 83, 80));
+            waiting = 0;
+        }
+        if (waiting && HAL_GetTick() - tWait > 15000)
+        {
+            MenuRTC_Status("No answer from the time server.", LCD_RGB(239, 83, 80));
+            waiting = 0;
+        }
+        //Clock, refreshed every second
+        ReadClock(&d, &t, &sec);
+        if (t * 100 + sec != lastShown && NoDate != 1)
+        {
+            lastShown = t * 100 + sec;
+            sprintf(txt, "%04u-%02u-%02u   %02u:%02u:%02u", (unsigned)(d / 10000), (unsigned)(d / 100 % 100),
+                    (unsigned)(d % 100), (unsigned)(t / 100), (unsigned)(t % 100), (unsigned)sec);
+            LCD_FillRect(LCD_MakePoint(0, 46), LCD_MakePoint(479, 90), UI_BG);
+            FONT_Write(FONT_FRANBIG, LCD_WHITE, UI_BG, 22, 54, txt);
+            sprintf(txt, "LAN: %s", NET_StatusString());
+            FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 330, 60, txt);
+        }
+        if (!TOUCH_Poll(&pt))
+            continue;
+        while (TOUCH_IsPressed())
+            Sleep(10);
+        if (pt.y >= 238 && pt.x < 100)
+            return;                                    //Back: to Settings
+        if (pt.y >= 104 && pt.y < 144 && pt.x >= 20 && pt.x < 230)
+        {   //Set by NTP
+            if (!NET_IsUp())
+                MenuRTC_Status("No network: connect the Ethernet cable.", LCD_RGB(239, 83, 80));
+            else
+            {
+                NTP_Request();
+                waiting = 1;
+                tWait = HAL_GetTick();
+                MenuRTC_Status("Asking pool.ntp.org...", LCD_WHITE);
+            }
+        }
+        else if (pt.y >= 104 && pt.y < 144 && pt.x >= 250 && pt.x < 460)
+        {   //Manual entry (keypads), then back to the main menu as before
+            MenuRTC_Manual();
+            return;
+        }
+        else if (pt.y >= 156 && pt.y < 192 && pt.x < 470)
+        {   //Automatic NTP check box
+            CFG_SetParam(CFG_PARAM_NTP_AUTO, CFG_GetParam(CFG_PARAM_NTP_AUTO) ? 0 : 1);
+            CFG_Flush();
+            MenuRTC_Draw();
+            lastShown = 0xFFFFFFFF;
+        }
+    }
 }
 
 //2.0: theme A, one colour per item, header bar (y shifted by 34)
