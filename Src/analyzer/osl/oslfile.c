@@ -655,8 +655,8 @@ static int osl_prev_valid = 0;
 void OSL_SnapshotForCheck(void)
 {
     osl_prev_valid = 0;
-    if (OSL_GetSelected() >= 0 && osl_file_loaded != OSL_GetSelected())
-        OSL_LoadFromFile();
+    if (OSL_GetSelected() >= 0)
+        OSL_LoadFromFile(); //the saved file, even after an unsaved run ("Redo all")
     if (!OSL_IsSelectedValid())
         return;
     memcpy(osl_prev, osl_data, sizeof(S_OSLDATA) * OSL_NUM_VALID_ENTRIES);

@@ -402,7 +402,7 @@ void NextDay(void){
 
 uint32_t GetInternTime(uint8_t *secondsx){
 uint32_t minutes;
-    if(secondsCounter>86400){// 24 * 3600
+    if(secondsCounter>=86400){// 24 * 3600
         NextDay();
         CFG_SetParam(CFG_PARAM_Date,date);
         CFG_Flush();

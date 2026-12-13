@@ -363,12 +363,26 @@ static int osl_step(int which, int step)
         int found = OSL_CheckStandard(which, &g);
         cal_screen(t, CAL_TEAL);
         int bad = (found >= 0 && found != which);
+        float complex zp = OSL_ZFromG(g, 50.f); //at 1 MHz, with the previous calibration
+        float rl = (float)CFG_GetParam(CFG_PARAM_OSL_RLOAD);
+        int off = (!bad && found == 1 && cabsf(zp - rl) > 0.2f * rl); //load far from its value
+        if (off)
+            bad = 1;
         if (found < 0)
         {
             sprintf(s, "%s recorded", stdName[which]);
             cal_big(46, LCD_WHITE, s);
             cal_text(80, UI_TEXT2, "No previous calibration in this file: it cannot be checked now.");
             cal_text(98, UI_TEXT2, "Step 5 lets you check the result with each standard.");
+        }
+        else if (off)
+        {
+            sprintf(s, "LOAD reads %.1f Ohm, expected %.0f", crealf(zp), rl);
+            cal_big(46, CAL_WARN, s);
+            fmt_z(s, "With the previous calibration, at 1 MHz: ", zp);
+            cal_text(80, UI_TEXT2, s);
+            cal_text(98, LCD_WHITE, "Check the load and the Load value in step 1, then Redo.");
+            cal_text(116, LCD_WHITE, "If you trust this load more than the old calibration, Keep it.");
         }
         else if (bad)
         {
@@ -382,7 +396,7 @@ static int osl_step(int which, int step)
         {
             sprintf(s, "%s OK", stdName[which]);
             cal_big(46, CAL_GOOD, s);
-            fmt_z(s, "With the previous calibration, at 1 MHz: ", 50.f * (1.f + g) / (1.f - g));
+            fmt_z(s, "With the previous calibration, at 1 MHz: ", zp);
             cal_text(80, UI_TEXT2, s);
         }
         cal_btn(0, 120, "Cancel", UI_EXIT, 0);
@@ -656,7 +670,8 @@ void OSL_CalErrCorr(void)
         else
             FONT_Write(FONT_FRAN, CAL_GOOD, UI_BG, 12, y, "Values look plausible.");
         cal_btn(0, 140, "Discard", UI_EXIT, 0);
-        cal_btn(360, 120, "Save", bad ? UI_BTN : CAL_WARN, 1);
+        if (!bad)
+            cal_btn(360, 120, "Save", CAL_WARN, 1); //no Save with values out of range
         if (cal_wait() == 1)
         {
             OSL_StoreErrCorr();

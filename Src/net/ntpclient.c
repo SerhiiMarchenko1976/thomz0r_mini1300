@@ -32,6 +32,7 @@ static ip_addr_t srv;
 static uint32_t unixRx, tickRx;
 static volatile int fresh;
 static int autoDone;
+static uint32_t autoNext; /* prochaine demande automatique (tick) */
 
 static void ntp_send(void)
 {
@@ -61,6 +62,7 @@ static void ntp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_a
             tickRx = HAL_GetTick();
             fresh = 1;
             state = NTP_OK;
+            autoNext = tickRx + 24ul * 3600ul * 1000ul; /* resynchronisation quotidienne (heure d'été) */
         }
     }
     if (p)
@@ -134,9 +136,11 @@ void NTP_Poll(void)
         autoDone = 0; /* nouvelle demande automatique au prochain branchement */
         return;
     }
-    if (!autoDone && CFG_GetParam(CFG_PARAM_NTP_AUTO))
-    {
+    if (CFG_GetParam(CFG_PARAM_NTP_AUTO) && state != NTP_DNS && state != NTP_WAIT &&
+        (!autoDone || (int32_t)(HAL_GetTick() - autoNext) >= 0))
+    {   /* au branchement, puis toutes les 24 h ; après un échec, nouvel essai 10 min plus tard */
         autoDone = 1;
+        autoNext = HAL_GetTick() + 10ul * 60ul * 1000ul;
         NTP_Request();
         return;
     }
