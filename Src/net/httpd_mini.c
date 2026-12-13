@@ -31,6 +31,8 @@
 #include "config.h"
 #include "dsp.h"
 #include "gen.h"
+#include "oslfile.h"
+#include "ff.h"
 #include "stm32746g_discovery.h"
 
 #define HTTP_PORT     80
@@ -46,7 +48,7 @@ extern void Sleep(uint32_t);
 extern uint32_t NET_MaxGap;
 
 typedef enum { ST_FREE = 0, ST_READ, ST_JOB, ST_SEND, ST_CLOSING } SLOT_STATE;
-typedef enum { JOB_NONE = 0, JOB_SWEEP, JOB_MEASURE, JOB_GEN, JOB_CONFIG, JOB_AUDIO } JOB_KIND;
+typedef enum { JOB_NONE = 0, JOB_SWEEP, JOB_MEASURE, JOB_GEN, JOB_CONFIG, JOB_AUDIO, JOB_CAL, JOB_FILE } JOB_KIND;
 
 typedef struct
 {
@@ -381,6 +383,17 @@ static void handle_request(SLOT *s)
     {
         k = JOB_AUDIO;
     }
+    else if (strcmp(path, "/api/cal") == 0)
+    {   /* 2.2-1 : état des calibrations, lecture seule */
+        k = JOB_CAL;
+    }
+    else if (strcmp(path, "/api/oslfile") == 0)
+    {   /* 2.2-1 : copie de sauvegarde d'un fichier de calibration, lecture seule, par blocs de 32 Ko.
+           n = 0..15 (A..P), 16 errcorr, 17 errcorr_prev, 18 errcorr_factory */
+        k = JOB_FILE;
+        s->a1 = q_u32(query, "n", 99);
+        s->a2 = q_u32(query, "off", 0);
+    }
     else if (strcmp(path, "/api/config") == 0)
     {
         k = JOB_CONFIG;
@@ -636,7 +649,58 @@ static void run_job(SLOT *s)
                      (unsigned long)CFG_GetParam(CFG_PARAM_MEAS_NSCANS), saved ? "true" : "false");
         break;
     }
+    case JOB_FILE:
+    {
+        static const char *hw[3] = { "errcorr", "errcorr_prev", "errcorr_factory" };
+        char path[64];
+        FIL fp;
+        UINT br = 0;
+        if (s->a1 < 16)
+            sprintf(path, "%s/%c.osl", g_cfg_osldir, (char)('A' + s->a1));
+        else if (s->a1 < 19)
+            sprintf(path, "%s/%s.osl", g_cfg_osldir, hw[s->a1 - 16]);
+        else
+        {
+            n = -snprintf(b, BODY_MAX, "{\"error\":\"n = 0..18\"}");
+            break;
+        }
+        if (f_open(&fp, path, FA_READ | FA_OPEN_EXISTING) != FR_OK)
+        {
+            n = -snprintf(b, BODY_MAX, "{\"error\":\"absent\"}");
+            break;
+        }
+        if (f_lseek(&fp, s->a2) != FR_OK || f_read(&fp, b, 32768, &br) != FR_OK)
+            br = 0;
+        f_close(&fp);
+        if (s->st == ST_CLOSING || s->pcb == NULL)
+        {
+            slot_close(s);
+            return;
+        }
+        respond(s, 200, "application/octet-stream", b, br, 0);
+        return;
+    }
+    case JOB_CAL:
+    {   /* lecture seule : fichier OSL choisi, calibration matérielle à quelques fréquences, copies de sécurité */
+        static const uint32_t fq[] = { 1000000, 7000000, 14000000, 30000000, 50000000, 145000000, 435000000, 1000000000 };
+        int fl = OSL_ErrCorrFiles();
+        n = snprintf(b, BODY_MAX, "{\"osl\":\"%s\",\"osl_valid\":%s,\"hw_loaded\":%s,"
+                     "\"hw_factory_copy\":%s,\"hw_prev_copy\":%s,\"hw\":[",
+                     OSL_GetSelectedName(), OSL_IsSelectedValid() ? "true" : "false",
+                     OSL_IsErrCorrLoaded() ? "true" : "false", (fl & 1) ? "true" : "false", (fl & 2) ? "true" : "false");
+        int first = 1;
+        for (unsigned i = 0; i < sizeof(fq) / sizeof(fq[0]); i++)
+        {
+            float db, deg;
+            if (fq[i] > CFG_GetParam(CFG_PARAM_BAND_FMAX) || !OSL_GetErrCorrAt(fq[i], &db, &deg))
+                continue;
+            n += snprintf(b + n, BODY_MAX - n, "%s{\"f\":%lu,\"db\":%.2f,\"deg\":%.1f}", first ? "" : ",",
+                          (unsigned long)fq[i], db, deg);
+            first = 0;
+        }
+        n += snprintf(b + n, BODY_MAX - n, "]}");
         break;
+    }
     default:
         break;
     }

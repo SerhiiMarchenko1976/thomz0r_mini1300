@@ -120,6 +120,8 @@ static int32_t osl_err_loaded = 0;
 static int32_t osl_tx_loaded = 0;       //TX Calibration (Network Analyzer)
 static int32_t osl_lc_loaded = 0;       //LC Calibration
 
+volatile int OSL_StopRequest = 0; // 2.2-1 : arrêt demandé pendant un balayage d'étalonnage
+
 static const COMPLEX cmplus1 = 1.0f + 0.0fi;
 static const COMPLEX cmminus1 = -1.0f + 0.0fi;
 
@@ -179,9 +181,12 @@ void OSL_LoadErrCorr(void)
     osl_err_loaded = 1;
 }
 
-void OSL_ScanErrCorr(void(*progresscb)(uint32_t))
+// 2.2-1 : balayage seul (en mémoire) ; OSL_StoreErrCorr() l'enregistre avec copies de sécurité,
+// OSL_LoadErrCorr() l'annule. Renvoie 0 si arrêté par OSL_StopRequest.
+int OSL_ScanErrCorrNoStore(void(*progresscb)(uint32_t))
 {
     uint32_t i;
+    OSL_StopRequest = 0;
     for (i = 0; i < OSL_NUM_VALID_ENTRIES; i++)
     {
         uint32_t freq = OSL_GetCalFreqByIdx(i);
@@ -192,14 +197,82 @@ void OSL_ScanErrCorr(void(*progresscb)(uint32_t))
         osl_errCorr[i].phase0 = DSP_MeasuredPhase();
         if (progresscb)
             progresscb((i * 100) / OSL_NUM_VALID_ENTRIES);
+        if (OSL_StopRequest)
+            break;
     }
     GEN_SetMeasurementFreq(0);
-    //Store to file
+    if (OSL_StopRequest)
+    {
+        OSL_StopRequest = 0;
+        OSL_LoadErrCorr(); // on revient à la calibration enregistrée
+        return 0;
+    }
+    osl_err_loaded = 1;
+    return 1;
+}
+
+static int OSL_FileExists(const char *path)
+{
+    FILINFO fi;
+    return f_stat(path, &fi) == FR_OK;
+}
+
+static int OSL_CopyFile(const char *src, const char *dst)
+{
+    FIL fs, fd;
+    static uint8_t buf[512];
+    UINT br, bw;
+    if (f_open(&fs, src, FA_READ | FA_OPEN_EXISTING) != FR_OK)
+        return 0;
+    if (f_open(&fd, dst, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+    {
+        f_close(&fs);
+        return 0;
+    }
+    int ok = 1;
+    for (;;)
+    {
+        if (f_read(&fs, buf, sizeof(buf), &br) != FR_OK) { ok = 0; break; }
+        if (br == 0)
+            break;
+        if (f_write(&fd, buf, br, &bw) != FR_OK || bw != br) { ok = 0; break; }
+    }
+    f_close(&fs);
+    f_close(&fd);
+    return ok;
+}
+
+// bit 0 : copie d'usine (errcorr_factory.osl) ; bit 1 : copie précédente (errcorr_prev.osl) ; bit 2 : errcorr.osl
+int OSL_ErrCorrFiles(void)
+{
+    TCHAR path[64];
+    int r = 0;
+    sprintf(path, "%s/errcorr_factory.osl", g_cfg_osldir);
+    if (OSL_FileExists(path)) r |= 1;
+    sprintf(path, "%s/errcorr_prev.osl", g_cfg_osldir);
+    if (OSL_FileExists(path)) r |= 2;
+    sprintf(path, "%s/errcorr.osl", g_cfg_osldir);
+    if (OSL_FileExists(path)) r |= 4;
+    return r;
+}
+
+// Enregistre la calibration matérielle en mémoire. Avant d'écraser errcorr.osl : copie d'usine
+// (une seule fois, la première) et copie précédente (à chaque fois).
+void OSL_StoreErrCorr(void)
+{
     FRESULT res;
     FIL fp;
-    TCHAR path[64];
-    sprintf(path, "%s/errcorr.osl", g_cfg_osldir);
+    TCHAR path[64], bak[64];
     f_mkdir(g_cfg_osldir);
+    sprintf(path, "%s/errcorr.osl", g_cfg_osldir);
+    if (OSL_FileExists(path))
+    {
+        sprintf(bak, "%s/errcorr_factory.osl", g_cfg_osldir);
+        if (!OSL_FileExists(bak))
+            OSL_CopyFile(path, bak);
+        sprintf(bak, "%s/errcorr_prev.osl", g_cfg_osldir);
+        OSL_CopyFile(path, bak);
+    }
     res = f_open(&fp, path, FA_WRITE | FA_CREATE_ALWAYS);
     if (FR_OK != res)
         CRASHF("Failed to open file %s for write: error %d", path, res);
@@ -209,6 +282,48 @@ void OSL_ScanErrCorr(void(*progresscb)(uint32_t))
         CRASHF("Failed to write file %s: error %d", path, res);
     f_close(&fp);
     osl_err_loaded = 1;
+}
+
+// Échange errcorr.osl et errcorr_prev.osl, puis recharge. Renvoie 1 si fait.
+int OSL_RestorePrevErrCorr(void)
+{
+    TCHAR cur[64], prev[64], tmp[64];
+    sprintf(cur, "%s/errcorr.osl", g_cfg_osldir);
+    sprintf(prev, "%s/errcorr_prev.osl", g_cfg_osldir);
+    sprintf(tmp, "%s/errcorr_tmp.osl", g_cfg_osldir);
+    if (!OSL_FileExists(prev))
+        return 0;
+    f_unlink(tmp);
+    if (OSL_FileExists(cur) && f_rename(cur, tmp) != FR_OK)
+        return 0;
+    if (f_rename(prev, cur) != FR_OK)
+    {
+        f_rename(tmp, cur);
+        return 0;
+    }
+    if (OSL_FileExists(tmp))
+        f_rename(tmp, prev);
+    OSL_LoadErrCorr();
+    return 1;
+}
+
+// Valeurs de la calibration matérielle en mémoire à la fréquence f : rapport en dB, phase en degrés
+int OSL_GetErrCorrAt(uint32_t fhz, float *db, float *deg)
+{
+    int idx = GetIndexForFreq(fhz);
+    if (idx < 0 || idx >= (int)OSL_NUM_VALID_ENTRIES || !osl_err_loaded)
+        return 0;
+    float m = osl_errCorr[idx].mag0;
+    *db = (m > 0.f) ? 20.f * log10f(m) : -99.f;
+    *deg = osl_errCorr[idx].phase0 * 180.f / (float)M_PI;
+    return 1;
+}
+
+// Ancienne fonction : balayage puis enregistrement
+void OSL_ScanErrCorr(void(*progresscb)(uint32_t))
+{
+    if (OSL_ScanErrCorrNoStore(progresscb))
+        OSL_StoreErrCorr();
 }
 
 //Linear interpolation added by OM0IM
@@ -344,7 +459,7 @@ void OSL_Select(int32_t index)
     OSL_LoadFromFile();
 }
 
-void OSL_ScanShort(void(*progresscb)(uint32_t))
+int OSL_ScanShort(void(*progresscb)(uint32_t))
 {
     if (OSL_GetSelected() < 0)
     {
@@ -352,6 +467,7 @@ void OSL_ScanShort(void(*progresscb)(uint32_t))
     }
 
     osl_file_status &= ~OSL_FILE_VALID;
+    OSL_StopRequest = 0;
 
     int i;
     for (i = 0; i < OSL_NUM_VALID_ENTRIES; i++)
@@ -370,12 +486,21 @@ void OSL_ScanShort(void(*progresscb)(uint32_t))
         osl_data[i].gshort = gamma;
         if (progresscb)
             progresscb((i * 100) / OSL_NUM_VALID_ENTRIES);
+        if (OSL_StopRequest)
+            break;
     }
     GEN_SetMeasurementFreq(0);
+    if (OSL_StopRequest)
+    {   // 2.2-1 : arrêté, l'étalon n'est pas compté comme mesuré
+        OSL_StopRequest = 0;
+        osl_file_status &= ~OSL_FILE_SCANNED_SHORT;
+        return 0;
+    }
     osl_file_status |= OSL_FILE_SCANNED_SHORT;
+    return 1;
 }
 
-void OSL_ScanLoad(void(*progresscb)(uint32_t))
+int OSL_ScanLoad(void(*progresscb)(uint32_t))
 {
     if (OSL_GetSelected() < 0)
     {
@@ -383,6 +508,7 @@ void OSL_ScanLoad(void(*progresscb)(uint32_t))
     }
 
     osl_file_status &= ~OSL_FILE_VALID;
+    OSL_StopRequest = 0;
 
     int i;
     for (i = 0; i < OSL_NUM_VALID_ENTRIES; i++)
@@ -401,12 +527,21 @@ void OSL_ScanLoad(void(*progresscb)(uint32_t))
         osl_data[i].gload = gamma;
         if (progresscb)
             progresscb((i * 100) / OSL_NUM_VALID_ENTRIES);
+        if (OSL_StopRequest)
+            break;
     }
     GEN_SetMeasurementFreq(0);
+    if (OSL_StopRequest)
+    {   // 2.2-1 : arrêté, l'étalon n'est pas compté comme mesuré
+        OSL_StopRequest = 0;
+        osl_file_status &= ~OSL_FILE_SCANNED_LOAD;
+        return 0;
+    }
     osl_file_status |= OSL_FILE_SCANNED_LOAD;
+    return 1;
 }
 
-void OSL_ScanOpen(void(*progresscb)(uint32_t))
+int OSL_ScanOpen(void(*progresscb)(uint32_t))
 {
     if (OSL_GetSelected() < 0)
     {
@@ -414,6 +549,7 @@ void OSL_ScanOpen(void(*progresscb)(uint32_t))
     }
 
     osl_file_status &= ~OSL_FILE_VALID;
+    OSL_StopRequest = 0;
 
     int i;
     for (i = 0; i < OSL_NUM_VALID_ENTRIES; i++)
@@ -432,9 +568,18 @@ void OSL_ScanOpen(void(*progresscb)(uint32_t))
         osl_data[i].gopen = gamma;
         if (progresscb)
             progresscb((i * 100) / OSL_NUM_VALID_ENTRIES);
+        if (OSL_StopRequest)
+            break;
     }
     GEN_SetMeasurementFreq(0);
+    if (OSL_StopRequest)
+    {   // 2.2-1 : arrêté, l'étalon n'est pas compté comme mesuré
+        OSL_StopRequest = 0;
+        osl_file_status &= ~OSL_FILE_SCANNED_OPEN;
+        return 0;
+    }
     osl_file_status |= OSL_FILE_SCANNED_OPEN;
+    return 1;
 }
 
 static void OSL_StoreFile(void)
@@ -499,8 +644,60 @@ int32_t OSL_ChangeCurrentOSL(int oslIndex)
 
 
 
-//Calculate OSL correction coefficients and write to flash in place of original values
-void OSL_Calculate(void)
+// 2.2-1 : contrôle d'un étalon mesuré. Les mesures brutes du Mini1300 sont très éloignées des valeurs
+// idéales (un court-circuit brut lit environ +1.6) : on les corrige avec la calibration précédente
+// (copiée par OSL_SnapshotForCheck), puis : |G| moyen de 0,5 à 30 MHz petit -> charge,
+// sinon signe de Re(G) de 0,1 à 1 MHz (peu de rotation due au câble) -> court-circuit ou ouvert.
+// Renvoie 0 court-circuit, 1 charge, 2 ouvert ; -1 sans calibration précédente. g1 : G corrigé vers 1 MHz.
+static S_OSLDATA __attribute__((section (".user_sdram"))) osl_prev[OSL_ENTRIES];
+static int osl_prev_valid = 0;
+
+void OSL_SnapshotForCheck(void)
+{
+    osl_prev_valid = 0;
+    if (OSL_GetSelected() >= 0 && osl_file_loaded != OSL_GetSelected())
+        OSL_LoadFromFile();
+    if (!OSL_IsSelectedValid())
+        return;
+    memcpy(osl_prev, osl_data, sizeof(S_OSLDATA) * OSL_NUM_VALID_ENTRIES);
+    osl_prev_valid = 1;
+}
+
+int OSL_CheckStandard(int which, float complex *g1)
+{
+    if (!osl_prev_valid)
+        return -1;
+    float magSum = 0.f, reSum = 0.f;
+    int nMag = 0, nRe = 0;
+    for (int i = 0; i < (int)OSL_NUM_VALID_ENTRIES; i++)
+    {
+        uint32_t f = OSL_GetCalFreqByIdx(i);
+        if (f > 30000000ul)
+            break;
+        COMPLEX gm = (which == 0) ? osl_data[i].gshort : (which == 1) ? osl_data[i].gload : osl_data[i].gopen;
+        COMPLEX gc = (gm - osl_prev[i].e00) / _cnonz(gm * osl_prev[i].e11 - osl_prev[i].de);
+        if (f <= 1000000ul)
+        {
+            reSum += crealf(gc);
+            nRe++;
+            if (g1)
+                *g1 = gc;
+        }
+        if (f >= 500000ul)
+        {
+            magSum += cabsf(gc);
+            nMag++;
+        }
+    }
+    if (nMag == 0 || nRe == 0)
+        return -1;
+    if (magSum / nMag < 0.6f)
+        return 1;
+    return (reSum / nRe < 0.f) ? 0 : 2;
+}
+
+// Calcul des coefficients en mémoire, sans enregistrer (pour vérifier avant) ; OSL_SaveCalculated() enregistre.
+void OSL_CalculateNoStore(void)
 {
     if (OSL_GetSelected() < 0)
     {
@@ -540,9 +737,19 @@ void OSL_Calculate(void)
         pd->de = result[2];
     }
 
-    //Now store calculated data to file
     osl_file_status = OSL_FILE_VALID;
     osl_file_loaded = OSL_GetSelected();
+}
+
+void OSL_SaveCalculated(void)
+{
+    OSL_StoreFile();
+}
+
+//Calculate OSL correction coefficients and write to flash in place of original values
+void OSL_Calculate(void)
+{
+    OSL_CalculateNoStore();
     OSL_StoreFile();
 }
 
