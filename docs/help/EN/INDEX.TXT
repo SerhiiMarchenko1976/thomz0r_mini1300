@@ -1,5 +1,5 @@
 # Mini1300 help
-Every screen has a "?" button: touch it to open the help page for that screen. Close brings you back exactly where you were.
+Every screen has a "?" key at the bottom, just right of Home (or Back): touch it to open the help page for that screen. Close brings you back exactly where you were.
 
 ## Using the help
 - < and > turn the pages when a help text is long.

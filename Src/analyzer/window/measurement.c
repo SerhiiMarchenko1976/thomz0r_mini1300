@@ -304,7 +304,6 @@ char str[40] = "";
         }
         FONT_Write(FONT_FRAN, Color1, BackGrColor, 0, 158, strl);
     }
-    HELP_ButtonS("SINGLE", 330, 36, 22); //2.3 : aide
 }
 
 //Draw a small (100x30 pixels) VSWR graph for data collected by Scan500()

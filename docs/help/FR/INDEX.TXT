@@ -1,5 +1,5 @@
 # Aide du Mini1300
-Chaque écran a un bouton « ? » : touchez-le pour ouvrir la page d'aide de cet écran. Close referme l'aide et vous ramène exactement où vous étiez.
+Chaque écran a une touche « ? » en bas, juste à droite de Home (ou de Back) : touchez-la pour ouvrir la page d'aide de cet écran. Close referme l'aide et vous ramène exactement où vous étiez.
 
 ## Naviguer dans l'aide
 - < et > tournent les pages quand une aide est longue.

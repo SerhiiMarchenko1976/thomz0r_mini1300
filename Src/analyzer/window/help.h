@@ -17,6 +17,16 @@ void HELP_ButtonS(const char *topic, int x, int y, int size);
 //Same, for a header bar drawn by UI_Header / UI_HeaderH ending at x1: button at its right end.
 void HELP_HeaderButton(const char *topic, int x1, int h);
 
+//2.3 : touche « ? » de la barre du bas.
+//HELP_SetTopic(topic) : sujet d'aide de l'écran courant (0 = aucun). Le bouton Home (ou Back) qui est
+//dessiné ensuite (UI_HomeButton, UI_Button "Back", TEXTBOX "Home"/"Back") cède sa droite à une touche « ? ».
+void HELP_SetTopic(const char *topic);
+const char *HELP_Topic(void);
+//Touche « ? » dans le rectangle (x0,y0)-(x1,y1) inclus, active jusqu'au prochain LCD_FillAll()
+void HELP_Key(const char *topic, int x0, int y0, int x1, int y1);
+//Même chose, rectangle x, y, w, h (comme UI_Button)
+void HELP_BarButton(const char *topic, int x, int y, int w, int h);
+
 //Forgets the "?" button (called by LCD_FillAll: a new screen is being drawn)
 void HELP_ClearZone(void);
 

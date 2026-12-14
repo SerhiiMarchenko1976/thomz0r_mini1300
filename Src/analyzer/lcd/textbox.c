@@ -3,6 +3,8 @@
 #include "touch.h"
 #include "config.h"
 #include "uitheme.h"
+#include "help.h"
+#include <string.h>
 
 //TODO: make it more portable
 #define IS_IN_RAM(ptr) ((uint32_t)ptr >= 0x20000000)
@@ -44,6 +46,11 @@ static void TB_DrawButton(TEXTBOX_t* b)
     if (UI_IsHome(b->text))
     {   //2.3 : même bouton Home partout
         UI_HomeButton(b->x0, b->y0, b->x0 + b->width, b->y0 + b->height);
+        return;
+    }
+    if (UI_HasHelpKey(b->text))
+    {   //2.3 : Back / Cancel and exit + touche « ? » (sujet d'aide de l'écran)
+        UI_ButtonSel(b->x0, b->y0, b->width + 1, b->height + 1, b->text, b->font, TB_Soften(b->bgcolor), 0);
         return;
     }
     LCDColor fill = TB_Soften(b->bgcolor);

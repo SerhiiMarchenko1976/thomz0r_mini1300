@@ -76,5 +76,7 @@ void UI_ButtonSel(int x, int y, int w, int h, const char* label, FONTS font, LCD
 //Coordonnées inclusives. UI_Button / TEXTBOX dessinent ce bouton dès que le libellé est "Home".
 void UI_HomeButton(int x0, int y0, int x1, int y1);
 int UI_IsHome(const char* label);
+//2.3 : 1 si le bouton (Back, Cancel and exit) porte la touche « ? » de l'écran
+int UI_HasHelpKey(const char *label);
 
 #endif

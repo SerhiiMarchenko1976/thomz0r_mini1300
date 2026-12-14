@@ -916,7 +916,8 @@ void CFG_ParamWnd(void)
     LCD_FillAll(UI_BG);
 
     UI_HeaderH("Configuration editor", UI_C_SETTINGS, 479, 30); //2.0: theme A
-    HELP_HeaderButton("CONFIG", 479, 30); //2.3 : bouton d'aide
+
+    HELP_SetTopic("CONFIG"); //2.3 : touche « ? » à côté de Cancel and exit
 
     TEXTBOX_t hbPrevParam = {.x0 = 10, .y0 = 34, .text = " < Prev param ", .font = FONT_FRANBIG,
                              .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = _hit_prev

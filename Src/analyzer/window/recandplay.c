@@ -973,7 +973,6 @@ void RecPlayAudio_Proc(void)
 
     FONT_Write(FONT_FRAN, VERSION_FONT_COLOR, 0, 40, 98, "Voice Keyer & Recorder for SSB,FM,AM");
     FONT_Write(FONT_FRAN, VERSION_FONT_COLOR, 0, 100, 115, "Version 0.5 + By KD8CEC");
-    HELP_ButtonS("VOICE", 8, 114, 26); //2.3 aide
 
     for(;;)
     {

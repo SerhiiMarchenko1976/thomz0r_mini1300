@@ -707,7 +707,6 @@ static void DrawGrid(GRAPHTYPE grType)  //
             */
     }
     LCD_FillRect((LCDPoint){X0 ,Y0+WHEIGHT+1},(LCDPoint){X0 + WWIDTH+2,Y0+WHEIGHT+3},BackGrColor);
-    HELP_ButtonS("SWEEP", 458, 0, 18); //2.3 : aide
 }
 
 
@@ -1843,7 +1842,6 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
     SetColours();
     LCD_FillAll(BackGrColor);
     UI_Header("Tune SWR", UI_C_TUNE, 479); //2.3 (maquette)
-    HELP_HeaderButton("TUNE", 479, 34); //2.3 : bouton d'aide
     DrawTuneGauge(1.f);
     while(TOUCH_IsPressed());
     fxs=CFG_GetParam(CFG_PARAM_MEAS_F);
@@ -2313,7 +2311,6 @@ void MultiSWR_Proc(void){// WK *************************************************
     FONT_Write(FONT_FRAN, HIGHLIGHT_TEXT, 0, 255, 7, "R");
     FONT_Write(FONT_FRAN, UI_TEXT2, 0, 266, 7, "/");
     FONT_Write(FONT_FRAN, Color1, 0, 274, 7, "X");
-    HELP_ButtonS("MULTI", 312, 4, 22); //2.3 : aide
 
     SetFreAndBandByAntennaIndex(CFG_GetParam(CFG_PARAM_MULTI_ANT));
     DrawMultiSWRMenus();
@@ -2981,7 +2978,16 @@ void PANVSWR2_Proc(void)// *****************************************************
 
     TEXTBOX_InitContext(&SWR1);
 
-    TEXTBOX_Append(&SWR1, (TEXTBOX_t*)tb_PANVSWR);
+    {   //2.3 : copie en RAM, TEXTBOX_SetText (Load/Store, Menu1/2...) ne peut pas modifier la table en flash
+        static TEXTBOX_t tb_ram[sizeof(tb_PANVSWR) / sizeof(tb_PANVSWR[0])];
+        const int n = sizeof(tb_PANVSWR) / sizeof(tb_PANVSWR[0]);
+        for (int i = 0; i < n; i++)
+        {
+            tb_ram[i] = tb_PANVSWR[i];
+            tb_ram[i].next = (i + 1 < n) ? (void*)&tb_ram[i + 1] : 0;
+        }
+        TEXTBOX_Append(&SWR1, tb_ram);
+    }
     TEXTBOX_DrawContext(&SWR1);
     DrawFootText();
 
@@ -3124,7 +3130,6 @@ float Cs,Ls,Q;
     Cp-=C0;
     LCD_FillAll(BackGrColor);// LCD_BLACK WK
     UI_Header("Quartz Data", UI_C_QUARTZ, 479);
-    HELP_HeaderButton("QUARTZ", 479, 34); //2.3 : bouton d'aide
     sprintf(str, "Fs = %d  ", Fs);
     FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 20, 60, str);
     sprintf(str, "Fp = %d  ", Fp);
@@ -3168,7 +3173,6 @@ void Quartz_proc(void){
     SetColours();
     LCD_FillAll(BackGrColor);
     UI_Header("Quartz Data", UI_C_QUARTZ, 479);
-    HELP_HeaderButton("QUARTZ", 479, 34); //2.3 : bouton d'aide
     Sleep(1000);
     while(TOUCH_IsPressed());
     fxs=CFG_GetParam(CFG_PARAM_MEAS_F);

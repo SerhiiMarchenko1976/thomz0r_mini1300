@@ -78,6 +78,36 @@ void HELP_ButtonS(const char *topic, int x, int y, int size)
     zx0 = x - m; zy0 = y - m; zx1 = x + size - 1 + m; zy1 = y + size - 1 + m;
 }
 
+static const char *pTopic = 0;
+
+void HELP_SetTopic(const char *topic)
+{
+    pTopic = topic;
+}
+
+const char *HELP_Topic(void)
+{
+    return pTopic;
+}
+
+void HELP_Key(const char *topic, int x0, int y0, int x1, int y1)
+{
+    if (!topic)
+        return;
+    LCD_FillRoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), 6, UI_BTN);
+    LCD_RoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), 6, UI_ACCENT);
+    FONTS f = (y1 - y0 >= 30 && x1 - x0 >= 26) ? FONT_FRANBIG : FONT_FRAN;
+    int w = FONT_GetStrPixelWidth(f, "?"), h = FONT_GetHeight(f);
+    FONT_Write(f, UI_TEXT1, 0, (x0 + x1 + 1) / 2 - w / 2, (y0 + y1 + 1) / 2 - h / 2, "?");
+    zTopic = topic;
+    zx0 = x0; zy0 = y0; zx1 = x1; zy1 = y1;
+}
+
+void HELP_BarButton(const char *topic, int x, int y, int w, int h)
+{
+    HELP_Key(topic, x + 1, y + 1, x + w - 2, y + h - 2);
+}
+
 void HELP_Button(const char *topic, int x, int y)
 {
     HELP_ButtonS(topic, x, y, 28);
@@ -491,7 +521,6 @@ void HELP_SettingsScreen(void)
         }
         LCD_FillAll(UI_BG);
         UI_Header("Help", UI_ACCENT, 479);
-        HELP_HeaderButton("INDEX", 479, 34);
         if (nlangs)
         {
             FONT_Write(FONT_FRAN, UI_TEXT2, 0, 10, 40, "Help language (folders found in /HELP on the SD card):");

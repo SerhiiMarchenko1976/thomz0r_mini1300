@@ -4,6 +4,7 @@
 #include "uitheme.h"
 #include <string.h>
 #include <math.h>
+#include "help.h"
 
 static LCDColor UI_LabelColor(LCDColor fill)
 {
@@ -86,6 +87,12 @@ int UI_IsHome(const char* s)
 void UI_HomeButton(int x0, int y0, int x1, int y1)
 {
     const int r = 6;
+    if (HELP_Topic() && x1 - x0 + 1 >= 46)
+    {   //2.3 : touche « ? » collée à droite du Home
+        int kw = x1 - x0 + 1 >= 100 ? 44 : (x1 - x0 + 1 >= 70 ? 32 : 22);
+        HELP_Key(HELP_Topic(), x1 - kw + 1, y0, x1, y1);
+        x1 -= kw + 2;
+    }
     int h = y1 - y0 + 1, w = x1 - x0 + 1;
     for (int y = y0; y <= y1; y++)
     {
@@ -110,8 +117,29 @@ void UI_HomeButton(int x0, int y0, int x1, int y1)
         LCD_FillRect(LCD_MakePoint(cx - 2, cy + 2), LCD_MakePoint(cx + 2, cy + 8), ic);
         FONT_Write(FONT_FRAN, LCD_WHITE, 0, cx + 18, cy - th / 2, "Home");
     }
+    else if (w >= 26)
+    {   //maison seule
+        int cx = x0 + w / 2;
+        LCDColor ic = LCD_RGB(215, 232, 252);
+        LCD_LineAA(cx - 10, cy - 1, cx, cy - 10, ic, 1.6f);
+        LCD_LineAA(cx, cy - 10, cx + 10, cy - 1, ic, 1.6f);
+        LCD_LineAA(cx - 7, cy - 3, cx - 7, cy + 8, ic, 1.4f);
+        LCD_LineAA(cx + 7, cy - 3, cx + 7, cy + 8, ic, 1.4f);
+        LCD_LineAA(cx - 7, cy + 8, cx + 7, cy + 8, ic, 1.4f);
+        LCD_FillRect(LCD_MakePoint(cx - 2, cy + 2), LCD_MakePoint(cx + 2, cy + 8), ic);
+    }
     else
         FONT_Write(FONT_FRAN, LCD_WHITE, 0, x0 + (w - tw) / 2, cy - th / 2, "Home");
+}
+
+int UI_HasHelpKey(const char *label)
+{
+    if (!HELP_Topic() || !label)
+        return 0;
+    while (*label == ' ') label++;
+    if (strncmp(label, "Back", 4) == 0 && (label[4] == 0 || label[4] == ' '))
+        return 1;
+    return strncmp(label, "Cancel and exit", 15) == 0;
 }
 
 void UI_ButtonSel(int x, int y, int w, int h, const char* label, FONTS font, LCDColor fill, int selected)
@@ -121,6 +149,22 @@ void UI_ButtonSel(int x, int y, int w, int h, const char* label, FONTS font, LCD
         UI_HomeButton(x + 1, y + 1, x + w - 2, y + h - 2);
         return;
     }
+    if (UI_HasHelpKey(label))
+    {   //2.3 : touche « ? » collée à droite de Back / Cancel and exit
+        while (*label == ' ') label++;
+        if (w >= 90)
+        {
+            int kw = h >= 34 ? 44 : 36;
+            HELP_Key(HELP_Topic(), x + w - kw, y + 2, x + w - 3, y + h - 3);
+            w -= kw + 1;
+            if (strncmp(label, "Cancel", 6) == 0 && FONT_GetStrPixelWidth(FONT_FRAN, label) > w - 6)
+                label = "Cancel";
+        }
+        else
+            HELP_Key(HELP_Topic(), x + w + 2, y + 2, x + w + 37, y + h - 3);
+    }
+    if (font == FONT_FRANBIG && FONT_GetStrPixelWidth(font, label) > w - 6)
+        font = FONT_FRAN;
 #if UI_MAQUETTE
     {
         int tw2 = FONT_GetStrPixelWidth(font, label);

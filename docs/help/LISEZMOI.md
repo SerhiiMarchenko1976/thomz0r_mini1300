@@ -1,6 +1,6 @@
 # Aide intégrée du Mini1300 (2.3)
 
-Chaque écran a un bouton « ? » qui ouvre la page d'aide de cet écran. Les pages sont sur la carte microSD,
+Chaque écran a une touche « ? » dans la barre du bas, à droite de Home ou Back (pas sur le menu principal ni sur Settings), qui ouvre la page d'aide de cet écran. Les pages sont sur la carte microSD,
 une langue par dossier :
 
 ```

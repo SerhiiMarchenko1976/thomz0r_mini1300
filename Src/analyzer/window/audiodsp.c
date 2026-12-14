@@ -501,7 +501,6 @@ void ApplyCoeffs(uint32_t targetFreq)
 
     FONT_Write(FONT_FRAN, TextColor, 0, 10, 191, buffInfo);
     FONT_Write(FONT_FRANBIG, TextColor, 0, 10, 202, buff);
-    HELP_ButtonS("AUDIODSP", 256, 191, 17); //2.3 aide
 }
 
 void ApplyCoeffs_HPF(uint32_t targetFreq)

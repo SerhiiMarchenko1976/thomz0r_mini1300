@@ -462,7 +462,7 @@ bool PanFreqWindow(uint32_t *pFkhz, BANDSPAN *pBs)
     TEXTBOX_Append(&fctx, (TEXTBOX_t*)tb_pan); //Append the very first element of the list in the flash.
                                                       //It is enough since all the .next fields are filled at compile time.
     TEXTBOX_DrawContext(&fctx);
-    HELP_ButtonS("PANFREQ", 344, 6, 30); //2.3 aide
+    HELP_BarButton("PANFREQ", 98, 2, 40, 38); //2.3 : touche « ? » à côté de Cancel
 
     Show_F();
     while(TOUCH_IsPressed());

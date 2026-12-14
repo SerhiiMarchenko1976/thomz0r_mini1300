@@ -6,4 +6,4 @@ Quatre étalonnages. Seul le premier est à refaire de temps en temps ; les autr
 - |S21| Gain Calibration : référence 0 dB pour S21 Gain.
 - Oscillator Test : fréquence maximale du synthétiseur.
 
-Chaque écran d'étalonnage a son propre « ? ». Back revient à Settings.
+Chaque écran d'étalonnage a sa propre touche « ? », à droite de Cancel ou Back. Back revient à Settings.

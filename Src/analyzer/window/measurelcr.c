@@ -310,7 +310,6 @@ static void DisplayCalInfo()
     {
         FONT_Print(FONT_FRAN, UI_BAD, BACK_COLOR, CALINFO_LEFT, 140, "Probe cal: NO");
     }
-    HELP_ButtonS("LCMETER", 346, 160, 26); //2.3 aide
 }
 
 //static uint32_t fx = 14000000ul; //Scan range start frequency, in Hz

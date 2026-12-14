@@ -80,12 +80,17 @@ static void cal_screen(const char *title, LCDColor accent)
 {
     LCD_FillAll(UI_BG);
     UI_Header(title, accent, 479);
-    HELP_HeaderButton(accent == CAL_HWCOL ? "HWCAL" : "OSL", 479, 34); //2.3 : bouton d'aide
+    HELP_SetTopic(accent == CAL_HWCOL ? "HWCAL" : "OSL"); //2.3 : touche « ? » à côté de Cancel / Back
     nbtns = 0;
 }
 
 static void cal_btn(int x, int w, const char *label, LCDColor fill, int id)
 {
+    if (x == 0 && id == 0 && HELP_Topic() && strcmp(label, "Cancel") == 0)
+    {   //2.3 : touche « ? » collée à droite de Cancel
+        HELP_Key(HELP_Topic(), w - 40, BTN_Y + 2, w - 3, BTN_Y + BTN_H - 3);
+        w -= 42;
+    }
     UI_Button(x, BTN_Y, w, BTN_H, label, FONT_FRANBIG, fill);
     if (nbtns < MAXBTN)
         btns[nbtns++] = (CALBTN){ x, BTN_Y, w, BTN_H, id };
@@ -736,7 +741,7 @@ void OSL_CalTXCorr(void)
     while (TOUCH_IsPressed());
 
     UI_Header("TX (S2) Strength Calibration", UI_C_S21, 479);
-    HELP_HeaderButton("S21CAL", 479, 34); //2.3 : bouton d'aide
+    HELP_SetTopic("S21CAL"); //2.3 : touche « ? » à côté de Back
     FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, 10, 50, "Connect S1 and S2 with coaxial cable and hit Start button");
 
     TEXTBOX_InitContext(&osl_ctx);

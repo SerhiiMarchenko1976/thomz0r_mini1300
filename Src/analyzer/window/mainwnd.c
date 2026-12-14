@@ -280,9 +280,9 @@ void Reload_Proc(void){// WK ***************************************************
     TEXTBOX_InitContext(&fctx);
     TEXTBOX_Append(&fctx, (TEXTBOX_t*)tb_reload); //Append the very first element of the list in the flash.
                                                       //It is enough since all the .next fields are filled at compile time.
+    HELP_SetTopic("SNAPSHOT"); //2.3 : touche « ? » à côté de Home
     TEXTBOX_DrawContext(&fctx);
     UI_HeaderH("Snapshots", UI_C_SNAPSHOT, 380, 30);// 2.0
-    HELP_HeaderButton("SNAPSHOT", 380, 30); //2.3 : bouton d'aide
     newLoad=0;
     EndFlag=0;
 
@@ -325,7 +325,6 @@ void Reload_Proc(void){// WK ***************************************************
             TEXTBOX_Append(&fctx, (TEXTBOX_t*)tb_reload); //Append the very first element of the list in the flash.
             TEXTBOX_DrawContext(&fctx);
             UI_HeaderH("Snapshots", UI_C_SNAPSHOT, 380, 30);// 2.0
-            HELP_HeaderButton("SNAPSHOT", 380, 30); //2.3 : bouton d'aide
             Pmax=SCREENSHOT_SelectFileNames(12*(Page-1));
             if(11>Pmax) EndFlag=1;
             LCD_Rectangle(LCD_MakePoint(0,Line*16+31), LCD_MakePoint(280,(Line%12)*16+16+32),UI_ACCENT); //2.3 (maquette)
@@ -507,7 +506,7 @@ int counter11;
     PROTOCOL_Reset();
     InitVoltage();
 
-    FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_ButtonS("MAIN", 450, 26, 21); //2.3 : aide
+    FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_SetTopic(0); //2.3 : pas d'aide sur le menu principal
 
     counter11=98;
 
@@ -538,56 +537,71 @@ int counter11;
 
                 //LINE 1
                 case BTN_SINGLE :
+                    HELP_SetTopic("SINGLE"); //2.3 : touche « ? » de la barre du bas
                     Single_Frequency_Proc();
                     break;
                 case BTN_SWEEP  :
+                    HELP_SetTopic("SWEEP"); //2.3 : touche « ? » de la barre du bas
                     PANVSWR2_Proc();
                     break;
                 case BTN_MULTISWR :
+                    HELP_SetTopic("MULTI"); //2.3 : touche « ? » de la barre du bas
                     MultiSWR_Proc();
                     break;
                 case BTN_TUNESWR :
+                    HELP_SetTopic("TUNE"); //2.3 : touche « ? » de la barre du bas
                     Tune_SWR_Proc();
                     break;
                 case BTN_TDR :
+                    HELP_SetTopic("TDR"); //2.3 : touche « ? » de la barre du bas
                     TDR_Proc();
                     break;
 
                 //LINE 2
                 case BTN_FIND :
+                    HELP_SetTopic("FINDFREQ"); //2.3 : touche « ? » de la barre du bas
                     SPECTR_FindFreq();
                     break;
                 case BTN_QUARTZ :
+                    HELP_SetTopic("QUARTZ"); //2.3 : touche « ? » de la barre du bas
                     Quartz_proc();
                     break;
                 case BTN_RFGEN :
+                    HELP_SetTopic("RFGEN"); //2.3 : touche « ? » de la barre du bas
                     GENERATOR_Window_Proc();
                     break;
                 case BTN_SNAPSHOT :
+                    HELP_SetTopic("SNAPSHOT"); //2.3 : touche « ? » de la barre du bas
                     Reload_Proc();
                     break;
                 case BTN_USB :
+                    HELP_SetTopic("VOICE"); //2.3 : touche « ? » de la barre du bas
                     RecPlayAudio_Proc();
                     break;
 
                 case BTN_LC :
+                    HELP_SetTopic("LCMETER"); //2.3 : touche « ? » de la barre du bas
                     Measure_LCR_Proc();
                     break;
 
                 //LINE 3
                 case BTN_CONFIG :
+                    HELP_SetTopic(0);
                     MenuSettings();
                     break;
                 case BTN_DSP :
                     //FFTWND_Proc();
+                    HELP_SetTopic("AUDIODSP"); //2.3 : touche « ? » de la barre du bas
                     AudioDSP_Proc();
                     break;
 
                 case BTN_TRACKER :
+                    HELP_SetTopic("S21"); //2.3 : touche « ? » de la barre du bas
                     Track_Proc();
                     break;
 
                 case BTN_WSPR :
+                    HELP_SetTopic("WSPR"); //2.3 : touche « ? » de la barre du bas
                     WeakSignal_Proc();
                     break;
                 }
@@ -603,7 +617,7 @@ int counter11;
                 PROTOCOL_Reset();
 
                 //Write Version Number
-                FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_ButtonS("MAIN", 450, 26, 21); //2.3 : aide
+                FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_SetTopic(0); //2.3 : pas d'aide sur le menu principal
 
                 Voltage();  //reduce delay time for display voltage information
                 DisplayVoltage();
@@ -622,7 +636,7 @@ int counter11;
             TEXTBOX_DrawContext(&main_ctx);
             LCD_ShowActiveLayerOnly();
             PROTOCOL_Reset();
-            FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_ButtonS("MAIN", 450, 26, 21); //2.3 : aide
+            FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_SetTopic(0); //2.3 : pas d'aide sur le menu principal
             Voltage();
             DisplayVoltage();
             DateTime();
@@ -730,7 +744,7 @@ static void Colours_StatusLine(void){
 static void Colours_Status(void){
     LCD_FillAll(UI_BG);
     UI_Header("Colours / Beep", LCD_RGB(156, 39, 176), 479);
-    HELP_HeaderButton("COLOURS", 479, 34); //2.3 : bouton d'aide
+    HELP_SetTopic("COLOURS"); //2.3 : touche « ? » à côté de Back
     Colours_StatusLine();
 }
 
@@ -970,13 +984,13 @@ static void MenuAccu(void){
     rqExit3=0;
     VoltCase=0;
     LCD_FillAll(UI_BG);
+    HELP_SetTopic("ACCU"); //2.3 : touche « ? » à côté de Home
     TEXTBOX_InitContext(&menu3_ctx);
     TEXTBOX_Append(&menu3_ctx, (TEXTBOX_t*)volt_menu);
     TEXTBOX_DrawContext(&menu3_ctx);
     Volt_max_Display=CFG_GetParam(CFG_PARAM_Volt_max_Display);
     Volt_min_Display=CFG_GetParam(CFG_PARAM_Volt_min_Display);
     ShowVoltage();
-    HELP_ButtonS("ACCU", 442, 162, 30); //2.3 aide
  for(;;)
     {
         Sleep(0); //for autosleep to work
@@ -1170,7 +1184,7 @@ static void MenuRTC_Draw(void)
 {
     LCD_FillAll(UI_BG);
     UI_Header("Date / Time", LCD_RGB(255, 152, 0), 479);
-    HELP_HeaderButton("DATETIME", 479, 34); //2.3 : bouton d'aide
+    HELP_SetTopic("DATETIME"); //2.3 : touche « ? » à côté de Back
     UI_Button(20, 94, 210, 38, "Set by NTP", FONT_FRANBIG, UI_OK);
     UI_Button(250, 94, 210, 38, "Set manually", FONT_FRANBIG, UI_BTN);
     FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 22, 147, "Time zone");
@@ -1337,7 +1351,7 @@ static const TEXTBOX_t tb_menu1[] = {
 static void MenuSettings_Draw(void){
     LCD_FillAll(UI_BG);
     UI_Header("Settings", UI_C_SETTINGS, 479);
-    HELP_HeaderButton("SETTINGS", 479, 34); //2.3 : bouton d'aide
+    HELP_SetTopic(0); //2.3 : pas d'aide sur l'écran Settings
     TEXTBOX_DrawContext(&menu1_ctx);
 }
 
@@ -1429,7 +1443,7 @@ uint32_t fmax1,fmax2,fmax3,k;
     TEXTBOX_Append(&osci_ctx, &hbSave1);
     LCD_FillAll(UI_BG); //2.3 (maquette)
     UI_Header("Oscillator Test (Fmax)", UI_C_SNAPSHOT, 479);
-    HELP_HeaderButton("OSCTEST", 479, 34); //2.3 : bouton d'aide
+    HELP_SetTopic("OSCTEST"); //2.3 : touche « ? » à côté de Cancel
     TEXTBOX_DrawContext(&osci_ctx);
     GEN_Init();
     SImax=CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
@@ -1500,7 +1514,7 @@ static void MenuCalibration(void){
     rqExit1=false;
     LCD_FillAll(UI_BG);
     UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
-    HELP_HeaderButton("CALIB", 479, 34); //2.3 : bouton d'aide
+    HELP_SetTopic("CALIB"); //2.3 : touche « ? » à côté de Back
     //Initialize textbox context
     TEXTBOX_InitContext(&menu2_ctx);
 //HW calibration menu
@@ -1516,7 +1530,7 @@ static void MenuCalibration(void){
             Sleep(0);
             LCD_FillAll(UI_BG);
             UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
-            HELP_HeaderButton("CALIB", 479, 34); //2.3 : bouton d'aide
+            HELP_SetTopic("CALIB"); //2.3 : touche « ? » à côté de Back
             TEXTBOX_DrawContext(&menu2_ctx);
             if (rqExitR)
             {
