@@ -35,6 +35,7 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
   l'affichage, orange enregistre ou rappelle.
 - **Sweep** : une seule barre du bas, avec de plus gros boutons (plus de Menu1 / Menu2).
 - **Single Freq.** : la barre de progression ne scintille plus ; un gros changement d'impédance s'affiche tout de suite.
+- **Tension batterie** : les réglages Accu sont enregistrés en sortant par Home ; rien n'est affiché quand l'affichage est coupé.
 
 ### Corrections de la relecture (2.2-2)
 - **Assistant OSL** : la charge est aussi contrôlée sur sa valeur. Si elle lit à plus de 20 % de la valeur choisie

@@ -35,6 +35,7 @@ Complete manual for version 2.x (every screen, calibration, network, firmware up
   the display, orange saves or recalls.
 - **Sweep**: one bottom bar with bigger buttons (no more Menu1 / Menu2).
 - **Single Freq.**: no more flicker of the progress bar; a big change of impedance shows at once.
+- **Battery voltage**: Accu settings are saved when you leave with Home; nothing is shown when the display is off.
 
 ### Review fixes (2.2-2)
 - **OSL assistant**: the load is now checked for its value too. If it reads more than 20 % away from the value set

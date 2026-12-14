@@ -3,7 +3,7 @@
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
 Dernière mise à jour : 2026-12-14 (2.3).
 
-**2.3 (2026-12-14, tag `v2.3`, binaire SHA-256 `c3c4e3a4…a870`)** = 2.2-2 + nouvel aspect + aide intégrée.
+**2.3 (2026-12-14, tag `v2.3`, binaire SHA-256 `5cfb6be3…e15a`)** = 2.2-2 + nouvel aspect + aide intégrée.
 - Style « maquette » sur tous les écrans (`UI_MAQUETTE` dans `uitheme.h`, 0 = aspect 2.2-2).
 - Aide : pages texte sur la carte SD, `/HELP/<LANG>/<SUJET>.TXT` (UTF-8, format dans `docs/help/LISEZMOI.md`),
   paquets générés par `docs/help/build_help.py` (`dist/help-xx.zip`). Langue dans Settings > Help
@@ -16,6 +16,7 @@ Dernière mise à jour : 2026-12-14 (2.3).
 - Sweep : barre sur une ligne (boutons de 34 px), `WHEIGHT` 188, table des boutons copiée en RAM
   (`TEXTBOX_SetText` sur une table en flash n'est pas fiable avec le cache du M7).
 - Single Freq. : barre de progression en double tampon, plus de remise à zéro sur grosse variation d'impédance.
+- Tension batterie (bug d'origine) : Home d'Accu Settings enregistre MaxV / MinV ; rien d'affiché quand l'affichage est coupé.
 
 **2.2-2 (2026-12-13, tag `v2.2-2`, binaire SHA-256 `5862c15b…833b`)** = 2.2-1 + corrections de la relecture :
 contrôle de la valeur de la charge dans l'assistant OSL (écart > 20 % avec la calibration précédente), pas de Save HW
