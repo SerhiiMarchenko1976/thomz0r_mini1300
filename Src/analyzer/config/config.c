@@ -399,7 +399,7 @@ void CFG_Init_additions(void){// wk 21.01.2019
     CFG_SetParam(CFG_PARAM_TDR_VF, 66);
     CFG_SetParam(CFG_PARAM_MULTI_F1, 3600000);
     CFG_SetParam(CFG_PARAM_MULTI_BW1, 100000);
-    CFG_SetParam(CFG_PARAM_Volt_max_Display, 4000);
+    CFG_SetParam(CFG_PARAM_Volt_max_Display, 4200); //2.3 : 4,20 V (Li-ion chargé)
     CFG_SetParam(CFG_PARAM_Volt_min_Display, 3100);
     CFG_SetParam(CFG_PARAM_Daylight,0);              // Daylight (1)  Inhouse  (0)
     CFG_SetParam(CFG_PARAM_Fatlines,0);              // Fat Lines (1) Thin Lines (0)
@@ -454,7 +454,7 @@ void CFG_Init(void)
     CFG_SetParam(CFG_PARAM_SI5351_MAX_FREQ, 200000000ul);
     CFG_SetParam(CFG_PARAM_SI5351_CAPS, 3);
     CFG_SetParam(CFG_PARAM_TDR_VF, 66);
-    CFG_SetParam(CFG_PARAM_Volt_max_Display, 4000);
+    CFG_SetParam(CFG_PARAM_Volt_max_Display, 4200); //2.3 : 4,20 V (Li-ion chargé)
     CFG_SetParam(CFG_PARAM_Volt_min_Display, 3100);
 
     CFG_SetParam(CFG_PARAM_Daylight,0);              // Daylight (1)  Inhouse  (0)

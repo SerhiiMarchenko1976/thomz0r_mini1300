@@ -3,7 +3,7 @@
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
 Dernière mise à jour : 2026-12-14 (2.3).
 
-**2.3 (2026-12-14, tag `v2.3`, binaire SHA-256 `5cfb6be3…e15a`)** = 2.2-2 + nouvel aspect + aide intégrée.
+**2.3 (2026-12-14, tag `v2.3`, binaire SHA-256 `51f5c40a…4b89`)** = 2.2-2 + nouvel aspect + aide intégrée.
 - Style « maquette » sur tous les écrans (`UI_MAQUETTE` dans `uitheme.h`, 0 = aspect 2.2-2).
 - Aide : pages texte sur la carte SD, `/HELP/<LANG>/<SUJET>.TXT` (UTF-8, format dans `docs/help/LISEZMOI.md`),
   paquets générés par `docs/help/build_help.py` (`dist/help-xx.zip`). Langue dans Settings > Help
