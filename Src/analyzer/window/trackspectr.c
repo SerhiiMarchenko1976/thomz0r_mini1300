@@ -426,8 +426,8 @@ static void Scan21(int selector)
         valuesmI[i] = inputMI;
         valuesdBI[i] = freq1;   //OSL_TXTodB(freq1, inputMI);   //
 
-        LCD_SetPixel(LCD_MakePoint(X0 + i, 135), LCD_BLUE);// progress line
-        LCD_SetPixel(LCD_MakePoint(X0 + i, 136), LCD_BLUE);
+        LCD_SetPixel(LCD_MakePoint(X0 + i, 135), UI_ACCENT);// progress line
+        LCD_SetPixel(LCD_MakePoint(X0 + i, 136), UI_ACCENT);
     }
 
     for(i = 0; i <= WWIDTH; i++)
@@ -435,7 +435,7 @@ static void Scan21(int selector)
         valuesdBI[i] = OSL_TXTodB(valuesdBI[i], valuesmI[i]);
     }
 
-    FONT_Write(FONT_FRAN, LCD_RED, LCD_BLACK, 420, 0, "     ");
+    FONT_Write(FONT_FRAN, UI_BAD, BackGrColor, 420, 0, "     ");
     GEN_SetMeasurementFreq(0);
     isMeasured = 1;
 }
@@ -872,7 +872,7 @@ static void save_snapshot(void)
 
     //DrawSavedText();
     //static const char* txt = "  Snapshot saved  ";
-    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(0, 60, 0), 165,  Y0 + WHEIGHT + 16 + 16, "  Snapshot saved  ");
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_OK, 165,  Y0 + WHEIGHT + 16 + 16, "  Snapshot saved  ");
     TRACK_DrawFootText();
     DrawAutoText();
 
@@ -981,7 +981,7 @@ void Track_Proc(void)
                     autofast = 0;
                 }
 
-                FONT_Write(FONT_FRANBIG, LCD_RED, LCD_BLACK, 180, 100, "  Scanning...  ");
+                FONT_Write(FONT_FRANBIG, UI_WARN, BackGrColor, 180, 100, "  Scanning...  ");
                 Scan21(0);
                 redrawRequired = 1;
             }

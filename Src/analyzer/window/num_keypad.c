@@ -16,6 +16,7 @@
 #include "num_keypad.h"
 #include "textbox.h"
 #include "mainwnd.h"
+#include "uitheme.h" //2.3 (maquette)
 
 extern void Sleep(uint32_t);
 
@@ -43,22 +44,22 @@ static uint32_t edited = 0;
 
 static void Show_value(uint8_t col) {
 uint8_t x;
-uint32_t color = LCD_GREEN;
+uint32_t color = UI_TEXT1;
     if(col==0)
-        color = LCD_GREEN;
-    else color = LCD_RED;
+        color = UI_TEXT1;
+    else color = UI_BAD;
     if(max_len>4)
         sprintf(txtbuf, "%08u", value);// date
     else sprintf(txtbuf, "%04u", value);// time
     if (value < minvalue || value > maxvalue)
-        color = LCD_RED;
-    LCD_FillRect((LCDPoint){0,0},(LCDPoint){240,38}, LCD_BLACK);
-    FONT_Write(FONT_FRANBIG, color, LCD_BLACK, 10, 2, txtbuf);
+        color = UI_BAD;
+    LCD_FillRect((LCDPoint){0,0},(LCDPoint){240,38}, UI_BG);
+    FONT_Write(FONT_FRANBIG, color, UI_BG, 10, 2, txtbuf);
 
     x=10+(max_len-CurPos)*17;
-    if(x>17) LCD_FillRect((LCDPoint){x-17,34},(LCDPoint){x+35,38}, LCD_BLACK);//delete the old cursor
-    else LCD_FillRect((LCDPoint){x,34},(LCDPoint){x+35,38}, LCD_BLACK);//delete the old cursor
-    LCD_FillRect((LCDPoint){x,34},(LCDPoint){x+16,38}, LCD_WHITE);// Set new cursor
+    if(x>17) LCD_FillRect((LCDPoint){x-17,34},(LCDPoint){x+35,38}, UI_BG);//delete the old cursor
+    else LCD_FillRect((LCDPoint){x,34},(LCDPoint){x+35,38}, UI_BG);//delete the old cursor
+    LCD_FillRect((LCDPoint){x,34},(LCDPoint){x+16,38}, UI_ACCENT);// Set new cursor
 }
 
 static uint8_t testValue(void){
@@ -161,29 +162,29 @@ static void KeybHitCancelCb(void)
 //should be properly filled during the compile time
 static const TEXTBOX_t tb_keybd[] = {
     (TEXTBOX_t){ .x0 = KBDX(0), .y0 = KBDY(0), .text = "1", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLUE, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[1] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[1] },
     (TEXTBOX_t){ .x0 = KBDX(1), .y0 = KBDY(0), .text = "2", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLUE, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[2] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[2] },
     (TEXTBOX_t){ .x0 = KBDX(2), .y0 = KBDY(0), .text = "3", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLUE, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[3] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[3] },
     (TEXTBOX_t){ .x0 = KBDX(0), .y0 = KBDY(1), .text = "4", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLUE, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[4] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[4] },
     (TEXTBOX_t){ .x0 = KBDX(1), .y0 = KBDY(1), .text = "5", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLUE, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[5] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[5] },
     (TEXTBOX_t){ .x0 = KBDX(2), .y0 = KBDY(1), .text = "6", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLUE, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[6] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[6] },
     (TEXTBOX_t){ .x0 = KBDX(0), .y0 = KBDY(2), .text = "7", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLUE, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[7] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[7] },
     (TEXTBOX_t){ .x0 = KBDX(1), .y0 = KBDY(2), .text = "8", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLUE, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[8] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[8] },
     (TEXTBOX_t){ .x0 = KBDX(2), .y0 = KBDY(2), .text = "9", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLUE, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[9] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[9] },
     (TEXTBOX_t){ .x0 = KBDX(0), .y0 = KBDY(3), .text = "<", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_RGB(200,0,0), .cb = KeybHitLeftCb, .next = (void*)&tb_keybd[10] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN /*2.3 maquette, était rouge*/, .cb = KeybHitLeftCb, .next = (void*)&tb_keybd[10] },
     (TEXTBOX_t){ .x0 = KBDX(1), .y0 = KBDY(3), .text = "0", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLUE, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[11] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybd[11] },
     (TEXTBOX_t){ .x0 = KBDX(2), .y0 = KBDY(3), .text = ">", .font = FONT_FRANBIG, .width = KEYW, .height = KEYH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_RGB(200,0,0), .cb = KeybHitRightCb, .next = (void*)&tb_keybd[12] },
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN /*2.3 maquette, était rouge*/, .cb = KeybHitRightCb, .next = (void*)&tb_keybd[12] },
     (TEXTBOX_t){ .x0 = KBDX(3)+40, .y0 = KBDY(3) + 4, .text = "Cancel", .font = FONT_FRANBIG, .border = 1, .center = 1, .width = 90, .height = 32,
                  .fgcolor = LCD_BLUE, .bgcolor = LCD_YELLOW, .cb = KeybHitCancelCb, .next = (void*)&tb_keybd[13] },
     (TEXTBOX_t){ .x0 = KBDX(3) + 150, .y0 = KBDY(3) + 4, .text = "OK", .font = FONT_FRANBIG, .border = 1, .center = 1, .width = 90, .height = 32,
@@ -203,8 +204,8 @@ uint32_t NumKeypad(uint32_t initial, uint32_t min_value, uint32_t max_value, con
     value = initial;
     edited = 0;
 
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, LCD_BLACK, KBDX0+240, 0, "                            ");
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, LCD_BLACK, KBDX0+240, 0, header_text);
+    FONT_Write(FONT_FRANBIG, LCD_WHITE, UI_BG, KBDX0+240, 0, "                            ");
+    FONT_Write(FONT_FRANBIG, LCD_WHITE, UI_BG, KBDX0+240, 0, header_text);
 
     CurPos=0;
     if(initial>2359) sprintf(txtbuf, "%08u", value);

@@ -19,6 +19,7 @@
  *******************************************************************************/
 
 #include <stdint.h>
+#include "uitheme.h" //2.3 (maquette)
 #include <stdio.h>
 #include <math.h>
 #include <complex.h>
@@ -45,8 +46,8 @@
 #include "audioirq.h"
 
 #define BACK_COLOR LCD_RGB(30, 33, 42) /*2.3 maquette, était (10,52,74)*/
-#define SELECT_FREQ_COLOR LCD_RGB(255, 127, 39)
-#define SELECT_PROTOCOL_COLOR LCD_RGB(255, 30, 30)
+#define SELECT_FREQ_COLOR UI_WARN /*2.3 maquette, était (255,127,39)*/
+#define SELECT_PROTOCOL_COLOR UI_BAD /*2.3 maquette, était (255,30,30)*/
 
 #define GRAPH_TOP               0
 #define GRAPH_BOTTOM            70
@@ -274,7 +275,7 @@ void DSP_LoadInformation(void)
 #define INFO_LINE2 183
 
 //#define TITLE_COLOR LCD_RGB(0, 63, 119)
-#define TITLE_COLOR LCD_RGB(2, 26, 39)
+#define TITLE_COLOR LCD_RGB(48, 53, 66) /*2.3 maquette, était (2,26,39)*/
 
 void dspMenuDraw(void)
 {
@@ -309,16 +310,16 @@ void dspMenuDraw(void)
 
     FONT_Write(FONT_FRAN, *nowSelectedFilter == DSP_FILTER_BPF ? SELECT_FREQ_COLOR : TextColor, 0, dspMenus[MENU_BPF][BUTTON_LEFT] + 20, dspMenus[MENU_BPF][BUTTON_TOP] + 10, bpfBuff);
     LCD_FillRect(LCD_MakePoint(dspMenus[MENU_BPF][BUTTON_LEFT] + 5, dspMenus[MENU_BPF][BUTTON_TOP] + 8),
-                 LCD_MakePoint(dspMenus[MENU_BPF][BUTTON_LEFT] + 15, dspMenus[MENU_BPF][BUTTON_TOP] + 27), *nowSelectedFilter == DSP_FILTER_BPF ? LCD_BLUE : LCD_RGB(50, 50, 50));
+                 LCD_MakePoint(dspMenus[MENU_BPF][BUTTON_LEFT] + 15, dspMenus[MENU_BPF][BUTTON_TOP] + 27), *nowSelectedFilter == DSP_FILTER_BPF ? UI_ACCENT : UI_GRID2);
 
     FONT_Write(FONT_FRAN, *nowSelectedFilter == DSP_FILTER_USER ? SELECT_FREQ_COLOR : TextColor, 0, dspMenus[MENU_USERFILTER][BUTTON_LEFT] + 20, dspMenus[MENU_USERFILTER][BUTTON_TOP] + 10, "User Filter");
 
     LCD_FillRect(LCD_MakePoint(dspMenus[MENU_USERFILTER][BUTTON_LEFT] + 5, dspMenus[MENU_USERFILTER][BUTTON_TOP] + 8),
-                 LCD_MakePoint(dspMenus[MENU_USERFILTER][BUTTON_LEFT] + 15, dspMenus[MENU_USERFILTER][BUTTON_TOP] + 27), *nowSelectedFilter == DSP_FILTER_USER ? LCD_BLUE : LCD_RGB(50, 50, 50));
+                 LCD_MakePoint(dspMenus[MENU_USERFILTER][BUTTON_LEFT] + 15, dspMenus[MENU_USERFILTER][BUTTON_TOP] + 27), *nowSelectedFilter == DSP_FILTER_USER ? UI_ACCENT : UI_GRID2);
 
     FONT_Write(FONT_FRAN, *nowSelectedFilter == DSP_FILTER_NONE ? SELECT_FREQ_COLOR : TextColor, 0, dspMenus[MENU_BYPASS][BUTTON_LEFT] + 20, dspMenus[MENU_BYPASS][BUTTON_TOP] + 10, "Pass through");
     LCD_FillRect(LCD_MakePoint(dspMenus[MENU_BYPASS][BUTTON_LEFT] + 5, dspMenus[MENU_BYPASS][BUTTON_TOP] + 8),
-                 LCD_MakePoint(dspMenus[MENU_BYPASS][BUTTON_LEFT] + 15, dspMenus[MENU_BYPASS][BUTTON_TOP] + 27), *nowSelectedFilter == DSP_FILTER_NONE ? LCD_BLUE : LCD_RGB(50, 50, 50));
+                 LCD_MakePoint(dspMenus[MENU_BYPASS][BUTTON_LEFT] + 15, dspMenus[MENU_BYPASS][BUTTON_TOP] + 27), *nowSelectedFilter == DSP_FILTER_NONE ? UI_ACCENT : UI_GRID2);
 
 
     //Freq Menu
@@ -490,12 +491,12 @@ void ApplyCoeffs(uint32_t targetFreq)
     }
 
     //LCD_FillRect(LCD_MakePoint(0, 190), LCD_MakePoint(275, 234), LCD_RGB(45, 45, 45));
-    LCD_FillRect(LCD_MakePoint(0, 190), LCD_MakePoint(275, 234), LCD_RGB(8, 34, 47));
+    LCD_FillRect(LCD_MakePoint(0, 190), LCD_MakePoint(275, 234), UI_CARD); /*2.3 maquette, était (8,34,47)*/
 
-    LCD_HLine(LCD_MakePoint(0, 190), 479, LCD_BLACK);
-    LCD_VLine(LCD_MakePoint(0, 190),  235, LCD_BLACK);
-    LCD_HLine(LCD_MakePoint(0, 234), 479, LCD_WHITE);
-    LCD_VLine(LCD_MakePoint(479, 234),  234, LCD_WHITE);
+    LCD_HLine(LCD_MakePoint(0, 190), 479, UI_GRID2);
+    LCD_VLine(LCD_MakePoint(0, 190),  235, UI_GRID2);
+    LCD_HLine(LCD_MakePoint(0, 234), 479, UI_GRID2);
+    LCD_VLine(LCD_MakePoint(479, 234),  234, UI_GRID2);
 
     FONT_Write(FONT_FRAN, TextColor, 0, 10, 191, buffInfo);
     FONT_Write(FONT_FRANBIG, TextColor, 0, 10, 202, buff);
@@ -590,8 +591,22 @@ void SetFFTFilter(uint8_t newFilter, arm_biquad_cascade_df2T_instance_f32 instMa
 extern void BSP_LCD_HLineShift(uint16_t startYY, uint16_t endYY, uint16_t startXX,  uint16_t endXX);
 extern void BSP_LCD_DrawColorLine(uint16_t posYY, uint16_t startXX,  uint16_t endXX, uint32_t *lineColorInfoBuff);
 
+#define WF_MIX(a, b, t) ((int)(a) + ((int)(b) - (int)(a)) * (int)(t) / 255)
+#define WF_LERP(r0, g0, b0, r1, g1, b1, t) LCD_RGB(WF_MIX(r0, r1, t), WF_MIX(g0, g1, t), WF_MIX(b0, b1, t))
 uint32_t GetWaterfallColor(uint32_t fftLevel)
 {
+#if UI_MAQUETTE
+    //2.3 (maquette) : chute d'eau sur fond sombre : fond -> bleu -> vert -> orange -> rouge (était bleu vif au repos)
+    if (fftLevel < 256)
+        return WF_LERP(18, 20, 26, 33, 120, 220, fftLevel);
+    if (fftLevel < 512)
+        return WF_LERP(33, 120, 220, 102, 187, 106, fftLevel - 256);
+    if (fftLevel < 768)
+        return WF_LERP(102, 187, 106, 255, 167, 38, fftLevel - 512);
+    if (fftLevel < 1024)
+        return WF_LERP(255, 167, 38, 239, 83, 80, fftLevel - 768);
+    return UI_BAD;
+#endif
     if (fftLevel < 256)
     {
         return LCD_RGB(0, fftLevel, 255);
@@ -610,7 +625,7 @@ uint32_t GetWaterfallColor(uint32_t fftLevel)
     }
     else
     {
-        return LCD_RED;
+        return UI_BAD;
     }
 }
 
@@ -676,8 +691,8 @@ void DrawSpectrum(int16_t *inBuff)
             {
                 int pixelIndex = dispIndex * DISP_LINE_BY_STEP + i;
 
-                uint32_t FFT_BACK_COLOR     = LCD_BLACK;
-                uint32_t FFT_GRAPH_COLOR    = LCD_WHITE;
+                uint32_t FFT_BACK_COLOR     = UI_BG;    //2.3 (maquette) : était noir / blanc
+                uint32_t FFT_GRAPH_COLOR    = UI_TEXT2;
 
                 if (*filterType != DSP_FILTER_BYPASS)
                 {
@@ -686,14 +701,14 @@ void DrawSpectrum(int16_t *inBuff)
                     {
                         //FFT_BACK_COLOR     = LCD_RGB(59, 59, 59);
                         //FFT_BACK_COLOR     = LCD_RGB(80, 90, 233);
-                        FFT_BACK_COLOR     = LCD_RGB(59, 59, 143);
+                        FFT_BACK_COLOR     = UI_BAND;  //2.3 (maquette) : était (59, 59, 143) / (230, 70, 70)
                         //FFT_GRAPH_COLOR    = LCD_RGB(255, 127, 39);
-                        FFT_GRAPH_COLOR    = LCD_RGB(230, 70, 70);
+                        FFT_GRAPH_COLOR    = UI_CURVE;
                     }
                     else if (filterStartIndexMin <= pixelIndex && filterEndIndexMax >= pixelIndex)
                     {
-                        FFT_BACK_COLOR     = LCD_RGB(30, 30, 30);
-                        FFT_GRAPH_COLOR    = LCD_RGB(255, 127, 39);
+                        FFT_BACK_COLOR     = UI_CARD;  //2.3 (maquette) : était (30, 30, 30)
+                        FFT_GRAPH_COLOR    = UI_WARN;
                     }
                 }   //end of if
 
@@ -719,9 +734,9 @@ void DrawSpectrum(int16_t *inBuff)
 
 void DrawFFTSpectrumLayout()
 {
-    #define METER_H_LINE_COLOR LCD_RGB(255, 127, 39)
+    #define METER_H_LINE_COLOR UI_TEXT2 /*2.3 maquette, était orange*/
     char aBuff[32];
-    LCD_FillRect(LCD_MakePoint(0, GRAPH_BOTTOM + 1), LCD_MakePoint(479, GRAPH_BOTTOM + METER_HEIGHT -1), LCD_BLACK);
+    LCD_FillRect(LCD_MakePoint(0, GRAPH_BOTTOM + 1), LCD_MakePoint(479, GRAPH_BOTTOM + METER_HEIGHT -1), UI_BG);
     LCD_Line(LCD_MakePoint(0, GRAPH_BOTTOM + 1), LCD_MakePoint(479, GRAPH_BOTTOM + 1), METER_H_LINE_COLOR);
     //LCD_Line(LCD_MakePoint(0, GRAPH_BOTTOM + METER_HEIGHT -1), LCD_MakePoint(479, GRAPH_BOTTOM + METER_HEIGHT -1), METER_H_LINE_COLOR);
     //LCD_FillRect(LCD_MakePoint(0, GRAPH_BOTTOM + 1), LCD_MakePoint(479, GRAPH_BOTTOM + 10), LCD_BLACK);

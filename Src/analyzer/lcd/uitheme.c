@@ -24,8 +24,67 @@ void UI_Header(const char* title, LCDColor accent, int x1)
     UI_HeaderH(title, accent, x1, UI_HEADER_H);
 }
 
+#if UI_MAQUETTE
+//2.3 (maquette) : boutons sobres. Rouge (sortie) et vert (valider) restent pleins ; les autres couleurs
+//deviennent un bouton gris ardoise avec un liseré de leur couleur à gauche, comme les bandeaux de titre.
+static int UI_IsKeepFill(LCDColor c)
+{
+    uint32_t r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+    if (r > 170 && g < 100 && b < 100) return 1;          //rouge
+    if (g > 110 && r < 110 && b < 110) return 1;          //vert
+    if (r * 299 + g * 587 + b * 114 < 75000) return 1;    //sombre (neutre, bleu nuit) : devient neutre plus bas
+    return 0;
+}
+
+LCDColor UI_ButtonFace(int x0, int y0, int x1, int y1, LCDColor fill, int selected)
+{
+    return UI_ButtonFaceEx(x0, y0, x1, y1, fill, selected, 1);
+}
+
+LCDColor UI_ButtonFaceEx(int x0, int y0, int x1, int y1, LCDColor fill, int selected, int leftbar)
+{
+    fill |= 0xFF000000ul;
+    uint32_t r = (fill >> 16) & 0xFF, g = (fill >> 8) & 0xFF, b = fill & 0xFF;
+    LCDColor accent = 0;
+    if (r > 170 && g < 100 && b < 100)
+        fill = UI_EXIT;                                   //tous les rouges : le même rouge doux
+    else if (g > 110 && r < 110 && b < 110)
+        fill = UI_OK;                                     //tous les verts : le même vert
+    else if (r * 299 + g * 587 + b * 114 < 75000)
+        fill = UI_BTN;                                    //noir, bleu nuit : bouton neutre
+    else if ((r > g ? (r > b ? r : b) : (g > b ? g : b)) - (r < g ? (r < b ? r : b) : (g < b ? g : b)) < 50)
+        fill = UI_BTN;                                    //gris : bouton neutre
+    else if (!UI_IsKeepFill(fill) && fill != UI_BTN)
+    {
+        accent = fill;
+        fill = UI_BTN;
+    }
+    int rad = (y1 - y0) < 14 ? 3 : 6;
+    if (selected)
+    {
+        LCD_FillRoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), rad + 1, LCD_WHITE);
+        x0 += 2; y0 += 2; x1 -= 2; y1 -= 2;
+    }
+    LCD_FillRoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), rad, fill);
+    if (accent && leftbar && (y1 - y0) >= 14 && (x1 - x0) >= 24)
+        LCD_FillRect(LCD_MakePoint(x0 + 3, y0 + 4), LCD_MakePoint(x0 + 6, y1 - 4), accent);
+    else if (accent)    //pas de place à gauche du libellé : trait en bas
+        LCD_FillRect(LCD_MakePoint(x0 + 4, y1 - 2), LCD_MakePoint(x1 - 4, y1 - 1), accent);
+    return UI_LabelColor(fill);
+}
+#endif
+
 void UI_ButtonSel(int x, int y, int w, int h, const char* label, FONTS font, LCDColor fill, int selected)
 {
+#if UI_MAQUETTE
+    {
+        int tw2 = FONT_GetStrPixelWidth(font, label);
+        LCDColor lc = UI_ButtonFaceEx(x + 2, y + 2, x + w - 3, y + h - 3, fill, selected, w - tw2 >= 26);
+        int th2 = FONT_GetHeight(font);
+        FONT_Write(font, lc, 0, x + (w - tw2) / 2, y + (h - th2) / 2, label);
+        return;
+    }
+#endif
     LCDPoint p1 = LCD_MakePoint(x + 2, y + 2), p2 = LCD_MakePoint(x + w - 3, y + h - 3);
     if (selected)
     {
@@ -51,3 +110,25 @@ LCDColor UI_SwrColor(float swr)
         return UI_WARN;
     return UI_BAD;
 }
+
+#if UI_MAQUETTE
+void UI_Card(int x0, int y0, int x1, int y1)
+{
+    LCD_FillRoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), 6, UI_CARD);
+}
+
+void UI_Grid(int x0, int y0, int x1, int y1, int nx, int ny)
+{
+    LCD_FillRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), UI_BG);
+    for (int i = 0; i <= nx; i++)
+    {
+        int x = x0 + (x1 - x0) * i / nx;
+        LCD_VLine(LCD_MakePoint(x, y0), y1 - y0 + 1, (i == 0 || i == nx) ? UI_GRID2 : UI_GRID);
+    }
+    for (int j = 0; j <= ny; j++)
+    {
+        int y = y0 + (y1 - y0) * j / ny;
+        LCD_HLine(LCD_MakePoint(x0, y), x1 - x0 + 1, (j == 0 || j == ny) ? UI_GRID2 : UI_GRID);
+    }
+}
+#endif

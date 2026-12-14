@@ -19,6 +19,7 @@
  *******************************************************************************/
 
 #include <stdint.h>
+#include "uitheme.h" //2.3 (maquette)
 #include <stdio.h>
 #include <math.h>
 #include <complex.h>
@@ -49,8 +50,8 @@
 #include "gpio_control.h"
 
 #define BACK_COLOR LCD_RGB(30, 33, 42) /*2.3 maquette, était (10,52,74)*/
-#define SELECT_FREQ_COLOR LCD_RGB(255, 127, 39)
-#define SELECT_PROTOCOL_COLOR LCD_RGB(255, 30, 30)
+#define SELECT_FREQ_COLOR UI_WARN /*2.3 maquette, était (255,127,39)*/
+#define SELECT_PROTOCOL_COLOR UI_BAD /*2.3 maquette, était (255,30,30)*/
 
 
 #include "audioirq.h"
@@ -266,7 +267,7 @@ void WS_LoadInformation(void)
 #define INFO_LINE2 183
 
 //#define TITLE_COLOR LCD_RGB(0, 63, 119)
-#define TITLE_COLOR LCD_RGB(2, 26, 39)
+#define TITLE_COLOR LCD_RGB(48, 53, 66) /*2.3 maquette, était (2,26,39)*/
 
 extern uint32_t RTCpresent;
 
@@ -357,19 +358,19 @@ void SetWSStatus()
 
     if (NowStatus == WS_ST_NONE)
     {
-        OnAirBackColor = LCD_BLUE;
+        OnAirBackColor = UI_C_SINGLE;
         OnAirForeColor = LCD_WHITE;
         sprintf(str, "Ready");
     }
     else if (NowStatus == WS_ST_READY)
     {
-        OnAirBackColor = LCD_RGB(255, 102, 102);
+        OnAirBackColor = UI_BAD;
         OnAirForeColor = LCD_WHITE;
         sprintf(str, "Wait...");
     }
     else
     {
-        OnAirBackColor = LCD_RED;
+        OnAirBackColor = UI_BAD;
         OnAirForeColor = LCD_WHITE;
         sprintf(str, "On air");
     }
@@ -408,7 +409,7 @@ static void DrawWSInformation(void)
 
     if (*nowBandIndex == BAND_MAX_INDEX)
     {
-        uint32_t fore_freq_color = LCD_RED;
+        uint32_t fore_freq_color = UI_BAD;
         //Display Inforamtion for Via Transceiver Mode
         if (*nowPR == PR_WSPR)
             sprintf(str, "Transmit via Transceiver/Use Phone Port");
@@ -429,12 +430,12 @@ static void DrawWSInformation(void)
         FONT_Write_RightAlign(FONT_BDIGITS, LCD_WHITE, BACK_COLOR, 4, 42, 475, str);
     }
 
-    LCD_HLine(LCD_MakePoint(1, 36), 479, LCD_BLACK);
-    LCD_VLine(LCD_MakePoint(1, 36),  57, LCD_BLACK);
-    LCD_HLine(LCD_MakePoint(1, 92), 479, LCD_WHITE);
-    LCD_VLine(LCD_MakePoint(479, 36),  57, LCD_WHITE);
+    LCD_HLine(LCD_MakePoint(1, 36), 479, UI_GRID2);
+    LCD_VLine(LCD_MakePoint(1, 36),  57, UI_GRID2);
+    LCD_HLine(LCD_MakePoint(1, 92), 479, UI_GRID2);
+    LCD_VLine(LCD_MakePoint(479, 36),  57, UI_GRID2);
 
-    LCD_FillRect(LCD_MakePoint(0, FREQ_MENU_TOP),LCD_MakePoint(77, FREQ_MENU_TOP + 32), LCD_BLUE); //LCD_BLACK);
+    LCD_FillRect(LCD_MakePoint(0, FREQ_MENU_TOP),LCD_MakePoint(77, FREQ_MENU_TOP + 32), UI_C_SINGLE); //LCD_BLACK);
     FONT_Write(FONT_FRANBIG, LCD_WHITE, 0, 4, FREQ_MENU_TOP, BAND_NAME[*nowBandIndex]);
 
 
@@ -502,7 +503,7 @@ void wsMenuDraw(void){
     //FONT_Write(FONT_FRAN, isContinuousTX ? LCD_BLUE : TextColor, 0, wsMenus[MENU_SETCONTINUE][BUTTON_LEFT] + 10, wsMenus[MENU_SETCONTINUE][BUTTON_TOP] + 10, "Continuous TX");
     FONT_Write(FONT_FRAN, TextColor, 0, wsMenus[MENU_SETCONTINUE][BUTTON_LEFT] + 20, wsMenus[MENU_SETCONTINUE][BUTTON_TOP] + 10, "Continuous TX");
     LCD_FillRect(LCD_MakePoint(wsMenus[MENU_SETCONTINUE][BUTTON_LEFT] + 5, wsMenus[MENU_SETCONTINUE][BUTTON_TOP] + 8),
-                 LCD_MakePoint(wsMenus[MENU_SETCONTINUE][BUTTON_LEFT] + 15, wsMenus[MENU_SETCONTINUE][BUTTON_TOP] + 27), isContinuousTX ? LCD_BLUE : LCD_RGB(50, 50, 50));
+                 LCD_MakePoint(wsMenus[MENU_SETCONTINUE][BUTTON_LEFT] + 15, wsMenus[MENU_SETCONTINUE][BUTTON_TOP] + 27), isContinuousTX ? UI_ACCENT : UI_GRID2);
 
     FONT_Write(FONT_FRAN, SELECT_FREQ_COLOR, 0, wsMenus[MENU_MSEND][BUTTON_LEFT] + 10, wsMenus[MENU_MSEND][BUTTON_TOP] + 10, "Manual Send");
     FONT_Write(FONT_FRAN, SELECT_FREQ_COLOR, 0, wsMenus[MENU_RTCSEND][BUTTON_LEFT] + 10, wsMenus[MENU_RTCSEND][BUTTON_TOP] + 10, "RTC Send");
@@ -600,7 +601,7 @@ int DrawSendingRateAndCheckStop(int progressPercent, int showProgress)
     {
         sprintf(textPercent, "%d%%", progressPercent);
         LCD_FillRect(LCD_MakePoint(261, INFO_LINE2 + 20), LCD_MakePoint(477, INFO_LINE2 + 40), BACK_COLOR); //LCD_BLACK);
-        LCD_FillRect(LCD_MakePoint(268, INFO_LINE2 + 20), LCD_MakePoint(268 + progressPercent * 2, INFO_LINE2 + 40), LCD_BLUE); //LCD_BLACK);
+        LCD_FillRect(LCD_MakePoint(268, INFO_LINE2 + 20), LCD_MakePoint(268 + progressPercent * 2, INFO_LINE2 + 40), UI_ACCENT); //LCD_BLACK);
         FONT_Write(FONT_FRANBIG, TextColor, 0, 340, INFO_LINE2 + 12, textPercent);
     }
     else
@@ -739,7 +740,7 @@ HS_SetPower(uint8_t clkNum, uint8_t txPower, uint8_t isApply)
     if (*nowBandIndex == BAND_MAX_INDEX)
     {
         //Via Transceiver using Audio Chip
-        uint32_t fore_freq_color = LCD_RED;
+        uint32_t fore_freq_color = UI_BAD;
         //Display Inforamtion for Via Transceiver Mode
         if (*nowPR == PR_WSPR)
         {
@@ -799,8 +800,8 @@ HS_SetPower(uint8_t clkNum, uint8_t txPower, uint8_t isApply)
     }
 
     //Button Text Change
-    FONT_Write(FONT_FRAN, LCD_RED, LCD_RGB(87, 87, 87), wsMenus[MENU_MSEND][BUTTON_LEFT] + 10, wsMenus[MENU_MSEND][BUTTON_TOP] + 10, "  STOP TX   ");
-    FONT_Write(FONT_FRAN, LCD_RED, LCD_RGB(87, 87, 87), wsMenus[MENU_RTCSEND][BUTTON_LEFT] + 10, wsMenus[MENU_RTCSEND][BUTTON_TOP] + 10, "   STOP TX   ");
+    FONT_Write(FONT_FRAN, UI_BAD, LCD_RGB(87, 87, 87), wsMenus[MENU_MSEND][BUTTON_LEFT] + 10, wsMenus[MENU_MSEND][BUTTON_TOP] + 10, "  STOP TX   ");
+    FONT_Write(FONT_FRAN, UI_BAD, LCD_RGB(87, 87, 87), wsMenus[MENU_RTCSEND][BUTTON_LEFT] + 10, wsMenus[MENU_RTCSEND][BUTTON_TOP] + 10, "   STOP TX   ");
 
     wsUserStop = 0;
 
@@ -809,9 +810,9 @@ HS_SetPower(uint8_t clkNum, uint8_t txPower, uint8_t isApply)
         //Draw Progress Window
         //Title Draw
         LCD_FillRect(LCD_MakePoint(258, INFO_LINE2 + 1), LCD_MakePoint(479, INFO_LINE2 + 43), BACK_COLOR); //LCD_BLACK);
-        LCD_Rectangle(LCD_MakePoint(258, INFO_LINE2 + 1), LCD_MakePoint(478, INFO_LINE2 + 44), LCD_RED);
+        LCD_Rectangle(LCD_MakePoint(258, INFO_LINE2 + 1), LCD_MakePoint(478, INFO_LINE2 + 44), UI_BAD);
 
-        FONT_Write(FONT_FRANBIG, LCD_RED, 0, 270, INFO_LINE2 + 12, "VIA TRANSCEIVER");
+        FONT_Write(FONT_FRANBIG, UI_BAD, 0, 270, INFO_LINE2 + 12, "VIA TRANSCEIVER");
 
         //Text Progress for prevent flicking
         //LCD_FillRect(LCD_MakePoint(261, INFO_LINE2 + 20), LCD_MakePoint(477, INFO_LINE2 + 40), BACK_COLOR); //LCD_BLACK);
@@ -845,7 +846,7 @@ HS_SetPower(uint8_t clkNum, uint8_t txPower, uint8_t isApply)
             //Not use function
             sprintf(textPercent, "%d%%", progressPercent);
             LCD_FillRect(LCD_MakePoint(261, INFO_LINE2 + 20), LCD_MakePoint(477, INFO_LINE2 + 40), BACK_COLOR); //LCD_BLACK);
-            LCD_FillRect(LCD_MakePoint(268, INFO_LINE2 + 20), LCD_MakePoint(268 + progressPercent * 2, INFO_LINE2 + 40), LCD_BLUE); //LCD_BLACK);
+            LCD_FillRect(LCD_MakePoint(268, INFO_LINE2 + 20), LCD_MakePoint(268 + progressPercent * 2, INFO_LINE2 + 40), UI_ACCENT); //LCD_BLACK);
             FONT_Write(FONT_FRANBIG, TextColor, 0, 340, INFO_LINE2 + 12, textPercent);
 
 
@@ -871,8 +872,8 @@ HS_SetPower(uint8_t clkNum, uint8_t txPower, uint8_t isApply)
     else
     {
         //Via Transceiver using Si5351 HS Library
-        LCD_FillRect(LCD_MakePoint(258, INFO_LINE2 + 1), LCD_MakePoint(479, INFO_LINE2 + 15), LCD_RED); //LCD_BLACK);
-        LCD_Rectangle(LCD_MakePoint(258, INFO_LINE2 + 1), LCD_MakePoint(478, INFO_LINE2 + 44), LCD_RED);
+        LCD_FillRect(LCD_MakePoint(258, INFO_LINE2 + 1), LCD_MakePoint(479, INFO_LINE2 + 15), UI_BAD); //LCD_BLACK);
+        LCD_Rectangle(LCD_MakePoint(258, INFO_LINE2 + 1), LCD_MakePoint(478, INFO_LINE2 + 44), UI_BAD);
         FONT_Write(FONT_FRAN, TextColor, 0, 268, INFO_LINE2, "Transmission status");
 
         for(int i = 0; i < symbol_count; i++)
@@ -895,7 +896,7 @@ HS_SetPower(uint8_t clkNum, uint8_t txPower, uint8_t isApply)
             //Not use function
             sprintf(textPercent, "%d%%", progressPercent);
             LCD_FillRect(LCD_MakePoint(261, INFO_LINE2 + 20), LCD_MakePoint(477, INFO_LINE2 + 40), BACK_COLOR); //LCD_BLACK);
-            LCD_FillRect(LCD_MakePoint(268, INFO_LINE2 + 20), LCD_MakePoint(268 + progressPercent * 2, INFO_LINE2 + 40), LCD_BLUE); //LCD_BLACK);
+            LCD_FillRect(LCD_MakePoint(268, INFO_LINE2 + 20), LCD_MakePoint(268 + progressPercent * 2, INFO_LINE2 + 40), UI_ACCENT); //LCD_BLACK);
             FONT_Write(FONT_FRANBIG, TextColor, 0, 340, INFO_LINE2 + 12, textPercent);
 
             if (TOUCH_Poll(&pt))

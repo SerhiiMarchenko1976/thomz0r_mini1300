@@ -42,7 +42,13 @@ static void TB_DrawButton(TEXTBOX_t* b)
         b->height = FONT_GetHeight(b->font);
     }
     LCDColor fill = TB_Soften(b->bgcolor);
+#if UI_MAQUETTE
+    //2.3 (maquette) : bouton sobre (voir UI_ButtonFace), même zone de toucher
+    int room = b->center && (int)b->width - FONT_GetStrPixelWidth(b->font, b->text) >= 22;
+    LCDColor face = UI_ButtonFaceEx(b->x0, b->y0, b->x0 + b->width, b->y0 + b->height, fill, 0, room);
+#else
     LCD_FillRoundRect(LCD_MakePoint(b->x0, b->y0), LCD_MakePoint(b->x0 + b->width, b->y0 + b->height), BTN_RADIUS, fill);
+#endif
     int x = b->x0, y = b->y0;
     FONTS fnt = b->font;
     //2.1: a label wider than its button was not drawn at all (negative x), e.g. "Ham Bands" in Find Freq.
@@ -62,6 +68,14 @@ static void TB_DrawButton(TEXTBOX_t* b)
         uint32_t r = (fill >> 16) & 0xFF, g = (fill >> 8) & 0xFF, bl = fill & 0xFF;
         fg = (r * 299 + g * 587 + bl * 114) > 150000 ? LCD_RGB(20, 22, 28) : LCD_WHITE;
     }
+#if UI_MAQUETTE
+    {   //2.3 (maquette) : libellé lisible sur le nouveau fond (les couleurs vives et le noir deviennent blanc)
+        uint32_t r = (fg >> 16) & 0xFF, g = (fg >> 8) & 0xFF, bl = fg & 0xFF;
+        int sat = (int)(r > g ? (r > bl ? r : bl) : (g > bl ? g : bl)) - (int)(r < g ? (r < bl ? r : bl) : (g < bl ? g : bl));
+        if (face == LCD_RGB(20, 22, 28) || sat > 120 || (r * 299 + g * 587 + bl * 114) < 90000)
+            fg = face;
+    }
+#endif
     FONT_Write(fnt, fg, 0, x, y, b->text); //transparent: keeps the rounded corners of auto-sized buttons
 }
 static  void* TEXTBOX_previous;

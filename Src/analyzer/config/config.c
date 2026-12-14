@@ -929,13 +929,13 @@ void CFG_ParamWnd(void)
                        };
 
     TEXTBOX_t hbParamName = {.x0 = 10, .y0 = 70, .text = "    ", .font = FONT_FRANBIG,
-                             .fgcolor = LCD_GREEN, .bgcolor = UI_BG, .cb = 0, .nowait = 1
+                             .fgcolor = UI_TEXT1, .bgcolor = UI_BG, .cb = 0, .nowait = 1 //2.3 (maquette) : était vert vif
                             };
     TEXTBOX_t hbParamDescr = {.x0 = 10, .y0 = 110, .text = "    ", .font = FONT_FRAN,
-                              .fgcolor = LCD_WHITE, .bgcolor = UI_BG, .cb = 0, .nowait = 1
+                              .fgcolor = UI_TEXT2, .bgcolor = UI_BG, .cb = 0, .nowait = 1
                              };
     TEXTBOX_t hbValue = {.x0 = 80, .y0 = 130, .text = "    ", .font = FONT_FRANBIG,
-                         .fgcolor = LCD_RGB(66, 165, 245), .bgcolor = UI_BG, .cb = 0, .nowait = 1
+                         .fgcolor = UI_ACCENT, .bgcolor = UI_BG, .cb = 0, .nowait = 1
                         };
     TEXTBOX_t hbPrevValue = {.x0 = 10, .y0 = 130, .text = "  <  ", .font = FONT_FRANBIG,
                              .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = _hit_prev_value
@@ -946,10 +946,10 @@ void CFG_ParamWnd(void)
 
     //Added by KD8CEC, Version 0.35
     TEXTBOX_t hbPrevValueBig = {.x0 = 10, .y0 = 170, .text = "", .font = FONT_FRANBIG,
-                             .fgcolor = LCD_YELLOW, .bgcolor = UI_BG, .cb = _hit_prev_valueBig
+                             .fgcolor = UI_WARN, .bgcolor = UI_BG, .cb = _hit_prev_valueBig
                             };
     TEXTBOX_t hbNextValueBig = {.x0 = 327, .y0 = 170, .text = "", .font = FONT_FRANBIG,
-                             .fgcolor = LCD_YELLOW, .bgcolor = UI_BG, .cb = _hit_next_valueBig
+                             .fgcolor = UI_WARN, .bgcolor = UI_BG, .cb = _hit_next_valueBig
                             };
 
 

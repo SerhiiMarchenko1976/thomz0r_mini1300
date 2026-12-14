@@ -21,6 +21,7 @@
 #include "config.h"
 #include "panfreq.h"
 #include "panvswr2.h"
+#include "uitheme.h"
 
 extern void Sleep(uint32_t);
 static void DigitHitCb(const TEXTBOX_t* tb);
@@ -167,27 +168,28 @@ static bool IsValidRange(void)
 
 static void Show_F(void)
 {
-    uint32_t color = IsValidRange() ? LCD_WHITE : LCD_RED;
+    uint32_t color = IsValidRange() ? UI_TEXT1 : UI_BAD; //2.3 (maquette)
     uint32_t dp = (_f1 % 1000000)/1000 ;// WK
     uint32_t mhz = _f1 / 1000000;
     uint16_t x;
 
-    LCD_FillRect(LCD_MakePoint(160, 2), LCD_MakePoint(319, 43), LCD_BLACK);
-    LCD_FillRect(LCD_MakePoint(250, 53), LCD_MakePoint(410, FONT_GetHeight(FONT_FRANBIG) + 53), LCD_BLACK);
+    LCD_FillRect(LCD_MakePoint(160, 2), LCD_MakePoint(319, 43), UI_BG);
+    LCD_FillRect(LCD_MakePoint(250, 53), LCD_MakePoint(410, FONT_GetHeight(FONT_FRANBIG) + 53), UI_BG);
+    UI_Card(250, 53, 410, FONT_GetHeight(FONT_FRANBIG) + 53); //2.3 (maquette) : largeur de balayage dans un bloc
     //if(CurPos>5) CurPos=5;
     if (CurPos>6) CurPos=6;
     x=160+(6-CurPos)*17;
     if(CurPos<3) x+=6;
-    LCD_FillRect((LCDPoint){x,34},(LCDPoint){x+16,38}, LCD_WHITE);// Set the cursor
+    LCD_FillRect((LCDPoint){x,34},(LCDPoint){x+16,38}, UI_ACCENT);// Set the cursor
 
-    FONT_Print(FONT_FRANBIG, color, LCD_BLACK, 160, 2, "%04u.%03u MHz", mhz, dp);
+    FONT_Print(FONT_FRANBIG, color, UI_BG, 160, 2, "%04u.%03u MHz", mhz, dp);
     if (CFG_GetParam(CFG_PARAM_PAN_CENTER_F))
     {
-        FONT_Print(FONT_FRANBIG, color, LCD_RGB(0, 0, 128), 260, 53, " +/- %s ", BSSTR_HALF[_bs]);
+        FONT_Print(FONT_FRANBIG, color, UI_CARD, 260, 53, " +/- %s ", BSSTR_HALF[_bs]);
     }
     else
     {
-        FONT_Print(FONT_FRANBIG, color, LCD_RGB(0, 0, 128), 260, 53, " +%s ", BSSTR[_bs]);
+        FONT_Print(FONT_FRANBIG, color, UI_CARD, 260, 53, " +%s ", BSSTR[_bs]);
     }
 }
 
@@ -443,7 +445,7 @@ static void BandHitCb(const TEXTBOX_t* tb)
 bool PanFreqWindow(uint32_t *pFkhz, BANDSPAN *pBs)
 {
     LCD_Push(); //Store current LCD bitmap
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(UI_BG); //2.3 (maquette)
     PanrqExit = 0;
     isOKPress = 0;
     rqDel = 0;// WK

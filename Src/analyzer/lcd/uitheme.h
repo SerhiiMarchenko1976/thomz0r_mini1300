@@ -20,6 +20,14 @@
 #define UI_C_SETTINGS LCD_RGB(96, 125, 139)
 #define UI_C_SNAPSHOT LCD_RGB(63, 81, 181)
 #define UI_C_RFGEN    LCD_RGB(175, 190, 40)
+//2.3 (maquette) : les autres tuiles du menu principal (mac/menu/style.py, A_COULEURS)
+#define UI_C_MULTI    LCD_RGB(103, 58, 183)
+#define UI_C_S21      LCD_RGB(255, 152, 0)
+#define UI_C_FIND     LCD_RGB(76, 175, 80)
+#define UI_C_LC       LCD_RGB(255, 87, 34)
+#define UI_C_AUDIO    LCD_RGB(156, 39, 176)
+#define UI_C_VOICE    LCD_RGB(244, 67, 54)
+#define UI_C_WSPR     LCD_RGB(3, 169, 244)
 
 //2.3 (maquette) : graphiques et valeurs
 #define UI_CARD     LCD_RGB(30, 33, 42)    //fond d'un bloc de valeurs
@@ -35,6 +43,23 @@
 #define UI_BAD      LCD_RGB(239, 83, 80)
 //Couleur selon le ROS : vert <= 1.5, orange <= 3, rouge au-delà
 LCDColor UI_SwrColor(float swr);
+
+//2.3 (maquette) : style « maquette » sur tous les écrans. Mettre 0 pour revenir au thème A de la 2.2-2.
+#ifndef UI_MAQUETTE
+#define UI_MAQUETTE 1
+#endif
+#define UI_TEXT1    LCD_RGB(230, 233, 240) //texte principal
+#define UI_ACCENT   LCD_RGB(100, 181, 246) //valeur, sélection (bleu doux)
+#if UI_MAQUETTE
+//Fond de bouton (x0,y0)-(x1,y1) inclus ; renvoie la couleur du libellé
+LCDColor UI_ButtonFace(int x0, int y0, int x1, int y1, LCDColor fill, int selected);
+//leftbar = 0 : liseré de couleur en bas au lieu de la gauche (libellé collé au bord)
+LCDColor UI_ButtonFaceEx(int x0, int y0, int x1, int y1, LCDColor fill, int selected, int leftbar);
+//Bloc de valeurs arrondi (UI_CARD)
+void UI_Card(int x0, int y0, int x1, int y1);
+//Fond UI_BG et grille fine nx x ny cases, bord en UI_GRID2
+void UI_Grid(int x0, int y0, int x1, int y1, int nx, int ny);
+#endif
 
 #define UI_HEADER_H 34
 

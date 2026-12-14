@@ -21,6 +21,7 @@
 #include "config.h"
 #include "si5351.h"
 #include "sdram_heap.h"
+#include "uitheme.h"
 
 #define step 1
 
@@ -42,9 +43,15 @@ static void ShowF1(void)
 {
     char str[50];
     sprintf(str, "F: %u kHz        ", (unsigned int)(CFG_GetParam(CFG_PARAM_MEAS_F) / 1000));
-    FONT_Write(FONT_FRANBIG, LCD_RED, LCD_BLACK, 0, 2, str);
-    LCD_Rectangle(LCD_MakePoint(400,55), LCD_MakePoint(478,96),Color2);
-    FONT_Write(FONT_FRANBIG, CurvColor, BackGrColor, 401, 60, " Exit  ");
+    //2.3 (maquette) : boutons de fréquence en haut (mêmes zones), fréquence en dessous, bouton Exit
+    static const char* const lbl[6] = { "-500k", "-100k", "-5k", "+5k", "+100k", "+500k" }; //pas réels de FDecr / FIncr
+    static const int bx[7] = { 0, 80, 160, 250, 320, 400, 480 };
+    for (int k = 0; k < 6; k++)
+        UI_Button(bx[k], 0, bx[k + 1] - bx[k], 30, lbl[k], FONT_FRAN, UI_BTN);
+    LCD_FillRect(LCD_MakePoint(0, 31), LCD_MakePoint(389, 62), UI_BG);
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 4, 40, "F");
+    FONT_Write(FONT_FRANBIG, UI_TEXT1, UI_BG, 18, 31, str + 3);
+    UI_Button(390, 55, 90, 40, "Exit", FONT_FRANBIG, UI_EXIT);
 }
 
 static void FDecr(uint32_t step1)
@@ -186,12 +193,12 @@ void FFTWND_Proc(void)
     rfft_mags = (float *)SDRH_malloc(sizeof(float) * NSAMPLES/2);
 
     //BSP_LCD_SelectLayer(0);
-    //LCD_FillAll(LCD_BLACK);
+    //LCD_FillAll(UI_BG); //2.3 (maquette)
     //BSP_LCD_SelectLayer(1);
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(UI_BG); //2.3 (maquette)
     //LCD_ShowActiveLayerOnly();
 
-    FONT_SetAttributes(FONT_FRANBIG, LCD_WHITE, LCD_BLACK);
+    FONT_SetAttributes(FONT_FRANBIG, UI_TEXT1, UI_BG);
 
     GEN_SetMeasurementFreq(CFG_GetParam(CFG_PARAM_MEAS_F));
 
@@ -204,19 +211,9 @@ void FFTWND_Proc(void)
     {
         Sleep(10);
     }
-    FONT_ClearLine(FONT_FRANBIG, LCD_BLACK, 0);
+    FONT_ClearLine(FONT_FRANBIG, UI_BG, 0);
 
-    //Draw freq change areas bar
-    uint16_t y;
-    for (y = 0; y < 2; y++)
-    {
-        LCD_Line(LCD_MakePoint(0,y), LCD_MakePoint(79,y), LCD_RGB(15,15,63));
-        LCD_Line(LCD_MakePoint(80,y), LCD_MakePoint(159,y), LCD_RGB(31,31,127));
-        LCD_Line(LCD_MakePoint(160,y), LCD_MakePoint(229,y),  LCD_RGB(64,64,255));
-        LCD_Line(LCD_MakePoint(250,y), LCD_MakePoint(319,y), LCD_RGB(64,64,255));
-        LCD_Line(LCD_MakePoint(320,y), LCD_MakePoint(399,y), LCD_RGB(31,31,127));
-        LCD_Line(LCD_MakePoint(400,y), LCD_MakePoint(479,y), LCD_RGB(15,15,63));
-    }
+    //2.3 (maquette) : la barre de couleur des zones de fréquence est remplacée par des boutons (ShowF1)
     ShowF1();
     //activeLayer = BSP_LCD_GetActiveLayer();
     while (1)
@@ -269,8 +266,8 @@ void FFTWND_Proc(void)
             int16_t maxMag = -32767;
             int32_t magnitude = 0;
             //BSP_LCD_SelectLayer(!activeLayer);// WK
-            LCD_FillRect(LCD_MakePoint(0, 140), LCD_MakePoint(LCD_GetWidth()-1, LCD_GetHeight()-1), 0xFF000020);
-            FONT_ClearLine(FONT_FRANBIG, LCD_BLACK, 100);
+            LCD_FillRect(LCD_MakePoint(0, 140), LCD_MakePoint(LCD_GetWidth()-1, LCD_GetHeight()-1), UI_BG);
+            FONT_ClearLine(FONT_FRANBIG, UI_BG, 100);
 
             //Calc magnitude for one channel only
             for (i = NDUMMY * 2; i < (NSAMPLES + NDUMMY) * 2; i += 2)
@@ -282,7 +279,7 @@ void FFTWND_Proc(void)
             }
             magnitude = (maxMag - minMag) / 2;
 
-            FONT_SetAttributes(FONT_FRANBIG, LCD_BLUE, LCD_BLACK);
+            FONT_SetAttributes(FONT_FRANBIG, UI_ACCENT, UI_BG);
             //LCD_FillRect(LCD_MakePoint(0, 64), LCD_MakePoint(398, 98), BackGrColor);
             FONT_Printf(0, 64, "Sampling %d ms, Magnitude: %d", tmstart, magnitude);
 
@@ -316,8 +313,8 @@ void FFTWND_Proc(void)
                         y_right = LCD_GetHeight()-1;
                     if (y_right < 140)
                         y_right = 140;
-                    LCD_Line(LCD_MakePoint(i-1, lasty_left), LCD_MakePoint(i, y_left), LCD_RED);
-                    LCD_Line(LCD_MakePoint(i-1, lasty_right), LCD_MakePoint(i, y_right), LCD_GREEN);
+                    LCD_Line(LCD_MakePoint(i-1, lasty_left), LCD_MakePoint(i, y_left), UI_BAD);
+                    LCD_Line(LCD_MakePoint(i-1, lasty_right), LCD_MakePoint(i, y_right), UI_CURVE);
                     lasty_left = y_left;
                     lasty_right = y_right;
                 }
@@ -333,15 +330,15 @@ void FFTWND_Proc(void)
        //     BSP_LCD_SelectLayer(!activeLayer);// WK
 
             //Draw spectrum
-            LCD_FillRect(LCD_MakePoint(0, 140), LCD_MakePoint(LCD_GetWidth()-1, LCD_GetHeight()-1), 0xFF000020);
+            LCD_FillRect(LCD_MakePoint(0, 140), LCD_MakePoint(LCD_GetWidth()-1, LCD_GetHeight()-1), UI_BG);
 
 
             //Draw horizontal grid lines
             for (i = LCD_GetHeight()-1; i > 140; i-=10)
             {
-                LCD_Line(LCD_MakePoint(0, i), LCD_MakePoint(LCD_GetWidth()-1, i), 0xFF303070);
+                LCD_Line(LCD_MakePoint(0, i), LCD_MakePoint(LCD_GetWidth()-1, i), UI_GRID);
             }
-            LCD_Line(LCD_MakePoint(240, 140), LCD_MakePoint(240, LCD_GetHeight()-1), 0xFF303070);
+            LCD_Line(LCD_MakePoint(240, 140), LCD_MakePoint(240, LCD_GetHeight()-1), UI_GRID);
 
             for (int ch = 0; ch < 2; ch++)
             {
@@ -373,7 +370,7 @@ void FFTWND_Proc(void)
                     int y = (int)(LCD_GetHeight()- 1 - 20 * log10f(rfft_mags[x]));
                     if (y <= LCD_GetHeight()-1)
                     {
-                        uint32_t clr = ch ? LCD_GREEN : LCD_RED;
+                        uint32_t clr = ch ? UI_CURVE : UI_BAD;
                         LCD_Line(LCD_MakePoint(x + ch*240, LCD_GetHeight()-1), LCD_MakePoint(x + ch*240, y), clr);
                     }
                     if (x >= LCD_GetWidth()-1)
@@ -385,14 +382,14 @@ void FFTWND_Proc(void)
                 if (0 == ch)
                 {
                    // FONT_ClearLine(FONT_FRANBIG, LCD_BLACK, 64);
-                    LCD_FillRect(LCD_MakePoint(0, 64), LCD_MakePoint(399,80),LCD_BLACK);
-                    FONT_SetAttributes(FONT_FRANBIG, LCD_RED, LCD_BLACK);
+                    LCD_FillRect(LCD_MakePoint(0, 64), LCD_MakePoint(389,99),UI_BG);
+                    FONT_SetAttributes(FONT_FRANBIG, UI_BAD, UI_BG);
                     FONT_Printf(0, 64, "Mag %.0f @ bin %d (%.0f) Hz  ", maxmag, idxmax, binwidth * idxmax);
                 }
                 else
                 {
-                    FONT_ClearLine(FONT_FRANBIG, LCD_BLACK, 100);
-                    FONT_SetAttributes(FONT_FRANBIG, LCD_GREEN, LCD_BLACK);
+                    FONT_ClearLine(FONT_FRANBIG, UI_BG, 100);
+                    FONT_SetAttributes(FONT_FRANBIG, UI_CURVE, UI_BG);
                     FONT_Printf(0, 100, "Mag %.0f @ bin %d (%.0f) Hz", maxmag, idxmax, binwidth * idxmax);
                 }
 

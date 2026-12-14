@@ -41,6 +41,7 @@
 #include "panfreq.h"
 #include "bitmaps/bitmaps.h"
 #include "sdram_heap.h"
+#include "uitheme.h" //2.3 (maquette)
 
 
 #define BACK_COLOR LCD_RGB(30, 33, 42) //2.3 (maquette) : était LCD_RGB(30, 33, 42) /*2.3 maquette, était (10,52,74)*/
@@ -209,7 +210,7 @@ static void DrawMeasureLC(DSP_RX rx, int findedIndex, uint32_t findedFreq, int i
     LCD_FillRect(LCD_MakePoint(PANEL_LEFT2 + 120, 189),LCD_MakePoint(PANEL_LEFT2 + 245, 225),BACK_COLOR);
     //LCD_FillRect(LCD_MakePoint(1, 89),LCD_MakePoint(270, 235), BACK_COLOR); //LCD_BLACK);
 
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, BACK_COLOR, PANEL_LEFT2 + 120, 190, str);
+    FONT_Write(FONT_FRANBIG, UI_TEXT1, BACK_COLOR, PANEL_LEFT2 + 120, 190, str);
 
 
     uint8_t isOutofRange = 0;
@@ -265,17 +266,14 @@ static void DrawMeasureLC(DSP_RX rx, int findedIndex, uint32_t findedFreq, int i
 
     if (isOutofRange == 1 || (! isFinded) || (qualityValue > 100))
     {
-        FONT_Write(FONT_FRANBIG, LCD_RED, BACK_COLOR, 4, 40, "-- Out of Range --");
+        FONT_Write(FONT_FRANBIG, UI_BAD, BACK_COLOR, 4, 40, "-- Out of Range --");
     }
     else
     {
-        FONT_Write_RightAlign(FONT_BDIGITS, (qualityValue > 40) ? LCD_RED : LCD_WHITE, BACK_COLOR, 4, 40, 479, str);
+        FONT_Write_RightAlign(FONT_BDIGITS, (qualityValue > 40) ? UI_BAD : UI_TEXT1, BACK_COLOR, 4, 40, 479, str);
     }
 
-    LCD_HLine(LCD_MakePoint(0, 35), 479, LCD_BLACK);
-    LCD_VLine(LCD_MakePoint(0, 35),  55, LCD_BLACK);
-    LCD_HLine(LCD_MakePoint(0, 90), 479, LCD_WHITE);
-    LCD_VLine(LCD_MakePoint(479, 35),  55, LCD_WHITE);
+    LCD_RoundRect(LCD_MakePoint(0, 35), LCD_MakePoint(479, 90), 6, UI_GRID2); //2.3 (maquette) : était un cadre noir / blanc
     LCD_EndFrame();
 }
 
@@ -295,7 +293,7 @@ static void DisplayCalInfo()
     }
     else
     {
-        FONT_Write(FONT_FRAN, LCD_RED, BACK_COLOR, CALINFO_LEFT, 100, "HW cal: NO");// WK
+        FONT_Write(FONT_FRAN, UI_BAD, BACK_COLOR, CALINFO_LEFT, 100, "HW cal: NO");// WK
     }
 
     //Display Name
@@ -309,7 +307,7 @@ static void DisplayCalInfo()
     }
     else
     {
-        FONT_Print(FONT_FRAN, LCD_RED, BACK_COLOR, CALINFO_LEFT, 140, "Probe cal: NO");
+        FONT_Print(FONT_FRAN, UI_BAD, BACK_COLOR, CALINFO_LEFT, 140, "Probe cal: NO");
     }
 }
 
@@ -412,18 +410,18 @@ static void lcMenuDraw(void){
     LCD_DrawBitmap(LCD_MakePoint(lcMenus[MENU_APPLY ][BUTTON_LEFT], lcMenus[MENU_APPLY ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
     //LCD_DrawBitmap(LCD_MakePoint(lcMenus[5][BUTTON_LEFT], lcMenus[5][BUTTON_TOP]), imgbtn_capture, imgbtn_capture_size);
 
-#define SAVED_COLOR LCD_BLUE
-#define WORK_COLOR  LCD_YELLOW
-#define WORKED_COLOR  LCD_RED
+#define SAVED_COLOR UI_ACCENT
+#define WORK_COLOR  UI_WARN
+#define WORKED_COLOR  UI_BAD
 
     if (lc_cal_status == 0x80)  //Loaded Calibration
     {
         LCSaveColor = SAVED_COLOR;
     }
 
-    FONT_Write(FONT_FRAN,    (lc_cal_status & 0x01 ? LCD_RED : lc_cal_status == 0x80 ?  SAVED_COLOR: WORK_COLOR), 0, lcMenus[MENU_SHORT][BUTTON_LEFT] + 10, lcMenus[MENU_SHORT][BUTTON_TOP] + 10, "SET SHORT");
-    FONT_Write(FONT_FRAN, (lc_cal_status & 0x02 ? LCD_RED : lc_cal_status == 0x80 ? SAVED_COLOR : WORK_COLOR), 0, lcMenus[MENU_LOAD][BUTTON_LEFT] + 10, lcMenus[MENU_LOAD][BUTTON_TOP] + 10, "SET LOAD");
-    FONT_Write(FONT_FRAN, (lc_cal_status & 0x04 ? LCD_RED : lc_cal_status == 0x80 ? SAVED_COLOR : WORK_COLOR), 0, lcMenus[MENU_OPEN][BUTTON_LEFT] + 10, lcMenus[MENU_OPEN][BUTTON_TOP] + 10, "SET OPEN");
+    FONT_Write(FONT_FRAN,    (lc_cal_status & 0x01 ? UI_BAD : lc_cal_status == 0x80 ?  SAVED_COLOR: WORK_COLOR), 0, lcMenus[MENU_SHORT][BUTTON_LEFT] + 10, lcMenus[MENU_SHORT][BUTTON_TOP] + 10, "SET SHORT");
+    FONT_Write(FONT_FRAN, (lc_cal_status & 0x02 ? UI_BAD : lc_cal_status == 0x80 ? SAVED_COLOR : WORK_COLOR), 0, lcMenus[MENU_LOAD][BUTTON_LEFT] + 10, lcMenus[MENU_LOAD][BUTTON_TOP] + 10, "SET LOAD");
+    FONT_Write(FONT_FRAN, (lc_cal_status & 0x04 ? UI_BAD : lc_cal_status == 0x80 ? SAVED_COLOR : WORK_COLOR), 0, lcMenus[MENU_OPEN][BUTTON_LEFT] + 10, lcMenus[MENU_OPEN][BUTTON_TOP] + 10, "SET OPEN");
     FONT_Write(FONT_FRAN, LCSaveColor, 0, lcMenus[MENU_APPLY][BUTTON_LEFT] + 10, lcMenus[MENU_APPLY][BUTTON_TOP] + 10, "Apply & Save");
 
     //FREQUENCY MENU
@@ -574,21 +572,21 @@ void Measure_LCR_Proc(void)
             else if (touchIndex == MENU_SHORT)
             {
                 LCD_FillRect(LCD_MakePoint(4, 40),LCD_MakePoint(479, 88),BACK_COLOR);
-                FONT_Write(FONT_FRANBIG, LCD_RED, BACK_COLOR, 4, 40, "Please wait. Read Short");
+                FONT_Write(FONT_FRANBIG, UI_BAD, BACK_COLOR, 4, 40, "Please wait. Read Short");
                 LC_OSL_ScanShort();
                 LCD_FillRect(LCD_MakePoint(4, 40),LCD_MakePoint(479, 88),BACK_COLOR);
             }
             else if (touchIndex == MENU_LOAD)
             {
                 LCD_FillRect(LCD_MakePoint(4, 40),LCD_MakePoint(479, 88),BACK_COLOR);
-                FONT_Write(FONT_FRANBIG, LCD_RED, BACK_COLOR, 4, 40, "Please wait. Read Load");
+                FONT_Write(FONT_FRANBIG, UI_BAD, BACK_COLOR, 4, 40, "Please wait. Read Load");
                 LC_OSL_ScanLoad();
                 LCD_FillRect(LCD_MakePoint(4, 40),LCD_MakePoint(479, 88),BACK_COLOR);
             }
             else if (touchIndex == MENU_OPEN)
             {
                 LCD_FillRect(LCD_MakePoint(4, 40),LCD_MakePoint(479, 88),BACK_COLOR);
-                FONT_Write(FONT_FRANBIG, LCD_RED, BACK_COLOR, 4, 40, "Please wait. Read Open");
+                FONT_Write(FONT_FRANBIG, UI_BAD, BACK_COLOR, 4, 40, "Please wait. Read Open");
                 LC_OSL_ScanOpen();
                 LCD_FillRect(LCD_MakePoint(4, 40),LCD_MakePoint(479, 88),BACK_COLOR);
             }

@@ -32,6 +32,7 @@
 #include "spectr.h"
 #include "fftwnd.h"
 #include "sdram_heap.h"
+#include "uitheme.h" //2.3 (maquette)
 
 extern int16_t audioBuf[(NSAMPLES + NDUMMY) * 2];
 extern void GEN_SetLOFreq(uint32_t frqu1);
@@ -481,7 +482,7 @@ int y,h;
         y = (int)(h- 23 - y);
         if(y<0) y=0;
         if (y >h-69) y=h-69;
-        LCD_Line(LCD_MakePoint(x , h-70), LCD_MakePoint(x , y), TextColor);//TextColor
+        LCD_Line(LCD_MakePoint(x , h-70), LCD_MakePoint(x , y), UI_CURVE);//TextColor
         LCD_Line(LCD_MakePoint(x , y+1), LCD_MakePoint(x , 2), BackGrColor);
     }
 }
@@ -545,14 +546,14 @@ unsigned long MaxiFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
 
                     if(l+w>460) l=460-w;
                     FONT_Write(FONT_FRAN, TextColor, BackGrColor, l, 210, f);
-                    LCD_VLine(LCD_MakePoint(x-1, 205), 5, LCD_COLOR_RED);
-                    LCD_VLine(LCD_MakePoint(x+1, 205), 5, LCD_COLOR_RED);
+                    LCD_VLine(LCD_MakePoint(x-1, 205), 5, UI_BAD);
+                    LCD_VLine(LCD_MakePoint(x+1, 205), 5, UI_BAD);
                 }
-                LCD_VLine(LCD_MakePoint(x, 205), 5, LCD_COLOR_RED);
+                LCD_VLine(LCD_MakePoint(x, 205), 5, UI_BAD);
             }
             else
             {
-                LCD_VLine(LCD_MakePoint(x, 205), 5, LCD_COLOR_YELLOW);
+                LCD_VLine(LCD_MakePoint(x, 205), 5, UI_WARN);
             }
         }
         if(upper-lower<50000){
@@ -618,7 +619,7 @@ unsigned long MaxiFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
                     yofs = n*27+16;
                     sprintf(s, "%d", (int)dBs[n]);
                     FONT_Write(FONT_FRAN, TextColor, BackGrColor, 5, yofs-9, s);
-                    LCD_HLine(LCD_MakePoint(30, yofs), 450, LCD_COLOR_DARKGRAY);
+                    LCD_HLine(LCD_MakePoint(30, yofs), 450, UI_GRID);
                 }
         return 2;
         }
@@ -732,7 +733,7 @@ unsigned long MaxiFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
             yofs = n*27+16;
             sprintf(s, "%d", (int)dBs[n]);
             FONT_Write(FONT_FRAN, TextColor, BackGrColor, 5, yofs-9, s);
-            LCD_HLine(LCD_MakePoint(30, yofs), 450, LCD_COLOR_DARKGRAY);
+            LCD_HLine(LCD_MakePoint(30, yofs), 450, UI_GRID);
         }
     }
     MaxMag0=MaxiMag;
@@ -882,7 +883,7 @@ Repaint:
     sExit=0;
     FreqFound=0;
     LCD_FillAll(BackGrColor);
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 120, 20, "Find frequency scan mode");
+    UI_Header("Find frequency scan mode", UI_C_FIND, 479); //2.3 (maquette) : bandeau de titre
     Sleep(600);
 
     TEXTBOX_InitContext(&fctx);

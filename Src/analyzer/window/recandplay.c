@@ -19,6 +19,7 @@
  *******************************************************************************/
 
 #include <stdint.h>
+#include "uitheme.h" //2.3 (maquette)
 #include <stdio.h>
 #include <math.h>
 #include <complex.h>
@@ -49,12 +50,12 @@
 #include "gpio_control.h"
 
 #define BACK_COLOR LCD_RGB(30, 33, 42) /*2.3 maquette, était (10,52,74)*/
-#define SELECT_FREQ_COLOR LCD_RGB(255, 127, 39)
-#define SELECT_PROTOCOL_COLOR LCD_RGB(255, 30, 30)
+#define SELECT_FREQ_COLOR UI_WARN /*2.3 maquette, était (255,127,39)*/
+#define SELECT_PROTOCOL_COLOR UI_BAD /*2.3 maquette, était (255,30,30)*/
 
 //#define SLIDEBAR_COLOR LCD_RGB(100, 137, 240)
 //#define SLIDEBAR_COLOR LCD_RGB(128, 142, 182)
-#define SLIDEBAR_COLOR LCD_RGB(119, 128, 153)
+#define SLIDEBAR_COLOR UI_ACCENT /*2.3 maquette, était (119,128,153)*/
 
 
 #include "audioirq.h"
@@ -190,7 +191,7 @@ void REC_LoadInformation(void)
 #define INFO_LINE2 183
 
 //#define TITLE_COLOR LCD_RGB(0, 63, 119)
-#define TITLE_COLOR LCD_RGB(2, 26, 39)
+#define TITLE_COLOR LCD_RGB(48, 53, 66) /*2.3 maquette, était (2,26,39)*/
 /*
 
 void SetWSStatus()
@@ -203,19 +204,19 @@ void SetWSStatus()
 
     if ((*RecPlayStatus) == AUDIO_ST_NONE)
     {
-        OnAirBackColor = LCD_BLUE;
+        OnAirBackColor = UI_C_SINGLE;
         OnAirForeColor = LCD_WHITE;
         sprintf(str, "Ready");
     }
     else if ((*RecPlayStatus) == AUDIO_ST_READY)
     {
-        OnAirBackColor = LCD_RGB(255, 102, 102);
+        OnAirBackColor = UI_BAD;
         OnAirForeColor = LCD_WHITE;
         sprintf(str, "Wait...");
     }
     else
     {
-        OnAirBackColor = LCD_RED;
+        OnAirBackColor = UI_BAD;
         OnAirForeColor = LCD_WHITE;
         sprintf(str, "On air");
     }
@@ -254,7 +255,7 @@ static void DrawWSInformation(void)
 
     if (*nowBandIndex == BAND_MAX_INDEX)
     {
-        uint32_t fore_freq_color = LCD_RED;
+        uint32_t fore_freq_color = UI_BAD;
         //Display Inforamtion for Via Transceiver Mode
         if (*nowPR == PR_WSPR)
             sprintf(str, "Transmit via Transceiver/Use Phone Port");
@@ -275,12 +276,12 @@ static void DrawWSInformation(void)
         FONT_Write_RightAlign(FONT_BDIGITS, LCD_WHITE, BACK_COLOR, 4, 42, 475, str);
     }
 
-    LCD_HLine(LCD_MakePoint(1, 36), 479, LCD_BLACK);
-    LCD_VLine(LCD_MakePoint(1, 36),  57, LCD_BLACK);
-    LCD_HLine(LCD_MakePoint(1, 92), 479, LCD_WHITE);
-    LCD_VLine(LCD_MakePoint(479, 36),  57, LCD_WHITE);
+    LCD_HLine(LCD_MakePoint(1, 36), 479, UI_GRID2);
+    LCD_VLine(LCD_MakePoint(1, 36),  57, UI_GRID2);
+    LCD_HLine(LCD_MakePoint(1, 92), 479, UI_GRID2);
+    LCD_VLine(LCD_MakePoint(479, 36),  57, UI_GRID2);
 
-    LCD_FillRect(LCD_MakePoint(0, FREQ_MENU_TOP),LCD_MakePoint(77, FREQ_MENU_TOP + 32), LCD_BLUE); //LCD_BLACK);
+    LCD_FillRect(LCD_MakePoint(0, FREQ_MENU_TOP),LCD_MakePoint(77, FREQ_MENU_TOP + 32), UI_C_SINGLE); //LCD_BLACK);
     FONT_Write(FONT_FRANBIG, LCD_WHITE, 0, 4, FREQ_MENU_TOP, BAND_NAME[*nowBandIndex]);
 
 
@@ -444,7 +445,7 @@ void recMenuDraw(void){
     FONT_Write(FONT_FRAN, TextColor, 0, recMenus[MENU_SETPTT][BUTTON_LEFT] + 20, recMenus[MENU_SETPTT][BUTTON_TOP] + 10, "PTT Control");
 
     LCD_FillRect(LCD_MakePoint(recMenus[MENU_SETPTT][BUTTON_LEFT] + 5, recMenus[MENU_SETPTT][BUTTON_TOP] + 8),
-                 LCD_MakePoint(recMenus[MENU_SETPTT][BUTTON_LEFT] + 15, recMenus[MENU_SETPTT][BUTTON_TOP] + 27), (*pttControl) ? LCD_BLUE : LCD_RGB(50, 50, 50));
+                 LCD_MakePoint(recMenus[MENU_SETPTT][BUTTON_LEFT] + 15, recMenus[MENU_SETPTT][BUTTON_TOP] + 27), (*pttControl) ? UI_ACCENT : UI_GRID2);
 
     if ((*RecPlayStatus) == AUDIO_ST_NONE)
     {
@@ -453,8 +454,8 @@ void recMenuDraw(void){
     }
     else
     {
-        FONT_Write(FONT_FRANBIG, (*RecPlayStatus) == AUDIO_ST_PLAY ? LCD_BLUE : LCD_RED, 0, recMenus[MENU_PLAY][BUTTON_LEFT] + 10, recMenus[MENU_PLAY][BUTTON_TOP] + 1, "STOP");
-        FONT_Write(FONT_FRANBIG, (*RecPlayStatus) == AUDIO_ST_PLAY ? LCD_BLUE : LCD_RED, 0, recMenus[MENU_RECORD][BUTTON_LEFT] + 10, recMenus[MENU_RECORD][BUTTON_TOP] + 1, "STOP");
+        FONT_Write(FONT_FRANBIG, (*RecPlayStatus) == AUDIO_ST_PLAY ? UI_ACCENT : UI_BAD, 0, recMenus[MENU_PLAY][BUTTON_LEFT] + 10, recMenus[MENU_PLAY][BUTTON_TOP] + 1, "STOP");
+        FONT_Write(FONT_FRANBIG, (*RecPlayStatus) == AUDIO_ST_PLAY ? UI_ACCENT : UI_BAD, 0, recMenus[MENU_RECORD][BUTTON_LEFT] + 10, recMenus[MENU_RECORD][BUTTON_TOP] + 1, "STOP");
     }
 
     for (int i = MENU_SLOT1; i <= MENU_SLOT14; i++ )
@@ -476,11 +477,11 @@ void recMenuDraw(void){
         FONT_Write(FONT_FRAN, TextColor, 0, recMenus[i][BUTTON_LEFT] + 20, recMenus[i][BUTTON_TOP] + 10, strBuff);
 
         LCD_FillRect(LCD_MakePoint(recMenus[i][BUTTON_LEFT] + 5, recMenus[i][BUTTON_TOP] + 8),
-            LCD_MakePoint(recMenus[i][BUTTON_LEFT] + 15, recMenus[i][BUTTON_TOP] + 27), ((*selectedSlotIndex) == fileIndex) ? LCD_RED : LCD_RGB(50, 50, 50));
+            LCD_MakePoint(recMenus[i][BUTTON_LEFT] + 15, recMenus[i][BUTTON_TOP] + 27), ((*selectedSlotIndex) == fileIndex) ? UI_ACCENT : UI_GRID2);
     }
 
-    LCD_Line(LCD_MakePoint(275, 2), LCD_MakePoint(275, 225), LCD_BLACK);
-    LCD_Line(LCD_MakePoint(275, 2), LCD_MakePoint(479, 2), LCD_BLACK);
+    LCD_Line(LCD_MakePoint(275, 2), LCD_MakePoint(275, 225), UI_GRID2);
+    LCD_Line(LCD_MakePoint(275, 2), LCD_MakePoint(479, 2), UI_GRID2);
     LCD_Line(LCD_MakePoint(275, 230), LCD_MakePoint(479, 230), LCD_WHITE);
 
 /*
@@ -496,11 +497,11 @@ static void DrawStatusInfo(int justTimeUpdate, int totalTimeMSec)
 {
     char str[16] = ""; // EU1KY 1.05 : 10 trop court
 
-    #define BACK_TIME_COLOR LCD_RGB(4, 26, 37)
-    #define STATUS_COLOR_DISABLE LCD_RGB(57, 70, 76)
+    #define BACK_TIME_COLOR UI_BG /*2.3 maquette, était (4,26,37)*/
+    #define STATUS_COLOR_DISABLE UI_GRID2 /*2.3 maquette*/
     //#define STATUS_COLOR_PLAY LCD_RGB(121, 129, 255)
-    #define STATUS_COLOR_PLAY LCD_RGB(200, 250, 40)
-    #define STATUS_COLOR_REC LCD_RGB(255, 100, 100)
+    #define STATUS_COLOR_PLAY UI_GOOD /*2.3 maquette, était (200,250,40)*/
+    #define STATUS_COLOR_REC UI_BAD /*2.3 maquette*/
 
     //Convert freame Count to 100Milisecond
     totalTimeMSec = (int)((float)totalTimeMSec / 3.125);
@@ -516,10 +517,10 @@ static void DrawStatusInfo(int justTimeUpdate, int totalTimeMSec)
     {
         //Clear Frequency Window
         LCD_FillRect(LCD_MakePoint(2, 3),LCD_MakePoint(272, 91), BACK_TIME_COLOR);
-        LCD_HLine(LCD_MakePoint(1, 2), 272, LCD_BLACK);
-        LCD_VLine(LCD_MakePoint(1, 2),  90, LCD_BLACK);
-        LCD_HLine(LCD_MakePoint(1, 92), 272, LCD_WHITE);
-        LCD_VLine(LCD_MakePoint(272, 2),  90, LCD_WHITE);
+        LCD_HLine(LCD_MakePoint(1, 2), 272, UI_GRID2);
+        LCD_VLine(LCD_MakePoint(1, 2),  90, UI_GRID2);
+        LCD_HLine(LCD_MakePoint(1, 92), 272, UI_GRID2);
+        LCD_VLine(LCD_MakePoint(272, 2),  90, UI_GRID2);
         //(*RecPlayStatus) = AUDIO_ST_REC;
         FONT_Write(FONT_FRAN, (*RecPlayStatus) == AUDIO_ST_PLAY ? STATUS_COLOR_PLAY : STATUS_COLOR_DISABLE, BACK_TIME_COLOR, 5, 3, "PLAY");
         FONT_Write(FONT_FRAN, (*RecPlayStatus) == AUDIO_ST_REC ? STATUS_COLOR_REC : STATUS_COLOR_DISABLE, BACK_TIME_COLOR, 50, 3, "REC");
@@ -544,14 +545,14 @@ static void DrawStatusInfo(int justTimeUpdate, int totalTimeMSec)
         }
 
         //PTT CONTROL
-        FONT_Write(FONT_FRAN, (*pttControl) && ((*RecPlayStatus) == AUDIO_ST_PLAY) ? LCD_RED : STATUS_COLOR_DISABLE, BACK_TIME_COLOR, 170, 3, "PTT");
+        FONT_Write(FONT_FRAN, (*pttControl) && ((*RecPlayStatus) == AUDIO_ST_PLAY) ? UI_BAD : STATUS_COLOR_DISABLE, BACK_TIME_COLOR, 170, 3, "PTT");
 
         uint32_t rptDrawColor = STATUS_COLOR_DISABLE;
 
         if ((*RecPlayStatus) == AUDIO_ST_PLAY)
             rptDrawColor = STATUS_COLOR_PLAY;
         else if ((*RecPlayStatus) == AUDIO_ST_READY)
-            rptDrawColor = LCD_RED;
+            rptDrawColor = UI_BAD;
         //RPT CONTROL
         FONT_Write(FONT_FRAN, rptDrawColor, BACK_TIME_COLOR, 220, 3, "RPT");
 
@@ -567,7 +568,7 @@ static void DrawStatusInfo(int justTimeUpdate, int totalTimeMSec)
     //}
 }
 
-#define BACK_SLIDE_COLOR LCD_RGB(12, 42, 58)
+#define BACK_SLIDE_COLOR UI_BG /*2.3 maquette, était (12,42,58)*/
 
 void DrawRepeatDelay(void)
 {
@@ -575,16 +576,16 @@ void DrawRepeatDelay(void)
     //Draw Rectangle
     LCD_FillRect(LCD_MakePoint(1, 190),LCD_MakePoint(272, 230), BACK_SLIDE_COLOR);
 
-    LCD_HLine(LCD_MakePoint(1, 190), 272, LCD_BLACK);
-    LCD_VLine(LCD_MakePoint(1, 190),  40, LCD_BLACK);
-    LCD_HLine(LCD_MakePoint(1, 230), 272, LCD_WHITE);
-    LCD_VLine(LCD_MakePoint(272, 190),  40, LCD_WHITE);
+    LCD_HLine(LCD_MakePoint(1, 190), 272, UI_GRID2);
+    LCD_VLine(LCD_MakePoint(1, 190),  40, UI_GRID2);
+    LCD_HLine(LCD_MakePoint(1, 230), 272, UI_GRID2);
+    LCD_VLine(LCD_MakePoint(272, 190),  40, UI_GRID2);
 
     //Is Repeat
     FONT_Write(FONT_FRAN, LCD_WHITE, 0, 3, 190, "Repeat");
 
     LCD_FillRect(LCD_MakePoint(3, 208),
-                 LCD_MakePoint(40, 224), (*isRepeatPlay) ? LCD_RED : LCD_RGB(50, 50, 50));
+                 LCD_MakePoint(40, 224), (*isRepeatPlay) ? UI_ACCENT : UI_GRID2);
 
     //(*rptDelayTime)
     sprintf(str, "Repeat Interval : %3.1f sec", (float)(*rptDelayTime) / 5);
@@ -598,10 +599,10 @@ void DrawVolume(void)
     //Draw Rectangle
     LCD_FillRect(LCD_MakePoint(1, 145),LCD_MakePoint(272, 185), BACK_SLIDE_COLOR);
 
-    LCD_HLine(LCD_MakePoint(1, 145), 272, LCD_BLACK);
-    LCD_VLine(LCD_MakePoint(1, 145),  40, LCD_BLACK);
-    LCD_HLine(LCD_MakePoint(1, 230), 272, LCD_WHITE);
-    LCD_VLine(LCD_MakePoint(272, 145),  40, LCD_WHITE);
+    LCD_HLine(LCD_MakePoint(1, 145), 272, UI_GRID2);
+    LCD_VLine(LCD_MakePoint(1, 145),  40, UI_GRID2);
+    LCD_HLine(LCD_MakePoint(1, 230), 272, UI_GRID2);
+    LCD_VLine(LCD_MakePoint(272, 145),  40, UI_GRID2);
 
     //Is Repeat
     sprintf(str, "Record Vol: %d%%", (*RecVol));
@@ -803,7 +804,7 @@ void StartRecord(void)
 
         int recPercent = recordPosition++ * 100 / 8400 / 2;
 
-        if (DrawRateAndCheckStop(recPercent, LCD_RED, ++playTimeCnt) || recPercent >= 100)
+        if (DrawRateAndCheckStop(recPercent, UI_BAD, ++playTimeCnt) || recPercent >= 100)
         {
             //Add below lines to Init section
             //BSP_AUDIO_OUT_Stop(CODEC_PDWN_SW);
@@ -927,7 +928,7 @@ void StartPlay(void)
         //int progressPercent = 50;
         nowPostionCount++;
 
-        if (DrawRateAndCheckStop(nowPostionCount * 100  / readSendCount * 2, LCD_BLUE, ++playTimeCnt) )
+        if (DrawRateAndCheckStop(nowPostionCount * 100  / readSendCount * 2, UI_ACCENT, ++playTimeCnt) )
         {
             //Add below lines to Init section
             //BSP_AUDIO_OUT_Stop(CODEC_PDWN_SW);
@@ -967,7 +968,7 @@ void RecPlayAudio_Proc(void)
     DrawRepeatDelay();
     DrawVolume();
 
-    #define VERSION_FONT_COLOR LCD_RGB(59, 87, 100)
+    #define VERSION_FONT_COLOR UI_TEXT2 /*2.3 maquette*/
 
     FONT_Write(FONT_FRAN, VERSION_FONT_COLOR, 0, 40, 98, "Voice Keyer & Recorder for SSB,FM,AM");
     FONT_Write(FONT_FRAN, VERSION_FONT_COLOR, 0, 100, 115, "Version 0.5 + By KD8CEC");

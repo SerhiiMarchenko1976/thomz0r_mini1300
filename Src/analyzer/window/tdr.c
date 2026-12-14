@@ -130,10 +130,10 @@ int i, fstep, maxCount;
                 freq_domain[i] = G * (halfKBDwnd[i/2]+halfKBDwnd[i/2-1])/2.0f;
         }
         else freq_domain[i] = G * halfKBDwnd[i];
-        LCD_SetPixel(LCD_MakePoint(X0 + i/2 + 72, 145), LCD_BLUE);
-        LCD_SetPixel(LCD_MakePoint(X0 + i/2 + 72, 146), LCD_BLUE);
-        LCD_SetPixel(LCD_MakePoint(X0 + i/2 + 72, 147), LCD_BLUE);
-        LCD_SetPixel(LCD_MakePoint(X0 + i/2 + 72, 148), LCD_BLUE);
+        LCD_SetPixel(LCD_MakePoint(X0 + i/2 + 72, 145), UI_ACCENT);
+        LCD_SetPixel(LCD_MakePoint(X0 + i/2 + 72, 146), UI_ACCENT);
+        LCD_SetPixel(LCD_MakePoint(X0 + i/2 + 72, 147), UI_ACCENT);
+        LCD_SetPixel(LCD_MakePoint(X0 + i/2 + 72, 148), UI_ACCENT);
     }
     GEN_SetMeasurementFreq(0);
 
@@ -258,9 +258,9 @@ static void TDR_DrawCursorText(void)
         Zt = 2999.f;
     //FONT_Print(FONT_FRAN, LCD_YELLOW, LCD_BLACK, 0, 31, "Z: %.1f   %.5f", Zt, step_response[(uint16_t)(TDR_cursorPos*(TDR_Length/(float)MaxTDR_Length))]);
 
-    FONT_Print(FONT_FRANBIG, LCD_RED, BackGrColor, 0, 28, "Z: %.1f Ohm", Zt);
+    FONT_Print(FONT_FRANBIG, UI_BAD, BackGrColor, 0, 28, "Z: %.1f Ohm", Zt);
     FONT_Print(FONT_FRANBIG, TextColor, BackGrColor, 170, 28, "%.2f m", lenm);
-    LCD_Rectangle(LCD_MakePoint(X0-4, Y0 - 90), LCD_MakePoint(X0 + WWIDTH - 1, Y0 + 90), TextColor);
+    LCD_RoundRect(LCD_MakePoint(X0-4, Y0 - 90), LCD_MakePoint(X0 + WWIDTH - 1, Y0 + 90), 4, UI_GRID2); //2.3 (maquette) : cadre discret (était blanc)
     LCD_EndFrame();
 }
 
@@ -292,7 +292,7 @@ char text0[4];
     text0[3]=0;
     LCD_FillRect(LCD_MakePoint(0, Y0 - 90 - 2), LCD_MakePoint(LCD_GetWidth() - 1, Y0 + 90 + 2), BackGrColor);
     LCD_FillRect(LCD_MakePoint(0,30), LCD_MakePoint(306, 60), BackGrColor);
-    LCD_Rectangle(LCD_MakePoint(X0-4, Y0 - 90), LCD_MakePoint(X0 + WWIDTH - 1, Y0 + 90), TextColor);
+    LCD_RoundRect(LCD_MakePoint(X0-4, Y0 - 90), LCD_MakePoint(X0 + WWIDTH - 1, Y0 + 90), 4, UI_GRID2); //2.3 (maquette) : cadre discret (était blanc)
     LCD_Line(LCD_MakePoint(X0, Y0), LCD_MakePoint(X0 + WWIDTH - 1, Y0), UI_GRID2);
     //2.0: theme A range buttons on the HITRECT areas, the active one in the TDR colour
     LCD_FillRect(LCD_MakePoint(308, Y0 - 135), LCD_MakePoint(479, Y0 - 106), BackGrColor);
@@ -303,7 +303,7 @@ char text0[4];
     for(i=0;i<7;i++){
         LCD_Line(LCD_MakePoint(X0, Y0-yi[i]), LCD_MakePoint(X0 + WWIDTH - 1, Y0-yi[i]), UI_GRID2);
         strncpy(text0,texti[i],3);
-        FONT_Write(FONT_FRAN, LCD_RED, BackGrColor, X0 + WWIDTH+2, Y0-yi[i]-10, text0);
+        FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, X0 + WWIDTH+2, Y0-yi[i]-10, text0);
     }
 }
 
@@ -402,7 +402,7 @@ static void TDR_DrawGraph(void)
 static void TDR_DoScan (void)
 {
     TDR_DrawGrid();
-    FONT_Write(FONT_FRANBIG, LCD_RED, BackGrColor, 180, 100, "  Scanning...  ");
+    FONT_Write(FONT_FRANBIG, UI_WARN, BackGrColor, 180, 100, "  Scanning...  ");
     TDR_Scan();
     TDR_isScanned = 1;
     LCD_BeginFrame(); // 2.1 : double tampon
@@ -650,7 +650,7 @@ static void TDR_LineZ0(void)
         float z0 = -cimagf(z8);
         float vf = (float)Vf / 100.f;
         sprintf(str, "Z0 = %.1f Ohm", z0);
-        Z0_Message(70, LCD_GREEN, str);
+        Z0_Message(70, UI_GOOD, str);
         sprintf(str, "Quarter wave at %.3f MHz", fq / 1e6f);
         Z0_Message(110, TextColor, str);
         sprintf(str, "Length with Vf %.2f: %.2f m", vf, vf * 299.792458f / (4.f * fq / 1e6f));
@@ -658,24 +658,24 @@ static void TDR_LineZ0(void)
         if (crealf(z8) > 0.f && fabsf(cimagf(z8)) < 5.f * crealf(z8))
         {
             sprintf(str, "Lossy line, Q = %.1f", fabsf(cimagf(z8)) / crealf(z8));
-            Z0_Message(190, LCD_YELLOW, str);
+            Z0_Message(190, UI_WARN, str);
         }
         break;
     }
     case 1:
-        Z0_Message(100, LCD_RED, "Load is not an open line");
+        Z0_Message(100, UI_BAD, "Load is not an open line");
         break;
     case 2:
-        Z0_Message(100, LCD_RED, "Load is not a line, too lossy");
+        Z0_Message(100, UI_BAD, "Load is not a line, too lossy");
         break;
     case 3:
-        Z0_Message(100, LCD_RED, "Above 150 MHz: line too short?");
+        Z0_Message(100, UI_BAD, "Above 150 MHz: line too short?");
         break;
     case 5:
-        Z0_Message(100, LCD_RED, "Far end looks shorted: open it");
+        Z0_Message(100, UI_BAD, "Far end looks shorted: open it");
         break;
     default:
-        Z0_Message(100, LCD_YELLOW, "Stopped");
+        Z0_Message(100, UI_WARN, "Stopped");
         break;
     }
     if (res != 0)

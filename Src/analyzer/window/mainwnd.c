@@ -111,9 +111,10 @@ static void USBD_Proc()
 {
     while(TOUCH_IsPressed());
 
-    LCD_FillAll(LCD_BLACK);
-    FONT_Write(FONT_FRANBIG, LCD_YELLOW, LCD_BLACK, 10, 0, "USB storage access via USB HS port");
-    FONT_Write(FONT_FRANBIG, LCD_YELLOW, LCD_BLACK, 80, 200, "Exit (Reset device)");
+    //2.3 (maquette) : bandeau de titre et vrai bouton sur la zone de toucher (80..320, 200..240)
+    LCD_FillAll(UI_BG);
+    UI_Header("USB storage access via USB HS port", LCD_RGB(0, 188, 212), 479);
+    UI_Button(80, 200, 240, 40, "Exit (Reset device)", FONT_FRANBIG, UI_EXIT);
 
     FATFS_UnLinkDriver(SDPath);
     BSP_SD_DeInit();
@@ -196,7 +197,7 @@ uint16_t idx=Line%12;
     }
     Line++;
     idx=Line%12;
-    LCD_Rectangle(LCD_MakePoint(0,idx*16+31), LCD_MakePoint(280,idx*16+16+32),CurvColor);
+    LCD_Rectangle(LCD_MakePoint(0,idx*16+31), LCD_MakePoint(280,idx*16+16+32),UI_ACCENT); //2.3 (maquette)
 }
 
 void(NextPage(void)){
@@ -233,7 +234,7 @@ uint16_t idx=Line%12;
     else if(idx>0) {
         Line--;
         idx=Line%12;
-        LCD_Rectangle(LCD_MakePoint(0,idx*16+31), LCD_MakePoint(280,idx*16+16+32),CurvColor);
+        LCD_Rectangle(LCD_MakePoint(0,idx*16+31), LCD_MakePoint(280,idx*16+16+32),UI_ACCENT); //2.3 (maquette)
     }
     else{
         Page--;
@@ -284,7 +285,7 @@ void Reload_Proc(void){// WK ***************************************************
     EndFlag=0;
 
     if(SCREENSHOT_SelectFileNames(0)<11) EndFlag=1;
-    LCD_Rectangle(LCD_MakePoint(0,31), LCD_MakePoint(280,16+32),CurvColor);
+    LCD_Rectangle(LCD_MakePoint(0,31), LCD_MakePoint(280,16+32),UI_ACCENT); //2.3 (maquette)
     sprintf(str,"Page: %d",Page);
     FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 250, 235, str);
     do{
@@ -298,7 +299,7 @@ void Reload_Proc(void){// WK ***************************************************
     newLoad=1;
     if(Pmax>0) Line+=Pmax-1;// 2.0: no file -> stay on line 0 (was 65535, cursor drawn over the title)
     idx=Line%12;
-    LCD_Rectangle(LCD_MakePoint(0,idx*16+31), LCD_MakePoint(280,idx*16+16+32),CurvColor);
+    LCD_Rectangle(LCD_MakePoint(0,idx*16+31), LCD_MakePoint(280,idx*16+16+32),UI_ACCENT); //2.3 (maquette)
 
     for(;;)
     {
@@ -324,7 +325,7 @@ void Reload_Proc(void){// WK ***************************************************
             UI_HeaderH("Snapshots", UI_C_SNAPSHOT, 380, 30);// 2.0
             Pmax=SCREENSHOT_SelectFileNames(12*(Page-1));
             if(11>Pmax) EndFlag=1;
-            LCD_Rectangle(LCD_MakePoint(0,Line*16+31), LCD_MakePoint(280,(Line%12)*16+16+32),CurvColor);
+            LCD_Rectangle(LCD_MakePoint(0,Line*16+31), LCD_MakePoint(280,(Line%12)*16+16+32),UI_ACCENT); //2.3 (maquette)
             sprintf(str,"Page: %d",Page);
             FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 250, 235, str);
         }
@@ -344,7 +345,7 @@ void Reload_Proc(void){// WK ***************************************************
                 idx = newIdx;
                 //Line = Page * 12 + idx;
                 Line = idx;
-                LCD_Rectangle(LCD_MakePoint(0,idx*16+31), LCD_MakePoint(280,idx*16+16+32),CurvColor);
+                LCD_Rectangle(LCD_MakePoint(0,idx*16+31), LCD_MakePoint(280,idx*16+16+32),UI_ACCENT); //2.3 (maquette)
             }
 
         }
@@ -880,14 +881,15 @@ void plus1000(void){
 void VoltCase1(void){
     while(TOUCH_IsPressed());
     VoltCase=1;
-    LCD_Rectangle(LCD_MakePoint(COL1,160),LCD_MakePoint(COL1+200,160+34),LCD_RED);
-    LCD_Rectangle(LCD_MakePoint(COL2,160),LCD_MakePoint(COL2+200,160+34),LCD_YELLOW);
+    //2.3 (maquette) : contour arrondi clair sur le choix actif (était un cadre rouge / jaune)
+    LCD_RoundRect(LCD_MakePoint(COL1,160),LCD_MakePoint(COL1+200,160+34),6,UI_TEXT1);
+    LCD_RoundRect(LCD_MakePoint(COL2,160),LCD_MakePoint(COL2+200,160+34),6,UI_BG);
 }
 void VoltCase2(void){
     while(TOUCH_IsPressed());
     VoltCase=2;
-    LCD_Rectangle(LCD_MakePoint(COL1,160),LCD_MakePoint(COL1+200,160+34),LCD_YELLOW);
-    LCD_Rectangle(LCD_MakePoint(COL2,160),LCD_MakePoint(COL2+200,160+34),LCD_RED);
+    LCD_RoundRect(LCD_MakePoint(COL1,160),LCD_MakePoint(COL1+200,160+34),6,UI_BG);
+    LCD_RoundRect(LCD_MakePoint(COL2,160),LCD_MakePoint(COL2+200,160+34),6,UI_TEXT1);
 }
 
 static int rqExit3;
@@ -908,8 +910,8 @@ char str1[30];
     sprintf(str1,"MaxFact: %d ", Volt_max_Factor);
     FONT_Write(FONT_FRAN, TextColor, BackGrColor, 120, 80, str1);
 
-    if  (Volt_max_Display==0) LCD_Rectangle(LCD_MakePoint(COL2,210),LCD_MakePoint(COL2+240,210+34),LCD_RED);
-    else   LCD_Rectangle(LCD_MakePoint(COL2,210),LCD_MakePoint(COL2+240,210+34),LCD_YELLOW);
+    //2.3 (maquette) : contour clair quand l'affichage est coupé, rien sinon (était rouge / jaune)
+    LCD_RoundRect(LCD_MakePoint(COL2,210),LCD_MakePoint(COL2+240,210+34),6,Volt_max_Display==0 ? UI_TEXT1 : UI_BG);
 }
 
 void VoltOff(void){
@@ -926,7 +928,7 @@ void SetMax(void){
     Volt_max_Factor=(int)((float)Batt*1000.f/Volt_max_Display);
     CFG_SetParam(CFG_PARAM_Volt_max_Factor, Volt_max_Factor);
     ShowVoltage();
-    LCD_Rectangle(LCD_MakePoint(110,110),LCD_MakePoint(330,144),LCD_RED);
+    LCD_RoundRect(LCD_MakePoint(110,110),LCD_MakePoint(330,144),6,UI_TEXT1); //2.3 (maquette)
     Sleep(2000);
     rqExit3=1;
 }
@@ -1035,7 +1037,7 @@ int k;
         if(time3>2359) time3=1200;
         time=time3;
     }
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(UI_BG); //2.3 (maquette)
     date3=NumKeypad(date,19800101,20801231,"Date") ;
     if(date3!=0) date=date3;// Cancel ??
     else {
@@ -1303,7 +1305,7 @@ static const TEXTBOX_t tb_menu1[] = {
     (TEXTBOX_t){.x0 = 30, .y0 = 176, .text =  " DSP ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(103, 58, 183), .cb = FFTWND_Proc , .cbparam = 1, .next = (void*)&tb_menu1[4] },
     (TEXTBOX_t){ .x0 = 250, .y0 = 44, .text = " Accu Settings ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(76, 175, 80), .cb = MenuAccu , .cbparam = 1,.next = (void*)&tb_menu1[5]},
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(139, 195, 74) /*2.3 maquette : vert clair, le vert franc reste plein (était 76,175,80)*/, .cb = MenuAccu , .cbparam = 1,.next = (void*)&tb_menu1[5]},
     (TEXTBOX_t){ .x0 = 250, .y0 = 88, .text = " Date/Time ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = MenuRTC , .cbparam = 1,.next = (void*)&tb_menu1[6]},
 
@@ -1396,10 +1398,11 @@ void hit_ex1(void){
 
 uint32_t SI5351_MAX_FREQ[]={160000000,200000000,260000000,270000000,280000000,290000000,300000000};
 
-TEXTBOX_t hbEx1 = (TEXTBOX_t){.x0 = 10, .y0 = 200, .text = " Cancel and exit ", .font = FONT_FRANBIG,
-                            .fgcolor = LCD_BLUE, .bgcolor = LCD_YELLOW, .cb = hit_ex1 };
-TEXTBOX_t hbSave1 = (TEXTBOX_t){.x0 = 300, .y0 = 200, .text = " Save and exit ", .font = FONT_FRANBIG,
-                            .fgcolor = LCD_RGB(128,128,128), .bgcolor = LCD_RGB(64,64,64), .cb = hit_save1 };
+//2.3 (maquette) : vrais boutons (étaient des rectangles jaune / gris sans bord)
+TEXTBOX_t hbEx1 = (TEXTBOX_t){.x0 = 10, .y0 = 200, .text = " Cancel and exit ", .font = FONT_FRANBIG, .border = 1,
+                            .fgcolor = LCD_WHITE, .bgcolor = UI_EXIT, .cb = hit_ex1 };
+TEXTBOX_t hbSave1 = (TEXTBOX_t){.x0 = 300, .y0 = 200, .text = " Save and exit ", .font = FONT_FRANBIG, .border = 1,
+                            .fgcolor = LCD_WHITE, .bgcolor = UI_OK, .cb = hit_save1 };
 
 void OsciTest(void){// ************************************************************************************************
 uint32_t fmax1,fmax2,fmax3,k;
@@ -1408,7 +1411,8 @@ uint32_t fmax1,fmax2,fmax3,k;
     TEXTBOX_InitContext(&osci_ctx);
     TEXTBOX_Append(&osci_ctx, &hbEx1);
     TEXTBOX_Append(&osci_ctx, &hbSave1);
-    LCD_FillAll(LCD_BLACK);
+    LCD_FillAll(UI_BG); //2.3 (maquette)
+    UI_Header("Oscillator Test (Fmax)", UI_C_SNAPSHOT, 479);
     TEXTBOX_DrawContext(&osci_ctx);
     GEN_Init();
     SImax=CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);

@@ -729,25 +729,26 @@ void OSL_CalTXCorr(void)
     loadScanned = 0;  //To prevent OSL file reloading at exit
     progresstxt[0] = '\0';
 
-    LCD_FillAll(LCD_BLACK);
+    //2.3 (maquette) : fond sombre, bandeau de titre, boutons (était noir, texte rouge, rectangles jaunes)
+    LCD_FillAll(UI_BG);
     while (TOUCH_IsPressed());
 
-    FONT_Write(FONT_FRANBIG, LCD_WHITE, LCD_BLACK, 80, 0, "TX (S2) Strength Calibration");
-    FONT_Write(FONT_FRAN, LCD_RED, LCD_BLACK, 0, 50, "Connect S1 and S2 with coaxial cable and hit Start button");
+    UI_Header("TX (S2) Strength Calibration", UI_C_S21, 479);
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, 10, 50, "Connect S1 and S2 with coaxial cable and hit Start button");
 
     TEXTBOX_InitContext(&osl_ctx);
 
-    TEXTBOX_t hbEx = {.x0 = 10, .y0 = 220, .text = " Exit ", .font = FONT_FRANBIG,
-                            .fgcolor = LCD_BLUE, .bgcolor = LCD_YELLOW, .cb = _hit_ex };
+    TEXTBOX_t hbEx = {.x0 = 10, .y0 = 220, .text = " Exit ", .font = FONT_FRANBIG, .border = 1,
+                            .fgcolor = LCD_WHITE, .bgcolor = UI_EXIT, .cb = _hit_ex };
     TEXTBOX_Append(&osl_ctx, &hbEx);
 
     //Reusing hbScanShort
-    hbScanShort = (TEXTBOX_t){.x0 = 100, .y0 = 120, .text = " Start TX calibration ", .font = FONT_FRANBIG,
-                            .fgcolor = LCD_RED, .bgcolor = LCD_RGB(64, 64, 64), .cb = _hit_tx_scan };
+    hbScanShort = (TEXTBOX_t){.x0 = 100, .y0 = 120, .text = " Start TX calibration ", .font = FONT_FRANBIG, .border = 1,
+                            .fgcolor = LCD_WHITE, .bgcolor = UI_C_S21, .cb = _hit_tx_scan };
     hbScanShortIdx = TEXTBOX_Append(&osl_ctx, &hbScanShort);
 
-    hbScanProgress = (TEXTBOX_t){.x0 = 350, .y0 = 50, .text = progresstxt, .font = FONT_FRANBIG, .nowait = 1,
-                                 .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK };
+    hbScanProgress = (TEXTBOX_t){.x0 = 350, .y0 = 75, .text = progresstxt, .font = FONT_FRANBIG, .nowait = 1,
+                                 .fgcolor = UI_ACCENT, .bgcolor = UI_BG };
     hbScanProgressId = TEXTBOX_Append(&osl_ctx, &hbScanProgress);
 
     TEXTBOX_DrawContext(&osl_ctx);
