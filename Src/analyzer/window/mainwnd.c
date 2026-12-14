@@ -811,6 +811,11 @@ void DisplayVoltage()
 
     //vbg=BackGrColor;
     vbg = STATUS_BG;  //
+    if (Volt_max_Display == 0)
+    {   //2.3 : affichage de la tension coupé : rien (avant : « 0.00V 0 » en rouge)
+        LCD_FillRect(LCD_MakePoint(397, 257), LCD_MakePoint(479, 271), STATUS_BG);
+        return;
+    }
 
     if(percent<=25){
         vbg=LCD_RED;
@@ -914,8 +919,7 @@ void VoltCase2(void){
 static int rqExit3;
 
 static void Exit3(void){
-    rqExit3=1;
-    InitVoltage();
+    rqExit3=1; //2.3 : InitVoltage() relisait la config ici, avant l'enregistrement : MaxV / MinV modifiés étaient perdus
 }
 
 void ShowVoltage(void){
@@ -1004,6 +1008,7 @@ static void MenuAccu(void){
                 CFG_SetParam(CFG_PARAM_Volt_max_Display,Volt_max_Display);
                 CFG_SetParam(CFG_PARAM_Volt_min_Display,Volt_min_Display);
                 CFG_Flush();
+                InitVoltage(); //2.3 : après l'enregistrement (était fait avant, dans Exit3)
                 rqExitR=true;
                 return;
             }
