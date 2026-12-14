@@ -3,6 +3,6 @@ Measures the 0 dB reference for S21 Gain.
 
 - Join ANT and VNA with a short cable.
 - Touch Start TX calibration and wait for the end.
-- Exit goes back to the calibration menu.
+- Back goes back to the calibration menu.
 
 [img:S21.PNG]

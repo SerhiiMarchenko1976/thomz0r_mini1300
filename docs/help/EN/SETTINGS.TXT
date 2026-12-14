@@ -10,4 +10,4 @@ All the settings of the device.
 - Snapshots: view and delete screenshots.
 - USB Transfer: the microSD card becomes a disk on the computer. To leave this mode, restart the device.
 - Help: the help contents.
-- Main Menu: back to the main menu.
+- Home: back to the main menu.

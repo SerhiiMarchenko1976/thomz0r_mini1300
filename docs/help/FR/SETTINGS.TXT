@@ -10,4 +10,4 @@ Regroupe tous les réglages de l'appareil.
 - Snapshots : voir et supprimer les captures d'écran.
 - USB Transfer : la carte microSD devient un disque sur l'ordinateur. Pour en sortir, il faut redémarrer l'appareil.
 - Help : le sommaire de l'aide.
-- Main Menu : retour au menu principal.
+- Home : retour au menu principal.

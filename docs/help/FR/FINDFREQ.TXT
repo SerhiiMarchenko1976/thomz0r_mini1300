@@ -5,7 +5,7 @@ Repère la fréquence d'un signal présent sur la prise : oscillateur, petit ém
 - Full Scale balaie toute la gamme, Ham Bands les bandes radioamateur, One Band une seule bande.
 - Auto balaie en continu, Frequency choisit la plage, Spectrum affiche le spectre.
 - Test active un signal d'essai de 3,5 MHz pour vérifier le fonctionnement.
-- Exit revient au menu principal.
+- Home revient au menu principal.
 
 ## Attention
 Le niveau d'entrée doit rester très faible : utilisez un atténuateur généreux. Ne branchez jamais un émetteur directement.

@@ -14,7 +14,7 @@ Trace une grandeur sur une plage de fréquences : ROS, R et X, |Z|, pertes de re
 - Save Snapshot enregistre l'écran et le fichier de mesure (format Touchstone .s1p).
 - Diagram Type change le type de courbe.
 - Menu2 donne accès aux options secondaires.
-- Exit revient au menu principal.
+- Home revient au menu principal.
 
 ## Conseil
 Pour régler une antenne, balayez la bande entière et repérez le creux du ROS : s'il est trop bas en fréquence, l'antenne est trop longue.

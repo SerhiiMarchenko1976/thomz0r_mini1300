@@ -52,7 +52,7 @@ static void ShowF1(void)
     LCD_FillRect(LCD_MakePoint(0, 31), LCD_MakePoint(389, 62), UI_BG);
     FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 4, 40, "F");
     FONT_Write(FONT_FRANBIG, UI_TEXT1, UI_BG, 18, 31, str + 3);
-    UI_Button(390, 55, 90, 40, "Exit", FONT_FRANBIG, UI_EXIT);
+    UI_Button(390, 55, 90, 40, "Back", FONT_FRANBIG, UI_EXIT);
     HELP_Button("FFT", 446, 104); //2.3 aide
 }
 

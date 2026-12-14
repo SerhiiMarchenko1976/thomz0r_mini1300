@@ -139,7 +139,7 @@ static void DrawAutoText(void)
 
 //imgbtn_home
 static void TRACK_DrawFootText(void){
-    LCD_DrawBitmap(LCD_MakePoint(trackMenus[0][BUTTON_LEFT], trackMenus[0][BUTTON_TOP]), imgbtn_home1, imgbtn_home1_size);
+    UI_HomeButton(trackMenus[0][BUTTON_LEFT], trackMenus[0][BUTTON_TOP], (trackMenus[0][BUTTON_LEFT]) + 79, trackMenus[0][3]); //2.3 : bouton Home commun (était imgbtn_home1)
     LCD_DrawBitmap(LCD_MakePoint(trackMenus[1][BUTTON_LEFT], trackMenus[1][BUTTON_TOP]), imgbtn_scan, imgbtn_scan_size);
     LCD_DrawBitmap(LCD_MakePoint(trackMenus[2][BUTTON_LEFT], trackMenus[2][BUTTON_TOP]), imgbtn_zoomout, imgbtn_zoomout_size);
     LCD_DrawBitmap(LCD_MakePoint(trackMenus[3][BUTTON_LEFT], trackMenus[3][BUTTON_TOP]), imgbtn_zoomin, imgbtn_zoomin_size);

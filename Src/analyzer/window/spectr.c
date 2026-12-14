@@ -837,7 +837,7 @@ static const TEXTBOX_t tb_Scan[] = {
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))Full, .cbparam = 1, .next = (void*)&tb_Scan[1] },
     (TEXTBOX_t){ .x0 = 2, .y0 = 110, .text = "Ham Bands", .font = FONT_FRANBIG, .width = 120, .height = FieldH, .center = 1,
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))HamBands, .cbparam = 1,  .next = (void*)&tb_Scan[2] },
-    (TEXTBOX_t){ .x0 = 2, .y0 = 234, .text = "Exit", .font = FONT_FRANBIG, .width = 70, .height = FieldH, .center = 1,
+    (TEXTBOX_t){ .x0 = 2, .y0 = 234, .text = "Home", .font = FONT_FRANBIG, .width = 70, .height = FieldH, .center = 1,
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_RED, .cb = (void(*)(void))SCExit, .cbparam = 1, .next =(void*)&tb_Scan[3] },
     (TEXTBOX_t){ .x0 = 80, .y0 = 234, .text = "Auto", .font = FONT_FRANBIG, .width = 70, .height = FieldH, .center = 1,
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))Auto, .cbparam = 1, .next =(void*)&tb_Scan[4]},

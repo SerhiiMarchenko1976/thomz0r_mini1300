@@ -2,6 +2,8 @@
  *   Theme A helpers for the sub-screens (2.0), see uitheme.h
  */
 #include "uitheme.h"
+#include <string.h>
+#include <math.h>
 
 static LCDColor UI_LabelColor(LCDColor fill)
 {
@@ -74,8 +76,51 @@ LCDColor UI_ButtonFaceEx(int x0, int y0, int x1, int y1, LCDColor fill, int sele
 }
 #endif
 
+int UI_IsHome(const char* s)
+{
+    while (*s == ' ') s++;
+    return strncmp(s, "Home", 4) == 0 && (s[4] == 0 || s[4] == ' ');
+}
+
+//2.3 : bleu en dégradé, maison au trait, « Home » (même aspect que l'ancien bouton image des écrans KD8CEC)
+void UI_HomeButton(int x0, int y0, int x1, int y1)
+{
+    const int r = 6;
+    int h = y1 - y0 + 1, w = x1 - x0 + 1;
+    for (int y = y0; y <= y1; y++)
+    {
+        int d = y - y0 < r ? r - (y - y0) : (y1 - y < r ? r - (y1 - y) : 0);
+        int in = d ? r - (int)sqrtf((float)(r * r - d * d)) : 0;
+        int t = (y - y0) * 256 / (h > 1 ? h - 1 : 1);
+        LCDColor c = LCD_RGB(49 - (25 * t >> 8), 157 - (44 * t >> 8), 246 - (57 * t >> 8));
+        if (w - 2 * in > 0)
+            LCD_HLine(LCD_MakePoint(x0 + in, y), w - 2 * in, c);
+    }
+    int tw = FONT_GetStrPixelWidth(FONT_FRAN, "Home"), th = FONT_GetHeight(FONT_FRAN);
+    int cy = y0 + h / 2;
+    if (w >= tw + 34)
+    {   //maison au trait + texte
+        int cx = x0 + (w - tw - 28) / 2 + 10;
+        LCDColor ic = LCD_RGB(215, 232, 252);
+        LCD_LineAA(cx - 10, cy - 1, cx, cy - 10, ic, 1.6f);
+        LCD_LineAA(cx, cy - 10, cx + 10, cy - 1, ic, 1.6f);
+        LCD_LineAA(cx - 7, cy - 3, cx - 7, cy + 8, ic, 1.4f);
+        LCD_LineAA(cx + 7, cy - 3, cx + 7, cy + 8, ic, 1.4f);
+        LCD_LineAA(cx - 7, cy + 8, cx + 7, cy + 8, ic, 1.4f);
+        LCD_FillRect(LCD_MakePoint(cx - 2, cy + 2), LCD_MakePoint(cx + 2, cy + 8), ic);
+        FONT_Write(FONT_FRAN, LCD_WHITE, 0, cx + 18, cy - th / 2, "Home");
+    }
+    else
+        FONT_Write(FONT_FRAN, LCD_WHITE, 0, x0 + (w - tw) / 2, cy - th / 2, "Home");
+}
+
 void UI_ButtonSel(int x, int y, int w, int h, const char* label, FONTS font, LCDColor fill, int selected)
 {
+    if (UI_IsHome(label))
+    {
+        UI_HomeButton(x + 1, y + 1, x + w - 2, y + h - 2);
+        return;
+    }
 #if UI_MAQUETTE
     {
         int tw2 = FONT_GetStrPixelWidth(font, label);

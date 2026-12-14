@@ -6,7 +6,7 @@ Turns the device into a signal generator (square wave, rich in harmonics).
 - Frequency opens the keypad to type the frequency.
 - AM modulates the signal at 500 Hz, FM shifts it by ±150 Hz. Touching the screen stops the modulation.
 - The left side shows the raw measurements and whether the signal is present.
-- Exit stops the generator.
+- Home stops the generator and goes back to the main menu.
 
 ## Caution
 The signal is a square wave: filter it before feeding a sensitive receiver or an antenna.

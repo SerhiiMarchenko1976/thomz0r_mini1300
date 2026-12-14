@@ -72,4 +72,9 @@ void UI_Button(int x, int y, int w, int h, const char* label, FONTS font, LCDCol
 //Same with a white outline (selected / active state)
 void UI_ButtonSel(int x, int y, int w, int h, const char* label, FONTS font, LCDColor fill, int selected);
 
+//2.3 : bouton « Home » unique (retour au menu principal), même dessin sur tous les écrans.
+//Coordonnées inclusives. UI_Button / TEXTBOX dessinent ce bouton dès que le libellé est "Home".
+void UI_HomeButton(int x0, int y0, int x1, int y1);
+int UI_IsHome(const char* label);
+
 #endif

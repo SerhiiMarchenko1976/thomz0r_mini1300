@@ -6,4 +6,4 @@ Règle l'affichage de la batterie dans la barre d'état.
 - MaxV : tension de la batterie pleine ; MinV : batterie vide.
 - Set Max Value prend la tension actuelle comme pleine charge (batterie chargée).
 - Voltage Display Off masque la tension.
-- Main Menu enregistre et revient au menu.
+- Home enregistre et revient au menu principal.

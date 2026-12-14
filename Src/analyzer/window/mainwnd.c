@@ -258,7 +258,7 @@ static const TEXTBOX_t tb_reload[] = {
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_RED, .cb = (void(*)(void))Delete, .cbparam = 1,  .next = (void*)&tb_reload[3] },
     (TEXTBOX_t){ .x0 = TBX0+200, .y0 = TBY+18, .text = "Show", .font = FONT_FRANBIG, .width = Fieldw1, .height = FieldH, .center = 1,
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_GREEN, .cb = (void(*)(void))ShowP, .cbparam = 1,  .next = (void*)&tb_reload[4] },
-    (TEXTBOX_t){ .x0 = 2, .y0 = 234, .text = "Exit", .font = FONT_FRANBIG, .width = 70, .height = FieldH, .center = 1,
+    (TEXTBOX_t){ .x0 = 2, .y0 = 234, .text = "Home", .font = FONT_FRANBIG, .width = 70, .height = FieldH, .center = 1,
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1, .next =(void*)&tb_reload[5] },
     (TEXTBOX_t){ .x0 = 80, .y0 = 234, .text = "Next Page", .font = FONT_FRANBIG, .width = 150, .height = FieldH, .center = 1,
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_C_SNAPSHOT, .cb = (void(*)(void))NextPage, .cbparam = 1,},
@@ -713,7 +713,7 @@ static const TEXTBOX_t tb_col[] = {
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(67, 160, 71), .cb = (void(*)(void))BeepOn, .cbparam = 1, .next = (void*)&tb_col[5] },
     (TEXTBOX_t){ .x0 = XXa+240, .y0 = 172, .text = "Beep Off", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_BTN, .cb = (void(*)(void))BeepOff, .cbparam = 1, .next = (void*)&tb_col[6] },
-    (TEXTBOX_t){ .x0 = 240, .y0 = 222, .text = "  Exit   ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 240, .y0 = 222, .text = "Back", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit1, .cbparam = 1,  },
 };
 
@@ -959,7 +959,7 @@ static const TEXTBOX_t volt_menu[] = {
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = VoltCase2 , .cbparam = 1, .next = (void*)&volt_menu[9] },
     (TEXTBOX_t){ .x0 = COL2, .y0 = 210, .text = "Voltage Display Off", .font = FONT_FRANBIG, .width = 240, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = VoltOff , .cbparam = 1,.next = (void*)&volt_menu[10]},
-    (TEXTBOX_t){ .x0 = COL1, .y0 = 210, .text = " Main Menu ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = COL1, .y0 = 210, .text = "Home", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit3, .cbparam = 1,},
 };
 
@@ -1327,7 +1327,7 @@ static const TEXTBOX_t tb_menu1[] = {
     (TEXTBOX_t){ .x0 = 250, .y0 = 176, .text = "USB Transfer", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 172, 193), .cb = USBD_Proc , .cbparam = 1,.next = (void*)&tb_menu1[8]},
 
-    (TEXTBOX_t){ .x0 = 30, .y0 = 226, .text = " Main Menu ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 30, .y0 = 226, .text = "Home", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,.next = (void*)&tb_menu1[9]},
     //2.3 : aide générale (sommaire, choix de la langue)
     (TEXTBOX_t){ .x0 = 250, .y0 = 222, .text = "Help", .font = FONT_FRANBIG, .width = 200, .height = 32, .center = 1,
@@ -1491,7 +1491,7 @@ static const TEXTBOX_t tb_menu2[] = {
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = OSL_CalTXCorr , .cbparam = 1, .next = (void*)&tb_menu2[3] },
     (TEXTBOX_t){.x0 = COL1, .y0 = 176, .text =  "Oscillator Test (Fmax)", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(63, 81, 181), .cb = OsciTest , .cbparam = 1, .next = (void*)&tb_menu2[4] },
-    (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = " Main Menu ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient à Settings*/, .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,},
 };
 

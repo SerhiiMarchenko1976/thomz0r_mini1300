@@ -204,7 +204,7 @@ static void TDR_Exit(void)
 static void TDR_DrawButtons(void)
 {
     LCD_FillRect(LCD_MakePoint(0, 239), LCD_MakePoint(479, 271), BackGrColor);
-    UI_Button(0, 241, 62, 31, "Exit", FONT_FRANBIG, UI_EXIT);
+    UI_Button(0, 241, 62, 31, "Home", FONT_FRANBIG, UI_EXIT);
     UI_Button(70, 241, 85, 31, "Chg.Vf", FONT_FRANBIG, UI_BTN);
     UI_Button(163, 241, 65, 31, "Save", FONT_FRANBIG, UI_BTN);
     UI_Button(236, 241, 90, 31, "Line Z0", FONT_FRANBIG, UI_BTN);
@@ -498,7 +498,7 @@ static void TDR_Vf(void){
     HELP_HeaderButton("TDR", 479, 34); //2.3 : bouton d'aide
     UI_Button(0, 200, 40, 35, "<", FONT_FRANBIG, UI_BTN);
     UI_Button(440, 200, 40, 35, ">", FONT_FRANBIG, UI_BTN);
-    UI_Button(0, 241, 60, 31, "Exit", FONT_FRANBIG, UI_EXIT);
+    UI_Button(0, 241, 60, 31, "Back", FONT_FRANBIG, UI_EXIT);
     UI_Button(100, 241, 140, 31, "Store permanent", FONT_FRAN, UI_C_TDR);
     UI_Button(320, 241, 120, 31, "Store volatile", FONT_FRAN, UI_BTN);
     ShowVf();
@@ -688,7 +688,7 @@ static void TDR_LineZ0(void)
                 crealf(z0LastZ), cimagf(z0LastZ) < 0.f ? '-' : '+', fabsf(cimagf(z0LastZ)));
         FONT_Write(FONT_FRAN, TextColor, BackGrColor, 10, 150, str);
     }
-    UI_Button(0, 241, 70, 31, "Exit", FONT_FRANBIG, UI_EXIT);
+    UI_Button(0, 241, 70, 31, "Back", FONT_FRANBIG, UI_EXIT);
 
     while(TOUCH_IsPressed());
     Sleep(200);

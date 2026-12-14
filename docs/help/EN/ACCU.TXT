@@ -6,4 +6,4 @@ Sets the battery display in the status bar.
 - MaxV: voltage of a full battery; MinV: empty battery.
 - Set Max Value takes the present voltage as full (battery charged).
 - Voltage Display Off hides the voltage.
-- Main Menu saves and goes back to the menu.
+- Home saves and goes back to the main menu.

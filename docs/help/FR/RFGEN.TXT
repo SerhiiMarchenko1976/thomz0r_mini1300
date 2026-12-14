@@ -6,7 +6,7 @@ Transforme l'appareil en générateur (signal carré, riche en harmoniques).
 - Frequency ouvre le pavé pour taper la fréquence.
 - AM module le signal à 500 Hz, FM le décale de ±150 Hz. Toucher l'écran arrête la modulation.
 - La partie gauche affiche les mesures brutes et la présence du signal.
-- Exit arrête le générateur.
+- Home arrête le générateur et revient au menu principal.
 
 ## Attention
 Le signal est carré : filtrez-le avant de l'envoyer dans un récepteur sensible ou une antenne.

@@ -547,7 +547,7 @@ void Single_Frequency_Proc(void)
     //Changed Buttons Layout to Bitmap style for Users request
     //KD8CEC
     //Draw Bottom Menu (Main Menu)
-    LCD_DrawBitmap(LCD_MakePoint(0, 237), imgbtn_home2, imgbtn_home2_size);
+    UI_HomeButton(0, 237, (0) + 79, (237) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
     LCD_DrawBitmap(LCD_MakePoint(79, 237), imgbtn_empty2, imgbtn_empty2_size);
     FONT_Write(FONT_FRAN, TextColor, 0, 80 + 10, 237 + 10, "Set Frequency");
     LCD_DrawBitmap(LCD_MakePoint(178,237), imgbtn_empty2, imgbtn_empty2_size);

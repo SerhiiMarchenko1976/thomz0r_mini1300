@@ -6,4 +6,4 @@ Four calibrations. Only the first one needs to be redone from time to time; the 
 - |S21| Gain Calibration: 0 dB reference for S21 Gain.
 - Oscillator Test: maximum frequency of the synthesizer.
 
-Each calibration screen has its own "?".
+Each calibration screen has its own "?". Back goes back to Settings.

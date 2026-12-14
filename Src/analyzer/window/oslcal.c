@@ -575,7 +575,7 @@ static int hw_intro(void)
             (fl & 1) ? "yes" : "no", (fl & 2) ? "yes" : "no");
     cal_text(188, UI_TEXT2, s);
     cal_text(206, UI_TEXT2, "Before saving, the current one is copied (factory copy kept once).");
-    cal_btn(0, 100, "Exit", UI_EXIT, 0);
+    cal_btn(0, 100, "Back", UI_EXIT, 0);
     if (fl & 2)
         cal_btn(140, 180, "Restore previous", UI_BTN, 2);
     cal_btn(360, 120, "Continue", CAL_WARN, 1);
@@ -741,7 +741,7 @@ void OSL_CalTXCorr(void)
 
     TEXTBOX_InitContext(&osl_ctx);
 
-    TEXTBOX_t hbEx = {.x0 = 10, .y0 = 220, .text = " Exit ", .font = FONT_FRANBIG, .border = 1,
+    TEXTBOX_t hbEx = {.x0 = 10, .y0 = 220, .text = " Back ", .font = FONT_FRANBIG, .border = 1,
                             .fgcolor = LCD_WHITE, .bgcolor = UI_EXIT, .cb = _hit_ex };
     TEXTBOX_Append(&osl_ctx, &hbEx);
 

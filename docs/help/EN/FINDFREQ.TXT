@@ -5,7 +5,7 @@ Finds the frequency of a signal present on the socket: an oscillator, a small tr
 - Full Scale sweeps the whole range, Ham Bands the amateur bands, One Band a single band.
 - Auto sweeps continuously, Frequency chooses the range, Spectrum shows the spectrum.
 - Test turns on a 3.5 MHz test signal to check that everything works.
-- Exit goes back to the main menu.
+- Home goes back to the main menu.
 
 ## Caution
 The input level must stay very low: use a generous attenuator. Never connect a transmitter directly.

@@ -206,7 +206,7 @@ static const TEXTBOX_t tb_menuQuartz[] = {
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = QuCalibrate , .cbparam = 1, .next = (void*)&tb_menuQuartz[2] },
     (TEXTBOX_t){.x0 = 80, .y0 = 230, .text =  "Start", .font = FONT_FRANBIG,.width = 100, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_GREEN, .cb = QuMeasure , .cbparam = 1, .next = (void*)&tb_menuQuartz[3] },
-    (TEXTBOX_t){ .x0 = 0, .y0 = 230, .text = "Exit", .font = FONT_FRANBIG, .width = 70, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 0, .y0 = 230, .text = "Home", .font = FONT_FRANBIG, .width = 70, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))SWR_Exit, .cbparam = 1,},
 };
 
@@ -216,7 +216,7 @@ static const TEXTBOX_t tb_menuQuartz2[] = {
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_GREEN, .cb = QuMeasure , .cbparam = 1, .next = (void*)&tb_menuQuartz2[1] },
     (TEXTBOX_t){.x0 = 80, .y0 = 230, .text =    "Set Frequency", .font = FONT_FRANBIG,.width = 180, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(33, 150, 243), .cb = SWR_SetFrequency , .cbparam = 1, .next = (void*)&tb_menuQuartz2[2] },
-    (TEXTBOX_t){ .x0 = 0, .y0 = 230, .text = "Exit", .font = FONT_FRANBIG, .width = 70, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 0, .y0 = 230, .text = "Home", .font = FONT_FRANBIG, .width = 70, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))SWR_Exit, .cbparam = 1,},
 };
 
@@ -1869,7 +1869,7 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
     FONT_Write(FONT_FRAN, TextColor, BackGrColor, 182, 250, "Save snapshot ");
     */
     //Draw Bottom Menu (Main Menu)
-    LCD_DrawBitmap(LCD_MakePoint(0, 237), imgbtn_home2, imgbtn_home2_size);
+    UI_HomeButton(0, 237, (0) + 79, (237) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
     LCD_DrawBitmap(LCD_MakePoint(80, 237), imgbtn_empty2, imgbtn_empty2_size);
     FONT_Write(FONT_FRAN, TextColor, 0, 80 + 10, 237 + 10, "Set Frequency");
     LCD_DrawBitmap(LCD_MakePoint(180,237), imgbtn_empty2, imgbtn_empty2_size);
@@ -2260,7 +2260,7 @@ void SetFreAndBandByAntennaIndex(uint32_t antIndex)
 void DrawMultiSWRMenus()
 {
     //Bottom Menu
-    LCD_DrawBitmap(LCD_MakePoint(msMenus[MENU_EXIT   ][BUTTON_LEFT], msMenus[MENU_EXIT   ][BUTTON_TOP]), imgbtn_home2, imgbtn_home2_size);
+    UI_HomeButton(msMenus[MENU_EXIT   ][BUTTON_LEFT], msMenus[MENU_EXIT   ][BUTTON_TOP], (msMenus[MENU_EXIT   ][BUTTON_LEFT]) + 79, (msMenus[MENU_EXIT   ][BUTTON_TOP]) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
     LCD_DrawBitmap(LCD_MakePoint(msMenus[MENU_SNAP   ][BUTTON_LEFT], msMenus[MENU_SNAP   ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(msMenus[MENU_ANT0   ][BUTTON_LEFT], msMenus[MENU_ANT0   ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(msMenus[MENU_PDOWN  ][BUTTON_LEFT], msMenus[MENU_PDOWN  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
@@ -2826,7 +2826,7 @@ static void DrawHelp(void)
 }
 
 static const TEXTBOX_t tb_PANVSWR[] = {
-   (TEXTBOX_t){ .x0 = 0, .y0 = 248, .text = "Exit", .font = FONT_FRAN, .width = 50, .height = 22, .center = 1,
+   (TEXTBOX_t){ .x0 = 0, .y0 = 248, .text = "Home", .font = FONT_FRAN, .width = 50, .height = 22, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))SWR_Exit0, .cbparam = 1,.next = (void*)&tb_PANVSWR[1]},
    (TEXTBOX_t){.x0 = 52, .y0 = 248, .text = "Menu2", .font = FONT_FRAN,.width = 40, .height = 22, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Switch_Menu , .cbparam = 1, .next = (void*)&tb_PANVSWR[2] },

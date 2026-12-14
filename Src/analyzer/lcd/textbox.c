@@ -41,6 +41,11 @@ static void TB_DrawButton(TEXTBOX_t* b)
         b->width = FONT_GetStrPixelWidth(b->font, b->text);
         b->height = FONT_GetHeight(b->font);
     }
+    if (UI_IsHome(b->text))
+    {   //2.3 : même bouton Home partout
+        UI_HomeButton(b->x0, b->y0, b->x0 + b->width, b->y0 + b->height);
+        return;
+    }
     LCDColor fill = TB_Soften(b->bgcolor);
 #if UI_MAQUETTE
     //2.3 (maquette) : bouton sobre (voir UI_ButtonFace), même zone de toucher

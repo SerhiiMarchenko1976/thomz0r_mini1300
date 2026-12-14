@@ -3,6 +3,6 @@
 - Inhouse: dark background (default).
 - Fat Lines / Thin Lines: thickness of the curves.
 - Beep On / Beep Off: key beep.
-- Exit saves and goes back to the settings.
+- Back saves and goes back to the settings.
 
 The line below the title shows the current settings.

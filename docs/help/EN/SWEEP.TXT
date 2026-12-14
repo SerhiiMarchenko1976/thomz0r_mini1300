@@ -14,7 +14,7 @@ Plots a quantity over a frequency range: SWR, R and X, |Z|, return loss or Smith
 - Save Snapshot saves the screen and the measurement file (Touchstone .s1p).
 - Diagram Type changes the type of graph.
 - Menu2 gives access to secondary options.
-- Exit goes back to the main menu.
+- Home goes back to the main menu.
 
 ## Tip
 To tune an antenna, sweep the whole band and find the SWR dip: if it is too low in frequency, the antenna is too long.

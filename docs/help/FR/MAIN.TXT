@@ -1,5 +1,5 @@
 # Menu principal
-Le point de départ de toutes les fonctions. Touchez une tuile pour l'ouvrir ; Home ou Exit ramène ici.
+Le point de départ de toutes les fonctions. Touchez une tuile pour l'ouvrir. Sur chaque écran, le bouton bleu Home en bas à gauche ramène ici ; Back remonte d'un cran (par exemple vers Settings).
 
 ## Les trois lignes
 - Measurement : Single Freq., Sweep, Multi SWR, Tune SWR, S21 Gain.

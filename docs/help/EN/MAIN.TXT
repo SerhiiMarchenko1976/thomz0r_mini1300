@@ -1,5 +1,5 @@
 # Main menu
-The starting point of every function. Touch a tile to open it; Home or Exit brings you back here.
+The starting point of every function. Touch a tile to open it. On every screen, the blue Home button at the bottom left brings you back here; Back goes up one level (for example to Settings).
 
 ## The three rows
 - Measurement: Single Freq., Sweep, Multi SWR, Tune SWR, S21 Gain.

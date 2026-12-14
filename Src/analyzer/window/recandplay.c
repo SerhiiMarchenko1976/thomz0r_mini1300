@@ -434,7 +434,7 @@ void recMenuDraw(void){
     uint32_t LCSaveColor = TextColor;
 
     //Bottom Menu
-    LCD_DrawBitmap(LCD_MakePoint(recMenus[MENU_EXIT  ][BUTTON_LEFT], recMenus[MENU_EXIT  ][BUTTON_TOP]), imgbtn_home2, imgbtn_home2_size);
+    UI_HomeButton(recMenus[MENU_EXIT  ][BUTTON_LEFT], recMenus[MENU_EXIT  ][BUTTON_TOP], (recMenus[MENU_EXIT  ][BUTTON_LEFT]) + 79, (recMenus[MENU_EXIT  ][BUTTON_TOP]) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
     LCD_DrawBitmap(LCD_MakePoint(recMenus[MENU_SAVECONFIG  ][BUTTON_LEFT], recMenus[MENU_SAVECONFIG  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(recMenus[MENU_SETPTT  ][BUTTON_LEFT], recMenus[MENU_SETPTT  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(recMenus[MENU_PLAY  ][BUTTON_LEFT], recMenus[MENU_PLAY  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);

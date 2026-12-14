@@ -3,6 +3,6 @@
 - Inhouse : fond sombre (par défaut).
 - Fat Lines / Thin Lines : épaisseur des courbes.
 - Beep On / Beep Off : bip des touches.
-- Exit enregistre et revient aux réglages.
+- Back enregistre et revient aux réglages.
 
 La ligne sous le titre rappelle les réglages en cours.
