@@ -49,6 +49,7 @@
 #include "httpd_mini.h"
 
 //#include "trackspectr.h"
+#include "help.h" //2.3
 extern void Track_Proc(void);
 extern void TRACK_Beep(int duration);
 extern void Sleep(uint32_t);
@@ -281,6 +282,7 @@ void Reload_Proc(void){// WK ***************************************************
                                                       //It is enough since all the .next fields are filled at compile time.
     TEXTBOX_DrawContext(&fctx);
     UI_HeaderH("Snapshots", UI_C_SNAPSHOT, 380, 30);// 2.0
+    HELP_HeaderButton("SNAPSHOT", 380, 30); //2.3 : bouton d'aide
     newLoad=0;
     EndFlag=0;
 
@@ -323,6 +325,7 @@ void Reload_Proc(void){// WK ***************************************************
             TEXTBOX_Append(&fctx, (TEXTBOX_t*)tb_reload); //Append the very first element of the list in the flash.
             TEXTBOX_DrawContext(&fctx);
             UI_HeaderH("Snapshots", UI_C_SNAPSHOT, 380, 30);// 2.0
+            HELP_HeaderButton("SNAPSHOT", 380, 30); //2.3 : bouton d'aide
             Pmax=SCREENSHOT_SelectFileNames(12*(Page-1));
             if(11>Pmax) EndFlag=1;
             LCD_Rectangle(LCD_MakePoint(0,Line*16+31), LCD_MakePoint(280,(Line%12)*16+16+32),UI_ACCENT); //2.3 (maquette)
@@ -504,7 +507,7 @@ int counter11;
     PROTOCOL_Reset();
     InitVoltage();
 
-    FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV);
+    FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_ButtonS("MAIN", 450, 26, 21); //2.3 : aide
 
     counter11=98;
 
@@ -528,6 +531,7 @@ int counter11;
             {
                 TRACK_Beep(1);
                 while(TOUCH_IsPressed());
+                HELP_ClearZone(); //2.3 : the main menu "?" must not stay active in the next screen
 
                 switch (touchIndex)
                 {
@@ -599,7 +603,7 @@ int counter11;
                 PROTOCOL_Reset();
 
                 //Write Version Number
-                FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV);
+                FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_ButtonS("MAIN", 450, 26, 21); //2.3 : aide
 
                 Voltage();  //reduce delay time for display voltage information
                 DisplayVoltage();
@@ -618,7 +622,7 @@ int counter11;
             TEXTBOX_DrawContext(&main_ctx);
             LCD_ShowActiveLayerOnly();
             PROTOCOL_Reset();
-            FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV);
+            FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_ButtonS("MAIN", 450, 26, 21); //2.3 : aide
             Voltage();
             DisplayVoltage();
             DateTime();
@@ -726,6 +730,7 @@ static void Colours_StatusLine(void){
 static void Colours_Status(void){
     LCD_FillAll(UI_BG);
     UI_Header("Colours / Beep", LCD_RGB(156, 39, 176), 479);
+    HELP_HeaderButton("COLOURS", 479, 34); //2.3 : bouton d'aide
     Colours_StatusLine();
 }
 
@@ -971,6 +976,7 @@ static void MenuAccu(void){
     Volt_max_Display=CFG_GetParam(CFG_PARAM_Volt_max_Display);
     Volt_min_Display=CFG_GetParam(CFG_PARAM_Volt_min_Display);
     ShowVoltage();
+    HELP_ButtonS("ACCU", 442, 162, 30); //2.3 aide
  for(;;)
     {
         Sleep(0); //for autosleep to work
@@ -1164,6 +1170,7 @@ static void MenuRTC_Draw(void)
 {
     LCD_FillAll(UI_BG);
     UI_Header("Date / Time", LCD_RGB(255, 152, 0), 479);
+    HELP_HeaderButton("DATETIME", 479, 34); //2.3 : bouton d'aide
     UI_Button(20, 94, 210, 38, "Set by NTP", FONT_FRANBIG, UI_OK);
     UI_Button(250, 94, 210, 38, "Set manually", FONT_FRANBIG, UI_BTN);
     FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 22, 147, "Time zone");
@@ -1295,6 +1302,11 @@ static void MenuRTC(void){// Date/Time: NTP or manual entry (2.2-1)
 }
 
 //2.0: theme A, one colour per item, header bar (y shifted by 34)
+static void HelpIndex(void)
+{
+    HELP_SettingsScreen(); //2.3 : langue de l'aide + sommaire
+}
+
 static const TEXTBOX_t tb_menu1[] = {
     (TEXTBOX_t){.x0 = 30, .y0 = 44, .text =  " Colours/Beep ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(156, 39, 176), .cb = Colours , .cbparam = 1, .next = (void*)&tb_menu1[1] },
@@ -1316,12 +1328,16 @@ static const TEXTBOX_t tb_menu1[] = {
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 172, 193), .cb = USBD_Proc , .cbparam = 1,.next = (void*)&tb_menu1[8]},
 
     (TEXTBOX_t){ .x0 = 30, .y0 = 226, .text = " Main Menu ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,},
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,.next = (void*)&tb_menu1[9]},
+    //2.3 : aide générale (sommaire, choix de la langue)
+    (TEXTBOX_t){ .x0 = 250, .y0 = 222, .text = "Help", .font = FONT_FRANBIG, .width = 200, .height = 32, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_ACCENT, .cb = HelpIndex, .cbparam = 0,},
 };
 
 static void MenuSettings_Draw(void){
     LCD_FillAll(UI_BG);
     UI_Header("Settings", UI_C_SETTINGS, 479);
+    HELP_HeaderButton("SETTINGS", 479, 34); //2.3 : bouton d'aide
     TEXTBOX_DrawContext(&menu1_ctx);
 }
 
@@ -1413,6 +1429,7 @@ uint32_t fmax1,fmax2,fmax3,k;
     TEXTBOX_Append(&osci_ctx, &hbSave1);
     LCD_FillAll(UI_BG); //2.3 (maquette)
     UI_Header("Oscillator Test (Fmax)", UI_C_SNAPSHOT, 479);
+    HELP_HeaderButton("OSCTEST", 479, 34); //2.3 : bouton d'aide
     TEXTBOX_DrawContext(&osci_ctx);
     GEN_Init();
     SImax=CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
@@ -1483,6 +1500,7 @@ static void MenuCalibration(void){
     rqExit1=false;
     LCD_FillAll(UI_BG);
     UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
+    HELP_HeaderButton("CALIB", 479, 34); //2.3 : bouton d'aide
     //Initialize textbox context
     TEXTBOX_InitContext(&menu2_ctx);
 //HW calibration menu
@@ -1498,6 +1516,7 @@ static void MenuCalibration(void){
             Sleep(0);
             LCD_FillAll(UI_BG);
             UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
+            HELP_HeaderButton("CALIB", 479, 34); //2.3 : bouton d'aide
             TEXTBOX_DrawContext(&menu2_ctx);
             if (rqExitR)
             {

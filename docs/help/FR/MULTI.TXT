@@ -1,0 +1,8 @@
+# Multi SWR : plusieurs fréquences
+Surveille le ROS et l'impédance sur cinq fréquences à la fois, par exemple les bandes d'une antenne multibande.
+
+## Utilisation
+- Chaque ligne montre la fréquence, le ROS, une petite courbe et R + jX.
+- Touchez une fréquence, ou une ligne vide, pour la changer.
+- Cancel dans la fenêtre de fréquence supprime la ligne.
+- Les fréquences sont enregistrées. Antenna Prior et Antenna Next passent d'un jeu de fréquences à l'autre : un jeu par antenne.

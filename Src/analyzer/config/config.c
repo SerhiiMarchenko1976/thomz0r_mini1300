@@ -1,4 +1,5 @@
 #include "config.h"
+#include "help.h" //2.3
 #include "uitheme.h"
 #include "ff.h"
 #include "crash.h"
@@ -495,6 +496,7 @@ void CFG_Init(void)
     CFG_SetParam(CFG_PARAM_NTP_AUTO, 1);
     CFG_SetParam(CFG_PARAM_UTC_OFS, 0);
     CFG_SetParam(CFG_PARAM_DST_RULE, 0);
+    CFG_SetParam(CFG_PARAM_HELP_LANG, 0);
 
     //Load parameters from file on SD card
     FRESULT res;
@@ -914,6 +916,7 @@ void CFG_ParamWnd(void)
     LCD_FillAll(UI_BG);
 
     UI_HeaderH("Configuration editor", UI_C_SETTINGS, 479, 30); //2.0: theme A
+    HELP_HeaderButton("CONFIG", 479, 30); //2.3 : bouton d'aide
 
     TEXTBOX_t hbPrevParam = {.x0 = 10, .y0 = 34, .text = " < Prev param ", .font = FONT_FRANBIG,
                              .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = _hit_prev

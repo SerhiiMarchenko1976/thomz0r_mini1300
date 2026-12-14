@@ -1,0 +1,11 @@
+# Snapshots
+Lists the screenshots saved on the microSD card.
+
+## How to use it
+- Touch a name, or use Up and Down, to select it.
+- Show displays the screenshot, Delete removes it.
+- Next Page goes to the next page.
+- Exit goes back to the settings.
+
+## Good to know
+The format (BMP or PNG) is set in Configuration (SCREENSHOT_FORMAT). To copy screenshots to a computer: card reader or Settings > USB Transfer.

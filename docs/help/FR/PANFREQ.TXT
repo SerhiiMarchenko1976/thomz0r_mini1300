@@ -1,0 +1,6 @@
+# Choix de la fréquence
+- Tapez la fréquence avec le pavé ; < et > déplacent le curseur dans le nombre.
+- << et >> changent la largeur du balayage.
+- Les boutons 160 à 70cm choisissent une bande radioamateur.
+- -10 M à +10 M décalent la fréquence.
+- OK valide, Cancel abandonne.

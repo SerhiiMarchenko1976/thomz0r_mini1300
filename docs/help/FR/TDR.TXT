@@ -1,0 +1,17 @@
+# TDR : réflectométrie
+Calcule la réponse d'un câble dans le temps : vous y lisez sa longueur et la position d'un défaut (court-circuit, coupure, connecteur abîmé). L'échelle de droite donne l'impédance rencontrée.
+
+[img:TDR.PNG]
+---
+## Utilisation
+- 10m, 50m, 150m, 300m : longueur maximale analysée.
+- Scan lance la mesure ; le curseur se place sur la plus forte discontinuité.
+- Les flèches sur les bords du graphique déplacent le curseur.
+- Chg.Vf règle le coefficient de vélocité du câble (0,66 pour le RG58 plein, environ 0,8 pour le diélectrique mousse).
+- Line Z0 règle l'impédance du câble.
+- Variant change l'affichage, Save enregistre l'écran.
+
+## Lire la courbe
+- Bout ouvert : la courbe monte vers les hautes impédances.
+- Court-circuit : elle descend vers 0.
+- Le curseur donne la distance jusqu'au défaut.

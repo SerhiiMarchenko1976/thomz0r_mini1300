@@ -24,6 +24,7 @@
 #include "dsp.h"
 #include "gen.h"
 #include "ff.h"
+#include "help.h" //2.3
 
 extern void Sleep(uint32_t);
 extern uint32_t HAL_GetTick(void);
@@ -79,6 +80,7 @@ static void cal_screen(const char *title, LCDColor accent)
 {
     LCD_FillAll(UI_BG);
     UI_Header(title, accent, 479);
+    HELP_HeaderButton(accent == CAL_HWCOL ? "HWCAL" : "OSL", 479, 34); //2.3 : bouton d'aide
     nbtns = 0;
 }
 
@@ -734,6 +736,7 @@ void OSL_CalTXCorr(void)
     while (TOUCH_IsPressed());
 
     UI_Header("TX (S2) Strength Calibration", UI_C_S21, 479);
+    HELP_HeaderButton("S21CAL", 479, 34); //2.3 : bouton d'aide
     FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, 10, 50, "Connect S1 and S2 with coaxial cable and hit Start button");
 
     TEXTBOX_InitContext(&osl_ctx);

@@ -1,0 +1,8 @@
+# DSP : spectre du signal de mesure
+Écran de diagnostic : il montre le spectre des deux voies reçues par la carte de mesure.
+
+- La rangée du haut change la fréquence de mesure (-500k à +500k).
+- Les lignes Mag donnent le niveau et la fréquence du pic de chaque voie (rouge et verte).
+- Exit revient aux réglages.
+
+Un pic net vers 10 kHz sur les deux voies indique un fonctionnement normal.

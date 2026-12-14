@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "LCD.h"
+#include "help.h" //2.3
 #include "main.h"
 
 #include "touch.h"
@@ -706,6 +707,7 @@ static void DrawGrid(GRAPHTYPE grType)  //
             */
     }
     LCD_FillRect((LCDPoint){X0 ,Y0+WHEIGHT+1},(LCDPoint){X0 + WWIDTH+2,Y0+WHEIGHT+3},BackGrColor);
+    HELP_ButtonS("SWEEP", 458, 0, 18); //2.3 : aide
 }
 
 
@@ -1841,6 +1843,7 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
     SetColours();
     LCD_FillAll(BackGrColor);
     UI_Header("Tune SWR", UI_C_TUNE, 479); //2.3 (maquette)
+    HELP_HeaderButton("TUNE", 479, 34); //2.3 : bouton d'aide
     DrawTuneGauge(1.f);
     while(TOUCH_IsPressed());
     fxs=CFG_GetParam(CFG_PARAM_MEAS_F);
@@ -2310,6 +2313,7 @@ void MultiSWR_Proc(void){// WK *************************************************
     FONT_Write(FONT_FRAN, HIGHLIGHT_TEXT, 0, 255, 7, "R");
     FONT_Write(FONT_FRAN, UI_TEXT2, 0, 266, 7, "/");
     FONT_Write(FONT_FRAN, Color1, 0, 274, 7, "X");
+    HELP_ButtonS("MULTI", 312, 4, 22); //2.3 : aide
 
     SetFreAndBandByAntennaIndex(CFG_GetParam(CFG_PARAM_MULTI_ANT));
     DrawMultiSWRMenus();
@@ -3120,6 +3124,7 @@ float Cs,Ls,Q;
     Cp-=C0;
     LCD_FillAll(BackGrColor);// LCD_BLACK WK
     UI_Header("Quartz Data", UI_C_QUARTZ, 479);
+    HELP_HeaderButton("QUARTZ", 479, 34); //2.3 : bouton d'aide
     sprintf(str, "Fs = %d  ", Fs);
     FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 20, 60, str);
     sprintf(str, "Fp = %d  ", Fp);
@@ -3163,6 +3168,7 @@ void Quartz_proc(void){
     SetColours();
     LCD_FillAll(BackGrColor);
     UI_Header("Quartz Data", UI_C_QUARTZ, 479);
+    HELP_HeaderButton("QUARTZ", 479, 34); //2.3 : bouton d'aide
     Sleep(1000);
     while(TOUCH_IsPressed());
     fxs=CFG_GetParam(CFG_PARAM_MEAS_F);

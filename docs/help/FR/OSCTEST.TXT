@@ -1,0 +1,7 @@
+# Oscillator Test (Fmax)
+Cherche la fréquence la plus haute que le synthétiseur Si5351 produit directement, puis propose de l'enregistrer (SI5351_MAX_FREQ).
+
+- Attendez la fin du test : Fosc affiche le résultat.
+- Save and exit enregistre la valeur, Cancel and exit l'abandonne.
+
+Au-delà de cette fréquence, l'appareil travaille sur les harmoniques : la mesure reste possible mais moins précise.

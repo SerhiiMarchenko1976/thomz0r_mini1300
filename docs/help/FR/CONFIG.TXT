@@ -1,0 +1,16 @@
+# Configuration
+Éditeur de tous les paramètres de l'appareil.
+
+## Utilisation
+- < Prev param et Next param > parcourent les paramètres.
+- Les flèches < et > changent la valeur.
+- Save and exit enregistre ; Cancel and exit abandonne.
+- Certains paramètres demandent un redémarrage.
+---
+## Paramètres utiles
+- OSL_SELECTED : jeu d'étalonnage actif (A, B, C...), un par câble ou montage.
+- Z0 : impédance de référence.
+- OSL_RLOAD, OSL_RSHORT, OSL_ROPEN : valeurs des étalons du kit.
+- MEAS_NSCANS, PAN_NSCANS : moyennage (précision contre vitesse).
+- CABLE_LEN : longueur du câble à compenser, en cm.
+- SCREENSHOT_FORMAT : BMP ou PNG.

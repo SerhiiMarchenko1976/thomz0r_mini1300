@@ -1,0 +1,13 @@
+# Settings (réglages)
+Regroupe tous les réglages de l'appareil.
+
+- Colours/Beep : fond sombre ou clair, traits fins ou épais, bip des touches.
+- Configuration : tous les paramètres, un par un.
+- Calibration : les étalonnages (OSL, matériel, S21, test de l'oscillateur).
+- DSP : spectre du signal reçu par la carte de mesure (diagnostic).
+- Accu Settings : seuils d'affichage de la batterie.
+- Date/Time : date, heure, fuseau horaire, mise à l'heure par Internet.
+- Snapshots : voir et supprimer les captures d'écran.
+- USB Transfer : la carte microSD devient un disque sur l'ordinateur. Pour en sortir, il faut redémarrer l'appareil.
+- Help : le sommaire de l'aide.
+- Main Menu : retour au menu principal.

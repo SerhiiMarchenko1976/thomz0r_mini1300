@@ -1,0 +1,8 @@
+# DSP: spectrum of the measuring signal
+Diagnostic screen: it shows the spectrum of both channels received by the measuring board.
+
+- The top row changes the measuring frequency (-500k to +500k).
+- The Mag lines give the level and frequency of the peak of each channel (red and green).
+- Exit goes back to the settings.
+
+A clean peak around 10 kHz on both channels means normal operation.

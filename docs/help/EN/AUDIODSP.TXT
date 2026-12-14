@@ -1,0 +1,13 @@
+# Audio DSP
+Digital audio filter for receiving: the sound coming into the board is filtered and sent to the headphone socket. Spectrum and waterfall are shown at the top.
+
+## How to use it
+- Pass through: no filter.
+- BPF(50Hz): narrow band-pass for CW.
+- User Filter: custom filter.
+- Fine Tune -1Hz / +1Hz moves the filter centre.
+- Save Config saves the settings.
+- Home goes back to the main menu.
+
+## Good to know
+While Audio DSP is open the device does not answer the network: go back to the main menu.

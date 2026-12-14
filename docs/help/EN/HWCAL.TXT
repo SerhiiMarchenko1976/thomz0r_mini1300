@@ -1,0 +1,12 @@
+# HW Calibration
+Hardware calibration of the bridge: only for a new or repaired analyser. It replaces the correction used by every measurement.
+
+## Steps
+- Put the analyser in hardware calibration mode (jumper on the board).
+- Start the scan: it changes nothing until you save.
+- The device tells you whether the values look plausible. Save stores them, otherwise nothing changes.
+- Remove the jumper, then redo the OSL calibration.
+---
+## Backups
+- Before saving, the current calibration is copied (errcorr_prev.osl), and the factory copy is kept.
+- Restore previous swaps the current calibration and the previous copy; you can swap back the same way.

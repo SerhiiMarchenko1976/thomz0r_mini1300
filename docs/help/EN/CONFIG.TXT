@@ -1,0 +1,16 @@
+# Configuration
+Editor for every parameter of the device.
+
+## How to use it
+- < Prev param and Next param > go through the parameters.
+- The < and > arrows change the value.
+- Save and exit saves; Cancel and exit discards.
+- Some parameters need a restart.
+---
+## Useful parameters
+- OSL_SELECTED: active calibration set (A, B, C...), one per cable or fixture.
+- Z0: reference impedance.
+- OSL_RLOAD, OSL_RSHORT, OSL_ROPEN: values of the kit standards.
+- MEAS_NSCANS, PAN_NSCANS: averaging (accuracy against speed).
+- CABLE_LEN: length of cable to compensate, in cm.
+- SCREENSHOT_FORMAT: BMP or PNG.

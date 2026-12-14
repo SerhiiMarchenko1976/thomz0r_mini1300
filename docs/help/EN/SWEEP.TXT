@@ -1,0 +1,20 @@
+# Sweep
+Plots a quantity over a frequency range: SWR, R and X, |Z|, return loss or Smith chart.
+
+## How to use it
+- Touch the top of the graph to choose the range: an amateur band, or a centre and a span.
+- Touch the middle of the graph to change the type of graph.
+- Scan makes one sweep; Auto(fast) sweeps continuously.
+- < and > move the cursor; its values are shown at the top.
+- Z- and Z+ zoom in frequency.
+- M1, M2, M3 store a sweep, then recall it.
+---
+## The other buttons
+- Load reads back a sweep saved on the card.
+- Save Snapshot saves the screen and the measurement file (Touchstone .s1p).
+- Diagram Type changes the type of graph.
+- Menu2 gives access to secondary options.
+- Exit goes back to the main menu.
+
+## Tip
+To tune an antenna, sweep the whole band and find the SWR dip: if it is too low in frequency, the antenna is too long.

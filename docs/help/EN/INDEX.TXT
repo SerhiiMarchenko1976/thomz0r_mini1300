@@ -1,0 +1,25 @@
+# Mini1300 help
+Every screen has a "?" button: touch it to open the help page for that screen. Close brings you back exactly where you were.
+
+## Using the help
+- < and > turn the pages when a help text is long.
+- Choose the help language in Settings > Help, among the languages found on the card. The middle button at the bottom of the help also changes it.
+
+## Where the help is stored
+The help lives on the microSD card, one folder per language:
+[img:SDCARD.PNG]
+To add a language, copy its folder into /HELP (card reader, or Settings > USB Transfer). File names use the short 8.3 format, in capitals.
+---
+## Screens
+- Single Freq.: measurement at one frequency
+- Sweep: sweep and Smith chart
+- Multi SWR: five frequencies at once
+- Tune SWR: tuning by ear
+- S21 Gain: gain or loss of a filter, an amplifier
+- Find Freq.: find the frequency of a signal
+- Quartz: crystal parameters
+- TDR: cable length, position of a fault
+- L/C Meter: coils and capacitors
+- Audio DSP, Voice Keyer: audio for the station
+- RF Gen., WSPR/FT8: generator and beacon
+- Settings: colours, configuration, calibration, battery, date and time, snapshots

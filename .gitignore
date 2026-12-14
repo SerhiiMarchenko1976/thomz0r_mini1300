@@ -57,3 +57,6 @@ bin/
 Makefile.mac
 .DS_Store
 Src/Inc/build_timestamp.h
+
+# paquets d aide generes (docs/help/build_help.py)
+docs/help/dist/

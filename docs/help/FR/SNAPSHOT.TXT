@@ -1,0 +1,11 @@
+# Snapshots : captures d'écran
+Liste les captures enregistrées sur la carte microSD.
+
+## Utilisation
+- Touchez un nom, ou utilisez Up et Down, pour le choisir.
+- Show affiche la capture, Delete la supprime.
+- Next Page passe à la page suivante.
+- Exit revient aux réglages.
+
+## À savoir
+Le format (BMP ou PNG) se règle dans Configuration (SCREENSHOT_FORMAT). Pour copier les captures sur un ordinateur : lecteur de carte ou Settings > USB Transfer.

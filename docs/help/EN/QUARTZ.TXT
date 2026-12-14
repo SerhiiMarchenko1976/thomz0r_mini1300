@@ -1,0 +1,11 @@
+# Quartz: crystal parameters
+Measures the equivalent circuit of a crystal: series Fs and parallel Fp frequencies, motional capacitance Cs, inductance Ls, resistance Rs, quality factor Q and parallel capacitance C0.
+
+## How to use it
+- Set Frequency: type the approximate crystal frequency.
+- Calibrate OPEN: with the holder empty, the device measures the stray capacitance of the fixture.
+- Insert the crystal, then Start.
+- Touch the screen to go from the first measurement (±500 kHz) to the fine one.
+
+## Tip
+A short fixture, always the same, gives repeatable results. Run Calibrate OPEN again if you change the holder.

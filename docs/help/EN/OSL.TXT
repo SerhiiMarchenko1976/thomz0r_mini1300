@@ -1,0 +1,15 @@
+# OSL Calibration
+Corrects the errors of the bridge and of the cable up to the cable end. Do it at the end of the cable you measure with, using the supplied kit.
+
+[img:OSL.PNG]
+---
+## The 5 steps
+- 1. Settings: check the file (A to P, it will be replaced) and the kit values (Short, Load, Open). Touch a value to change it. Avg sets the averaging. Start begins the calibration.
+- 2 to 4. Connect the requested standard (short, open, then 50 ohm load) and start the scan. The device compares with the previous calibration: if the standard does not look right, check the connection then Redo; if you are sure, Keep.
+- 5. Check: the load stays connected. To double-check, connect the short or the open and touch Measure. If the verdict is good, save.
+---
+## Tips
+- Nothing is saved before step 5: Cancel leaves without changing anything.
+- Do not touch the cable or the standard during a scan.
+- Calibrate again if you change cable or adapter.
+- Single Freq. must then show OSL OK.

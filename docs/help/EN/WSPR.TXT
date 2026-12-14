@@ -1,0 +1,13 @@
+# WSPR / FT8: beacon
+Very low power transmitter for the WSPR, FT8, FT4 and JT65 digital modes.
+
+## How to use it
+- Choose the mode at the top.
+- Prior Band and Next Band change band; AF -10Hz / +10Hz sets the audio frequency.
+- Touch CALL SIGN, LOCATION and dBm to enter the call sign, locator and reported power.
+- Manual Send transmits once, RTC Send on the time slots, Continuous TX in a loop.
+- Save Config saves the settings.
+---
+## Good to know
+- An exact clock is essential: set it in Settings > Date/Time (Set by NTP).
+- Transmitting into an antenna needs an amateur licence and a low-pass filter.

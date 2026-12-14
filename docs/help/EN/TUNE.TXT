@@ -1,0 +1,7 @@
+# Tune SWR: tuning by ear
+For tuning an antenna or an antenna tuner without looking at the screen.
+
+## How to use it
+- A bar follows the SWR and a tone is played: the lower the SWR, the lower the tone.
+- SWR > 2.0 or SWR > 3.0 sets the threshold: the bar is green below it, red above.
+- Gen Tone turns the tone off or on.

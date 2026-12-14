@@ -42,6 +42,7 @@
 #include "bitmaps/bitmaps.h"
 #include "sdram_heap.h"
 #include "uitheme.h" //2.3 (maquette)
+#include "help.h" //2.3 aide
 
 
 #define BACK_COLOR LCD_RGB(30, 33, 42) //2.3 (maquette) : était LCD_RGB(30, 33, 42) /*2.3 maquette, était (10,52,74)*/
@@ -309,6 +310,7 @@ static void DisplayCalInfo()
     {
         FONT_Print(FONT_FRAN, UI_BAD, BACK_COLOR, CALINFO_LEFT, 140, "Probe cal: NO");
     }
+    HELP_ButtonS("LCMETER", 346, 160, 26); //2.3 aide
 }
 
 //static uint32_t fx = 14000000ul; //Scan range start frequency, in Hz

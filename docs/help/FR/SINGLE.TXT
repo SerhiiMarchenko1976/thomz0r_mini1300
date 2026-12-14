@@ -1,0 +1,20 @@
+# Single Freq. : mesure sur une fréquence
+Affiche en continu, à une fréquence, le ROS (SWR), la résistance R et la réactance X, l'inductance ou la capacité équivalente, |Z| et les pertes du câble (MCL).
+
+## Utilisation
+- La rangée du haut décale la fréquence de ±10 kHz, ±100 kHz ou ±500 kHz.
+- Set Frequency ouvre le pavé pour taper une fréquence.
+- Toucher la zone des valeurs passe du schéma série au schéma parallèle.
+- LC match (ou toucher l'abaque) calcule les deux réseaux L-C qui ramènent l'impédance à 50 ohms.
+- La petite courbe du bas trace le ROS sur ±500 kHz autour de la fréquence.
+- Save Snapshot enregistre l'écran sur la carte microSD.
+---
+## Lire le coin en haut à droite
+- Signal OK : le signal de mesure est bien reçu.
+- OSL : A, OK : l'étalonnage du jeu A est valide.
+- HW cal : OK : l'étalonnage matériel est présent.
+
+## Conseils
+- Une réactance X positive est inductive, négative capacitive.
+- Pour une antenne, cherchez la fréquence où X passe par zéro : c'est la résonance.
+- Au-delà de 200 à 300 MHz, l'appareil utilise des harmoniques : la mesure est moins précise.

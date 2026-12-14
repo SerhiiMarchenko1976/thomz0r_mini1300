@@ -20,6 +20,7 @@
 
 #include <stdint.h>
 #include "uitheme.h" //2.3 (maquette)
+#include "help.h" //2.3 aide
 #include <stdio.h>
 #include <math.h>
 #include <complex.h>
@@ -434,6 +435,8 @@ static void DrawWSInformation(void)
     LCD_VLine(LCD_MakePoint(1, 36),  57, UI_GRID2);
     LCD_HLine(LCD_MakePoint(1, 92), 479, UI_GRID2);
     LCD_VLine(LCD_MakePoint(479, 36),  57, UI_GRID2);
+    //2.3 aide : bouton "?" dans le cadre de fréquence (à droite si un message occupe la gauche)
+    HELP_ButtonS("WSPR", (*nowBandIndex == BAND_MAX_INDEX) ? 444 : 10, 50, 28);
 
     LCD_FillRect(LCD_MakePoint(0, FREQ_MENU_TOP),LCD_MakePoint(77, FREQ_MENU_TOP + 32), UI_C_SINGLE); //LCD_BLACK);
     FONT_Write(FONT_FRANBIG, LCD_WHITE, 0, 4, FREQ_MENU_TOP, BAND_NAME[*nowBandIndex]);

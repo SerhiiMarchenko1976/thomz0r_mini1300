@@ -1,0 +1,15 @@
+# OSL Calibration
+Corrige les erreurs du pont et du câble jusqu'au bout du câble. Faites-la au bout du câble qui sert à mesurer, avec le kit fourni.
+
+[img:OSL.PNG]
+---
+## Les 5 étapes
+- 1. Settings : vérifiez le fichier (A à P, il sera remplacé) et les valeurs du kit (Short, Load, Open). Touchez une valeur pour la changer. Avg règle le moyennage. Start lance l'étalonnage.
+- 2 à 4. Branchez l'étalon demandé (court-circuit, circuit ouvert, puis charge 50 ohms) et lancez la mesure. L'appareil compare avec l'étalonnage précédent : si l'étalon ne semble pas être le bon, vérifiez le branchement puis Redo ; si vous êtes sûr, Keep.
+- 5. Vérification : la charge reste branchée. Pour contrôler encore, branchez le court-circuit ou le circuit ouvert et touchez Measure. Si le verdict est bon, enregistrez.
+---
+## Conseils
+- Rien n'est enregistré avant l'étape 5 : Cancel abandonne sans rien changer.
+- Ne touchez ni le câble ni l'étalon pendant une mesure.
+- Refaites l'étalonnage si vous changez de câble ou d'adaptateur.
+- Single Freq. doit ensuite afficher OSL OK.

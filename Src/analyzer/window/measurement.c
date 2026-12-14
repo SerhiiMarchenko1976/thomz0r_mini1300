@@ -11,6 +11,7 @@
 #include <complex.h>
 #include <string.h>
 #include "config.h"
+#include "help.h" //2.3
 #include "LCD.h"
 #include "font.h"
 #include "touch.h"
@@ -303,6 +304,7 @@ char str[40] = "";
         }
         FONT_Write(FONT_FRAN, Color1, BackGrColor, 0, 158, strl);
     }
+    HELP_ButtonS("SINGLE", 330, 36, 22); //2.3 : aide
 }
 
 //Draw a small (100x30 pixels) VSWR graph for data collected by Scan500()

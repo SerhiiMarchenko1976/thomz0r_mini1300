@@ -1,0 +1,11 @@
+# Quartz : paramètres d'un cristal
+Mesure le schéma équivalent d'un quartz : fréquences série Fs et parallèle Fp, capacité motionnelle Cs, inductance Ls, résistance Rs, facteur de qualité Q et capacité parallèle C0.
+
+## Utilisation
+- Set Frequency : tapez la fréquence approximative du quartz.
+- Calibrate OPEN : support vide, l'appareil mesure la capacité parasite du montage.
+- Insérez le quartz, puis Start.
+- Touchez l'écran pour passer de la première mesure (±500 kHz) à la mesure fine.
+
+## Conseil
+Un montage court et toujours le même donne des mesures reproductibles. Refaites Calibrate OPEN si vous changez de support.

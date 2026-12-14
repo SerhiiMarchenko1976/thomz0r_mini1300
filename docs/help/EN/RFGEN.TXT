@@ -1,0 +1,12 @@
+# RF Generator
+Turns the device into a signal generator (square wave, rich in harmonics).
+
+## How to use it
+- The buttons on the right change the frequency by ±10 Hz up to ±0.5 MHz.
+- Frequency opens the keypad to type the frequency.
+- AM modulates the signal at 500 Hz, FM shifts it by ±150 Hz. Touching the screen stops the modulation.
+- The left side shows the raw measurements and whether the signal is present.
+- Exit stops the generator.
+
+## Caution
+The signal is a square wave: filter it before feeding a sensitive receiver or an antenna.

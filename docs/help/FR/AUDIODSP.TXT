@@ -1,0 +1,13 @@
+# Audio DSP
+Filtre audio numérique pour la réception : le son qui entre sur la carte est filtré puis ressort sur la prise casque. Le spectre et la cascade s'affichent en haut.
+
+## Utilisation
+- Pass through : aucun filtre.
+- BPF(50Hz) : passe-bande étroit pour la télégraphie.
+- User Filter : filtre personnalisé.
+- Fine Tune -1Hz / +1Hz déplace le centre du filtre.
+- Save Config enregistre les réglages.
+- Home revient au menu principal.
+
+## À savoir
+Pendant Audio DSP, l'appareil ne répond plus au réseau : revenez au menu principal pour le retrouver.

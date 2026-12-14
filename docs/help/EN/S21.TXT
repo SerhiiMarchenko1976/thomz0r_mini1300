@@ -1,0 +1,13 @@
+# S21 Gain: transmission measurement
+Measures the gain or loss between the ANT socket (output) and the VNA socket (input): filter, attenuator, amplifier. The scale is in dB.
+
+[img:S21.PNG]
+---
+## How to use it
+- Calibrate once: Settings > Calibration > |S21| Gain Calibration, with ANT and VNA joined by a short cable.
+- Put the device to measure between ANT and VNA.
+- Freq sets the range, Scan measures, Auto repeats the measurement.
+- The magnifiers zoom, Snap saves the screen.
+
+## Caution
+An amplifier must not send more than a few milliwatts into the VNA socket: add an attenuator.

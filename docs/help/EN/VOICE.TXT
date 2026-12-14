@@ -1,0 +1,13 @@
+# Voice Keyer
+Message recorder for transmitting (CQ calls, contests): fourteen slots, playback with PTT control and automatic repeat.
+
+## How to use it
+- Touch a slot on the right to select it.
+- Record records, Play plays the message.
+- PTT Control enables the transmit line during playback.
+- Repeat and Repeat Interval set the repeat: touch the bar to change the interval.
+- Record Vol and Play Vol: touch the bars to set the levels.
+- Save Config saves the settings.
+
+## Wiring
+Audio in and out are the audio sockets of the board; PTT is output PB4.

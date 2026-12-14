@@ -1,0 +1,21 @@
+# Menu principal
+Le point de départ de toutes les fonctions. Touchez une tuile pour l'ouvrir ; Home ou Exit ramène ici.
+
+## Les trois lignes
+- Measurement : Single Freq., Sweep, Multi SWR, Tune SWR, S21 Gain.
+- Tools : Find Freq., Quartz, TDR, L/C Meter, Audio DSP.
+- Setup / Signal Generator : Settings, Snapshots, Voice Keyer, RF Gen., WSPR/FT8.
+
+## La barre du bas
+- À gauche : le réseau (LAN et l'adresse IP, DHCP... pendant la connexion, ou pas de câble).
+- Au centre : la date et l'heure.
+- À droite : la tension et la charge de la batterie.
+---
+## Avant de mesurer
+- Vissez le câble ou l'antenne sur la prise ANT.
+- Vérifiez l'étalonnage : dans Single Freq., le coin en haut à droite doit afficher OSL OK et HW cal OK. Sinon, voyez Settings > Calibration.
+- Ne mesurez jamais une antenne quand un émetteur proche est en service : quelques volts suffisent à détruire le pont de mesure.
+- Déchargez l'antenne (électricité statique) en reliant un instant l'âme du câble à la masse avant de le brancher.
+
+## Pilotage à distance
+L'analyseur répond au réseau (appli de pilotage, NanoVNA-Saver) quand le menu principal est affiché.

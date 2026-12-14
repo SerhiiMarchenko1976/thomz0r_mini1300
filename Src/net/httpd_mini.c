@@ -48,7 +48,7 @@ extern void Sleep(uint32_t);
 extern uint32_t NET_MaxGap;
 
 typedef enum { ST_FREE = 0, ST_READ, ST_JOB, ST_SEND, ST_CLOSING } SLOT_STATE;
-typedef enum { JOB_NONE = 0, JOB_SWEEP, JOB_MEASURE, JOB_GEN, JOB_CONFIG, JOB_AUDIO, JOB_CAL, JOB_FILE } JOB_KIND;
+typedef enum { JOB_NONE = 0, JOB_SWEEP, JOB_MEASURE, JOB_GEN, JOB_CONFIG, JOB_AUDIO, JOB_CAL, JOB_FILE, JOB_SDPUT } JOB_KIND;
 
 typedef struct
 {
@@ -394,6 +394,13 @@ static void handle_request(SLOT *s)
         s->a1 = q_u32(query, "n", 99);
         s->a2 = q_u32(query, "off", 0);
     }
+#ifdef HELP_DEV_UPLOAD
+    else if (strcmp(path, "/api/sdput") == 0)
+    {   /* 2.3 DEV seulement (jamais dans un firmware diffusé) : écrit un fichier sous /HELP par blocs hex */
+        k = JOB_SDPUT;
+        s->a3 = (uint32_t)(query - s->req);
+    }
+#endif
     else if (strcmp(path, "/api/config") == 0)
     {
         k = JOB_CONFIG;
@@ -649,6 +656,42 @@ static void run_job(SLOT *s)
                      (unsigned long)CFG_GetParam(CFG_PARAM_MEAS_NSCANS), saved ? "true" : "false");
         break;
     }
+#ifdef HELP_DEV_UPLOAD
+    case JOB_SDPUT:
+    {
+        const char *q = s->req + s->a3;
+        char name[48], path[56], hex[1100];
+        uint32_t off = q_u32(q, "off", 0);
+        FIL fp;
+        UINT bw = 0;
+        int ok = q_get(q, "p", name, sizeof(name)) && q_get(q, "d", hex, sizeof(hex)) && strncmp(name, "HELP/", 5) == 0;
+        for (char *c = name; ok && *c; c++)
+            if (!((*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '/' || *c == '.' || *c == '_'))
+                ok = 0;
+        if (ok)
+        {
+            sprintf(path, "/%s", name);
+            for (char *c = path + 1; *c; c++)
+                if (*c == '/') { *c = 0; f_mkdir(path); *c = '/'; }
+            int nb = strlen(hex) / 2;
+            for (int i = 0; i < nb; i++)
+            {
+                unsigned v;
+                sscanf(hex + 2 * i, "%2x", &v);
+                hex[i] = (char)v;
+            }
+            ok = f_open(&fp, path, off ? (FA_WRITE | FA_OPEN_EXISTING) : (FA_WRITE | FA_CREATE_ALWAYS)) == FR_OK;
+            if (ok)
+            {
+                ok = f_lseek(&fp, off) == FR_OK && f_write(&fp, hex, nb, &bw) == FR_OK && (int)bw == nb;
+                f_close(&fp);
+            }
+        }
+        n = snprintf(b, BODY_MAX, "{\"ok\":%s,\"n\":%u}", ok ? "true" : "false", (unsigned)bw);
+        if (!ok) n = -n;
+        break;
+    }
+#endif
     case JOB_FILE:
     {
         static const char *hw[3] = { "errcorr", "errcorr_prev", "errcorr_factory" };

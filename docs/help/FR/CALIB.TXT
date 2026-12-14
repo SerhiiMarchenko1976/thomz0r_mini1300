@@ -1,0 +1,9 @@
+# Calibration : étalonnages
+Quatre étalonnages. Seul le premier est à refaire de temps en temps ; les autres sont faits en usine.
+
+- OSL Calibration : corrige le pont et le câble jusqu'au plan de mesure, avec le kit fourni.
+- HW Calibration : étalonnage matériel, une seule fois. Ne le relancez pas sans raison.
+- |S21| Gain Calibration : référence 0 dB pour S21 Gain.
+- Oscillator Test : fréquence maximale du synthétiseur.
+
+Chaque écran d'étalonnage a son propre « ? ».

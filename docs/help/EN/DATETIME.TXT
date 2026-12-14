@@ -1,0 +1,11 @@
+# Date / Time
+Sets the date and time of the internal clock.
+
+- Set by NTP sets the clock from the Internet (network connected).
+- Set manually opens the keypad to type the date and time.
+- Time zone: - and + change the time zone.
+- Summer: chooses the summer time rule (Europe, North America, none).
+- The box at the bottom sets the clock automatically by NTP when the network is connected.
+- Back goes back to the settings.
+
+An exact clock is essential for WSPR and FT8.

@@ -1,0 +1,13 @@
+# Voice Keyer
+Enregistreur de messages pour l'émission (appel CQ, concours) : quatorze emplacements, lecture avec commande du PTT et répétition automatique.
+
+## Utilisation
+- Touchez un emplacement à droite pour le choisir.
+- Record enregistre, Play diffuse le message.
+- PTT Control active la commande d'émission pendant la lecture.
+- Repeat et Repeat Interval règlent la répétition : touchez la barre pour changer l'intervalle.
+- Record Vol et Play Vol : touchez les barres pour régler les volumes.
+- Save Config enregistre les réglages.
+
+## Câblage
+L'entrée et la sortie audio sont les prises audio de la carte ; le PTT est la sortie PB4.

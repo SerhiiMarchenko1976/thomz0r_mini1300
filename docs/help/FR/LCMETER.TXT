@@ -1,0 +1,16 @@
+# L/C Meter : bobines et condensateurs
+Mesure une bobine ou un condensateur branché sur la prise ou sur la sonde L/C, à une fréquence de test choisie dans la rangée du haut (0,1 à 25 MHz).
+
+## Étalonner la sonde (une fois)
+- Court-circuit au bout de la sonde : SET SHORT.
+- Résistance de 50 ohms : SET LOAD.
+- Sonde en l'air : SET OPEN.
+- Puis Apply & Save. Probe cal doit afficher OK.
+---
+## Mesurer
+- Mode L/C choisit inductance ou capacité.
+- Probe Prior et Probe Next choisissent la sonde : un jeu d'étalonnage par sonde.
+- Screen Snapshot enregistre l'écran.
+
+## Conseil
+Choisissez une fréquence de test où la réactance du composant reste modérée (de quelques ohms à quelques centaines d'ohms) : la mesure y est la plus précise. E donne une indication de la qualité de la mesure.

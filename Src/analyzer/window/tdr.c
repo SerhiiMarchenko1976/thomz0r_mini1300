@@ -24,6 +24,7 @@
 #include "hit.h"
 #include "uitheme.h"
 #include "sdram_heap.h"
+#include "help.h" //2.3
 #include <stdio.h>
 #include <string.h>
 
@@ -251,7 +252,7 @@ static void TDR_DrawCursorText(void)
     LCD_FillRect(LCD_MakePoint(0,15), LCD_MakePoint(306, 27), BackGrColor);
     FONT_Print(FONT_FRAN, TextColor, BackGrColor, 0, 15, "T: %.1f ns, Mag: %.5f  Vf=%.2f      Distance: ",
                ns, val, vf);
-    LCD_FillRect(LCD_MakePoint(0,28), LCD_MakePoint(306, 59), BackGrColor);
+    LCD_FillRect(LCD_MakePoint(0,28), LCD_MakePoint(280, 59), BackGrColor); //2.3 : était 306 (bouton d'aide à droite)
 
     float Zt = (float)CFG_GetParam(CFG_PARAM_R0) * (1 + step_response[(uint16_t)(TDR_cursorPos*(TDR_Length/(float)MaxTDR_Length))])/(1 - step_response[(uint16_t)(TDR_cursorPos*(TDR_Length/(float)MaxTDR_Length))]);
     if(Zt > 2999.f)
@@ -291,7 +292,8 @@ int i;
 char text0[4];
     text0[3]=0;
     LCD_FillRect(LCD_MakePoint(0, Y0 - 90 - 2), LCD_MakePoint(LCD_GetWidth() - 1, Y0 + 90 + 2), BackGrColor);
-    LCD_FillRect(LCD_MakePoint(0,30), LCD_MakePoint(306, 60), BackGrColor);
+    LCD_FillRect(LCD_MakePoint(0,30), LCD_MakePoint(280, 60), BackGrColor); //2.3 : était 306 (bouton d'aide à droite)
+    HELP_ButtonS("TDR", 284, 33, 22); //2.3
     LCD_RoundRect(LCD_MakePoint(X0-4, Y0 - 90), LCD_MakePoint(X0 + WWIDTH - 1, Y0 + 90), 4, UI_GRID2); //2.3 (maquette) : cadre discret (était blanc)
     LCD_Line(LCD_MakePoint(X0, Y0), LCD_MakePoint(X0 + WWIDTH - 1, Y0), UI_GRID2);
     //2.0: theme A range buttons on the HITRECT areas, the active one in the TDR colour
@@ -493,6 +495,7 @@ static void TDR_Vf(void){
     LCD_Push();
     LCD_FillAll(BackGrColor);
     UI_Header("Velocity factor Vf (0...1)", UI_C_TDR, 479);
+    HELP_HeaderButton("TDR", 479, 34); //2.3 : bouton d'aide
     UI_Button(0, 200, 40, 35, "<", FONT_FRANBIG, UI_BTN);
     UI_Button(440, 200, 40, 35, ">", FONT_FRANBIG, UI_BTN);
     UI_Button(0, 241, 60, 31, "Exit", FONT_FRANBIG, UI_EXIT);
@@ -636,6 +639,7 @@ static void TDR_LineZ0(void)
     LCD_Push();
     LCD_FillAll(BackGrColor);
     UI_Header("Line Z0  -  open-ended cable", UI_C_TDR, 479);
+    HELP_HeaderButton("TDR", 479, 34); //2.3 : bouton d'aide
     FONT_Write(FONT_FRAN, TextColor, BackGrColor, 10, 30, "Connect the cable with its far end open. Touch the screen to stop.");
     Z0_Message(100, TextColor, "Searching...");
 

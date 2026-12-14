@@ -1,0 +1,17 @@
+# TDR: time domain reflectometry
+Computes the time response of a cable: you can read its length and the position of a fault (short, break, damaged connector). The right-hand scale gives the impedance met along the line.
+
+[img:TDR.PNG]
+---
+## How to use it
+- 10m, 50m, 150m, 300m: maximum length analysed.
+- Scan starts the measurement; the cursor goes to the largest discontinuity.
+- The arrows on the edges of the graph move the cursor.
+- Chg.Vf sets the velocity factor of the cable (0.66 for solid RG58, about 0.8 for foam dielectric).
+- Line Z0 sets the impedance of the cable.
+- Variant changes the display, Save saves the screen.
+
+## Reading the curve
+- Open end: the curve goes up towards high impedance.
+- Short: it goes down towards 0.
+- The cursor gives the distance to the fault.

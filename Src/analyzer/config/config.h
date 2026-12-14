@@ -177,6 +177,7 @@ typedef enum
     CFG_PARAM_NTP_AUTO,               //2.2-1: set the clock by NTP when the network comes up (1 = yes)
     CFG_PARAM_UTC_OFS,                //2.2-1: local time offset from UTC, minutes (signed, steps of 15)
     CFG_PARAM_DST_RULE,               //2.2-1: summer time rule: 0 none, 1 Europe, 2 North America
+    CFG_PARAM_HELP_LANG,              //2.3: help language, folder name packed in 4 bytes ("FR" = 'F' | 'R' << 8), 0 = English or first found
 
     //For count of params ---------------------
     CFG_NUM_PARAMS

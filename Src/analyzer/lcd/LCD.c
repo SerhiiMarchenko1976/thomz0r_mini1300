@@ -10,6 +10,7 @@
 #include "stm32746g_discovery.h"
 #include "stm32746g_discovery_lcd.h"
 #include "libnsbmp.h"
+#include "help.h" //2.3
 #include "crash.h"
 #include <math.h>
 #include "font.h"
@@ -100,6 +101,11 @@ void LCD_BeginFrame(void)
 }
 
 // Fin d'une image : la couche dessinÃ©e devient visible au prochain retour vertical.
+int LCD_InFrame(void)
+{
+    return lcd_frame_depth > 0;
+}
+
 void LCD_EndFrame(void)
 {
     if (lcd_frame_depth == 0)
@@ -268,6 +274,7 @@ void LCD_InvertRect(LCDPoint p1, LCDPoint p2)
 
 void LCD_FillAll(LCDColor c)
 {
+    HELP_ClearZone(); //2.3 : a new screen is drawn, its "?" button will be registered again
     c |= 0xFF000000;
     BSP_LCD_Clear(c);
 }
@@ -567,6 +574,7 @@ uint8_t* LCD_Push(void)
     if (lcd_scr_stack_num >= LCD_BUF_STACK_DEPTH)
         return 0;
     BSP_LCD_CopyActiveLayerTo(&scrBufferStack[lcd_scr_stack_num][0]);
+    HELP_SaveZone(lcd_scr_stack_num); //2.3 aide : le "?" de l'écran sauvegardé revient avec lui
     return &scrBufferStack[lcd_scr_stack_num++][0];
 }
 
@@ -575,6 +583,7 @@ void LCD_Pop(void)
     if (lcd_scr_stack_num == 0)
         return;
     BSP_LCD_CopyToActiveLayer(&scrBufferStack[--lcd_scr_stack_num][0]);
+    HELP_RestoreZone(lcd_scr_stack_num); //2.3 aide
 }
 
 void PixPict(unsigned int x0, unsigned int y0, char* bmp){// x0/y0 upper left corner

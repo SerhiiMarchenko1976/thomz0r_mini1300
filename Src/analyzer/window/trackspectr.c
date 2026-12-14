@@ -28,6 +28,7 @@
 #include <string.h>
 
 #include "LCD.h"
+#include "help.h" //2.3
 #include "touch.h"
 #include "font.h"
 #include "config.h"
@@ -342,6 +343,7 @@ static void Track_DrawGrid(int justGraphDraw)  //
         FONT_Write(FONT_FRAN, CurvColor, BackGrColor, 200, 0, "VNA |S21|Gain");
         FONT_Write(FONT_FRAN, TextColor, BackGrColor, 320, 0, buf);//LCD_BLUE
     }
+    HELP_ButtonS("S21", 150, 0, 17); //2.3 : aide
 
     //Draw F grid and labels
     int lmod = 5;

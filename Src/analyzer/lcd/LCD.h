@@ -127,6 +127,7 @@ void LCD_ShowActiveLayerOnly(void);
 /// EndFrame shows it at the next vertical blanking. Calls can be nested.
 void LCD_BeginFrame(void);
 void LCD_EndFrame(void);
+int LCD_InFrame(void); //2.3 : 1 between LCD_BeginFrame and LCD_EndFrame
 uint32_t LCD_GetVisibleLayer(void);
 
 // Functions that store and recover window bitmaps

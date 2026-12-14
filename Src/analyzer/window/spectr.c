@@ -33,6 +33,7 @@
 #include "fftwnd.h"
 #include "sdram_heap.h"
 #include "uitheme.h" //2.3 (maquette)
+#include "help.h" //2.3
 
 extern int16_t audioBuf[(NSAMPLES + NDUMMY) * 2];
 extern void GEN_SetLOFreq(uint32_t frqu1);
@@ -884,6 +885,7 @@ Repaint:
     FreqFound=0;
     LCD_FillAll(BackGrColor);
     UI_Header("Find frequency scan mode", UI_C_FIND, 479); //2.3 (maquette) : bandeau de titre
+    HELP_HeaderButton("FINDFREQ", 479, 34); //2.3 : bouton d'aide
     Sleep(600);
 
     TEXTBOX_InitContext(&fctx);

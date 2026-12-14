@@ -1,0 +1,6 @@
+# Choosing the frequency
+- Type the frequency on the keypad; < and > move the cursor in the number.
+- << and >> change the sweep span.
+- The 160 to 70cm buttons choose an amateur band.
+- -10 M to +10 M shift the frequency.
+- OK confirms, Cancel discards.

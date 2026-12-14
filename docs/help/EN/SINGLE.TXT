@@ -1,0 +1,20 @@
+# Single Freq.: measurement at one frequency
+Continuously shows, at one frequency, the SWR, the resistance R and reactance X, the equivalent inductance or capacitance, |Z| and the cable loss (MCL).
+
+## How to use it
+- The top row shifts the frequency by ±10 kHz, ±100 kHz or ±500 kHz.
+- Set Frequency opens the keypad to type a frequency.
+- Touching the values switches between the series and parallel equivalent circuits.
+- LC match (or touching the Smith chart) computes the two L-C networks that bring the impedance to 50 ohms.
+- The small curve at the bottom plots the SWR over ±500 kHz around the frequency.
+- Save Snapshot saves the screen to the microSD card.
+---
+## The top right corner
+- Signal OK: the measuring signal is received.
+- OSL: A, OK: calibration set A is valid.
+- HW cal: OK: the hardware calibration is present.
+
+## Tips
+- A positive reactance X is inductive, a negative one capacitive.
+- For an antenna, look for the frequency where X crosses zero: that is resonance.
+- Above 200 to 300 MHz the device uses harmonics: the measurement is less accurate.

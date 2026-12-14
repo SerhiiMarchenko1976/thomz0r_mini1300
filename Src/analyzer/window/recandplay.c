@@ -20,6 +20,7 @@
 
 #include <stdint.h>
 #include "uitheme.h" //2.3 (maquette)
+#include "help.h" //2.3 aide
 #include <stdio.h>
 #include <math.h>
 #include <complex.h>
@@ -972,6 +973,7 @@ void RecPlayAudio_Proc(void)
 
     FONT_Write(FONT_FRAN, VERSION_FONT_COLOR, 0, 40, 98, "Voice Keyer & Recorder for SSB,FM,AM");
     FONT_Write(FONT_FRAN, VERSION_FONT_COLOR, 0, 100, 115, "Version 0.5 + By KD8CEC");
+    HELP_ButtonS("VOICE", 8, 114, 26); //2.3 aide
 
     for(;;)
     {

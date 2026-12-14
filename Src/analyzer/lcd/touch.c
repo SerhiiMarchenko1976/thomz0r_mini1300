@@ -4,6 +4,7 @@
 #include "lcd.h"
 #include "config.h"
 #include "netmain.h"
+#include "help.h" //2.3
 
 void TOUCH_Init(void)
 {
@@ -34,6 +35,8 @@ uint8_t TOUCH_Poll(LCDPoint* pCoord)
     {//1.0G : touch sent from the web page
         if (wakeup_touch())
             return 0;
+        if (HELP_TouchHook(vx, vy))
+            return 0; //2.3 : touch on the "?" button, help was shown
         pCoord->x = vx;
         pCoord->y = vy;
         return 1;
@@ -44,6 +47,8 @@ uint8_t TOUCH_Poll(LCDPoint* pCoord)
     {
         if (wakeup_touch())
             return 0;
+        if (HELP_TouchHook(ts.touchX[0], ts.touchY[0]))
+            return 0; //2.3 : touch on the "?" button, help was shown
         pCoord->x = ts.touchX[0];
         pCoord->y = ts.touchY[0];
     }

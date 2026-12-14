@@ -1,0 +1,9 @@
+# Calibration
+Four calibrations. Only the first one needs to be redone from time to time; the others are done at the factory.
+
+- OSL Calibration: corrects the bridge and the cable up to the measuring point, with the supplied kit.
+- HW Calibration: hardware calibration, once only. Do not run it again without a reason.
+- |S21| Gain Calibration: 0 dB reference for S21 Gain.
+- Oscillator Test: maximum frequency of the synthesizer.
+
+Each calibration screen has its own "?".

@@ -1,0 +1,20 @@
+# Sweep : balayage
+Trace une grandeur sur une plage de fréquences : ROS, R et X, |Z|, pertes de retour ou abaque de Smith.
+
+## Utilisation
+- Touchez le haut du graphique pour choisir la plage : une bande radioamateur, ou un centre et une largeur.
+- Touchez le milieu du graphique pour changer de type de courbe.
+- Scan fait un balayage ; Auto(fast) balaie en continu.
+- < et > déplacent le curseur ; ses valeurs sont affichées en haut.
+- Z- et Z+ zooment en fréquence.
+- M1, M2, M3 mémorisent un balayage, puis le rappellent.
+---
+## Les autres boutons
+- Load relit un balayage enregistré sur la carte.
+- Save Snapshot enregistre l'écran et le fichier de mesure (format Touchstone .s1p).
+- Diagram Type change le type de courbe.
+- Menu2 donne accès aux options secondaires.
+- Exit revient au menu principal.
+
+## Conseil
+Pour régler une antenne, balayez la bande entière et repérez le creux du ROS : s'il est trop bas en fréquence, l'antenne est trop longue.

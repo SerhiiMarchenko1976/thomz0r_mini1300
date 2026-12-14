@@ -1,0 +1,7 @@
+# Tune SWR : réglage à l'oreille
+Pour régler une antenne ou une boîte d'accord sans regarder l'écran.
+
+## Utilisation
+- Une barre suit le ROS, et un son est émis : plus le ROS est bas, plus le son est grave.
+- SWR > 2.0 ou SWR > 3.0 choisit le seuil : la barre est verte sous le seuil, rouge au-dessus.
+- Gen Tone coupe ou remet le son.

@@ -21,6 +21,7 @@
 #include "uitheme.h"
 static void GEN_DrawMod(int am, int fm);
 #include "FreqCounter.h"
+#include "help.h" //2.3
 
 extern uint32_t BackGrColor;
 extern uint32_t TextColor;
@@ -347,6 +348,7 @@ GENERATOR_REDRAW:
         redrawWindowCompl = 0;
         LCD_FillAll(BackGrColor);
         UI_Header("RF Generator", UI_C_RFGEN, 286);
+        HELP_HeaderButton("RFGEN", 286, 34); //2.3 : bouton d'aide
         ShowIncDec1();
         UI_Button(0, 233, 80, 38, "Exit", FONT_FRANBIG, UI_EXIT);
         UI_Button(85, 233, 135, 38, "Frequency", FONT_FRANBIG, UI_C_RFGEN);

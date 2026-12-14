@@ -1,0 +1,26 @@
+# Aide du Mini1300
+Chaque écran a un bouton « ? » : touchez-le pour ouvrir la page d'aide de cet écran. Close referme l'aide et vous ramène exactement où vous étiez.
+
+## Naviguer dans l'aide
+- < et > tournent les pages quand une aide est longue.
+- La langue de l'aide se choisit dans Settings > Help, parmi les langues présentes sur la carte. Le bouton du milieu, en bas de l'aide, la change aussi.
+- La langue des écrans de l'appareil reste l'anglais.
+
+## Où est rangée l'aide
+L'aide est sur la carte microSD, un dossier par langue :
+[img:SDCARD.PNG]
+Pour ajouter une langue, copiez son dossier dans /HELP (lecteur de carte, ou Settings > USB Transfer). Les noms de fichiers sont au format court 8.3, en majuscules.
+---
+## Sommaire des écrans
+- Single Freq. : mesure sur une fréquence
+- Sweep : balayage et abaque de Smith
+- Multi SWR : cinq fréquences à la fois
+- Tune SWR : réglage à l'oreille
+- S21 Gain : gain ou pertes d'un filtre, d'un ampli
+- Find Freq. : trouver la fréquence d'un signal
+- Quartz : paramètres d'un cristal
+- TDR : longueur d'un câble, position d'un défaut
+- L/C Meter : bobines et condensateurs
+- Audio DSP, Voice Keyer : audio pour la station
+- RF Gen., WSPR/FT8 : générateur et balise
+- Settings : couleurs, configuration, étalonnage, batterie, date et heure, captures

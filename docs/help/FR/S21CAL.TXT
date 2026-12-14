@@ -1,0 +1,8 @@
+# |S21| Gain Calibration
+Mesure la référence 0 dB de la mesure S21 Gain.
+
+- Reliez ANT et VNA par un câble court.
+- Touchez Start TX calibration et attendez la fin.
+- Exit revient au menu d'étalonnage.
+
+[img:S21.PNG]

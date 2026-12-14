@@ -1,0 +1,9 @@
+# Accu Settings: battery
+Sets the battery display in the status bar.
+
+- Volt Max Displ / Volt Min Displ: choose the value to change.
+- The ±0.01, ±0.1 and ±1.0 buttons change the voltage.
+- MaxV: voltage of a full battery; MinV: empty battery.
+- Set Max Value takes the present voltage as full (battery charged).
+- Voltage Display Off hides the voltage.
+- Main Menu saves and goes back to the menu.

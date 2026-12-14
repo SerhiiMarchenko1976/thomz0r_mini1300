@@ -21,9 +21,13 @@ F = os.path.join(ICI, "fonts")
 #                 de texte qu'avant, la taille est choisie pour ne pas dépasser l'ancienne largeur) ;
 #  mode "avance" : chasse normale de la police (chiffres à largeur fixe), espacement 0.
 ASCII = [chr(c) for c in range(32, 127)]
+# 2.3 (aide) : lettres accentuées et signes du code Windows-1252 (octets 128..255) pour les textes d'aide
+# en français, allemand, espagnol... Le texte est converti en Windows-1252 avant d'être affiché.
+CP1252 = [bytes([c]).decode("cp1252") for c in range(128, 256) if c not in (0x81, 0x8D, 0x8F, 0x90, 0x9D)]
+LATIN = ASCII + [c for c in CP1252 if c.isprintable() and c.strip()]
 POLICES = [
-    ("aa_fran",    "fran",    "Roboto-Medium.ttf",      16, "encre",  0, ASCII),
-    ("aa_franbig", "franbig", "Roboto-Medium.ttf",      32, "encre",  1, ASCII),
+    ("aa_fran",    "fran",    "Roboto-Medium.ttf",      16, "encre",  0, LATIN),
+    ("aa_franbig", "franbig", "Roboto-Medium.ttf",      32, "encre",  1, LATIN),
     ("aa_bdigits", "bdigits", "Roboto-Medium.ttf",      45, "avance", 0, list(" !+,-./0123456789:DFHQmnpu")),
     ("aa_sdigits", None,      "Roboto-Medium.ttf",      10, "encre",  1, ASCII),  # 2.3 (maquette) : remplace sdigits (5 px)
 ]
@@ -32,6 +36,7 @@ GAMMA = 0.85  # <1 : bords un peu plus pleins, plus lisibles sur l'écran TFT
 
 
 def encre(f, jeu):
+    jeu = [c for c in jeu if ord(c) < 127]  # la taille se règle sur l'ASCII ; les majuscules accentuées peuvent être rognées
     top = min(f.getbbox(c, anchor="ls")[1] for c in jeu if c.strip())
     bot = max(f.getbbox(c, anchor="ls")[3] for c in jeu if c.strip())
     return top, bot
@@ -109,11 +114,13 @@ def main():
         feuille = Image.new("L", (16 * (h + 8), 6 * (h + 4)), 0)
         for i, c in enumerate(jeu):
             data, im = glyphe(f, base, h, c, mode)
-            n = "%s_%d" % (cnom, ord(c))
-            noms[ord(c)] = n
+            code = ord(c) if ord(c) < 128 else c.encode("cp1252")[0]
+            n = "%s_%d" % (cnom, code)
+            noms[code] = n
             total += len(data)
             c_out.append("static const uint8_t %s[%d] = {%s};" % (n, len(data), ",".join(str(b) for b in data)))
-            feuille.paste(im, ((i % 16) * (h + 8), (i // 16) * (h + 4)))
+            if i < 96:
+                feuille.paste(im, ((i % 16) * (h + 8), (i // 16) * (h + 4)))
         c_out.append("const uint8_t %s_height = %d;" % (cnom, h))
         c_out.append("const uint8_t %s_spacing = %d;" % (cnom, sp))
         c_out.append("const uint8_t* const %s[256] = {" % cnom)

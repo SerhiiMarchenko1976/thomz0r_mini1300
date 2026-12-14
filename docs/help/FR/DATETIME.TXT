@@ -1,0 +1,11 @@
+# Date / Time
+Règle la date et l'heure de l'horloge interne.
+
+- Set by NTP met l'appareil à l'heure par Internet (réseau branché).
+- Set manually ouvre le pavé pour taper la date et l'heure.
+- Time zone : - et + changent le fuseau horaire.
+- Summer : choisit la règle d'heure d'été (Europe, Amérique du Nord, aucune).
+- La case du bas remet l'heure automatiquement par NTP quand le réseau est branché.
+- Back revient aux réglages.
+
+Une heure exacte est indispensable pour WSPR et FT8.

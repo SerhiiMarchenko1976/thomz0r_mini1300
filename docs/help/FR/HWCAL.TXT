@@ -1,0 +1,12 @@
+# HW Calibration
+Étalonnage matériel du pont : seulement pour un analyseur neuf ou réparé. Il remplace la correction utilisée par toutes les mesures.
+
+## Déroulement
+- Mettez l'analyseur en mode étalonnage matériel (cavalier sur la carte).
+- Lancez la mesure : elle ne change rien tant que vous n'enregistrez pas.
+- L'appareil indique si les valeurs sont plausibles. Save enregistre, sinon rien n'est changé.
+- Retirez le cavalier, puis refaites l'étalonnage OSL.
+---
+## Copies de sécurité
+- Avant d'enregistrer, l'étalonnage en place est copié (errcorr_prev.osl), et la copie d'usine est gardée.
+- Restore previous échange l'étalonnage en place et la copie précédente ; on peut revenir en arrière de la même façon.

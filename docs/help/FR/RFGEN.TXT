@@ -1,0 +1,12 @@
+# RF Generator : générateur de signal
+Transforme l'appareil en générateur (signal carré, riche en harmoniques).
+
+## Utilisation
+- Les boutons de droite changent la fréquence de ±10 Hz à ±0,5 MHz.
+- Frequency ouvre le pavé pour taper la fréquence.
+- AM module le signal à 500 Hz, FM le décale de ±150 Hz. Toucher l'écran arrête la modulation.
+- La partie gauche affiche les mesures brutes et la présence du signal.
+- Exit arrête le générateur.
+
+## Attention
+Le signal est carré : filtrez-le avant de l'envoyer dans un récepteur sensible ou une antenne.

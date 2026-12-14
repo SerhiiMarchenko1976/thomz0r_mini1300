@@ -22,6 +22,7 @@
 #include "si5351.h"
 #include "sdram_heap.h"
 #include "uitheme.h"
+#include "help.h" //2.3 aide
 
 #define step 1
 
@@ -52,6 +53,7 @@ static void ShowF1(void)
     FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 4, 40, "F");
     FONT_Write(FONT_FRANBIG, UI_TEXT1, UI_BG, 18, 31, str + 3);
     UI_Button(390, 55, 90, 40, "Exit", FONT_FRANBIG, UI_EXIT);
+    HELP_Button("FFT", 446, 104); //2.3 aide
 }
 
 static void FDecr(uint32_t step1)
@@ -267,7 +269,7 @@ void FFTWND_Proc(void)
             int32_t magnitude = 0;
             //BSP_LCD_SelectLayer(!activeLayer);// WK
             LCD_FillRect(LCD_MakePoint(0, 140), LCD_MakePoint(LCD_GetWidth()-1, LCD_GetHeight()-1), UI_BG);
-            FONT_ClearLine(FONT_FRANBIG, UI_BG, 100);
+            LCD_FillRect(LCD_MakePoint(0, 100), LCD_MakePoint(389, 100 + FONT_GetHeight(FONT_FRANBIG) - 1), UI_BG); //2.3 aide : épargne le "?"
 
             //Calc magnitude for one channel only
             for (i = NDUMMY * 2; i < (NSAMPLES + NDUMMY) * 2; i += 2)
@@ -388,7 +390,7 @@ void FFTWND_Proc(void)
                 }
                 else
                 {
-                    FONT_ClearLine(FONT_FRANBIG, UI_BG, 100);
+                    LCD_FillRect(LCD_MakePoint(0, 100), LCD_MakePoint(389, 100 + FONT_GetHeight(FONT_FRANBIG) - 1), UI_BG); //2.3 aide : épargne le "?"
                     FONT_SetAttributes(FONT_FRANBIG, UI_CURVE, UI_BG);
                     FONT_Printf(0, 100, "Mag %.0f @ bin %d (%.0f) Hz", maxmag, idxmax, binwidth * idxmax);
                 }

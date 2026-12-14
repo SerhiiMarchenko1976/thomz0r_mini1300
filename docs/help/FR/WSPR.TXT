@@ -1,0 +1,13 @@
+# WSPR / FT8 : balise
+Émetteur de très faible puissance pour les modes numériques WSPR, FT8, FT4 et JT65.
+
+## Utilisation
+- Choisissez le mode en haut.
+- Prior Band et Next Band changent de bande ; AF -10Hz / +10Hz règle la fréquence audio.
+- Touchez CALL SIGN, LOCATION et dBm pour saisir l'indicatif, le locator et la puissance annoncée.
+- Manual Send émet une fois, RTC Send aux créneaux horaires, Continuous TX en boucle.
+- Save Config enregistre les réglages.
+---
+## À savoir
+- Une heure exacte est indispensable : réglez-la dans Settings > Date/Time (Set by NTP).
+- L'émission sur une antenne demande une licence radioamateur et un filtre passe-bas.

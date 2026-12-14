@@ -1,0 +1,13 @@
+# Settings
+All the settings of the device.
+
+- Colours/Beep: dark or light background, thin or thick lines, key beep.
+- Configuration: every parameter, one by one.
+- Calibration: the calibrations (OSL, hardware, S21, oscillator test).
+- DSP: spectrum of the signal received by the measuring board (diagnostics).
+- Accu Settings: battery display thresholds.
+- Date/Time: date, time, time zone, setting the clock from the Internet.
+- Snapshots: view and delete screenshots.
+- USB Transfer: the microSD card becomes a disk on the computer. To leave this mode, restart the device.
+- Help: the help contents.
+- Main Menu: back to the main menu.

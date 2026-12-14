@@ -1,0 +1,13 @@
+# S21 Gain : mesure de transmission
+Mesure le gain ou l'atténuation entre la prise ANT (émission) et la prise VNA (réception) : filtre, atténuateur, amplificateur. L'échelle est en dB.
+
+[img:S21.PNG]
+---
+## Utilisation
+- Faites une fois l'étalonnage : Settings > Calibration > |S21| Gain Calibration, avec ANT et VNA reliées par un câble court.
+- Placez l'élément à mesurer entre ANT et VNA.
+- Freq règle la plage, Scan mesure, Auto répète la mesure.
+- Les loupes zooment, Snap enregistre l'écran.
+
+## Attention
+Un amplificateur ne doit pas renvoyer plus de quelques milliwatts sur la prise VNA : ajoutez un atténuateur.

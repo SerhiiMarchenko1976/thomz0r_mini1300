@@ -1,0 +1,16 @@
+# L/C Meter: coils and capacitors
+Measures a coil or a capacitor connected to the socket or to the L/C probe, at a test frequency chosen in the top row (0.1 to 25 MHz).
+
+## Calibrating the probe (once)
+- Short at the end of the probe: SET SHORT.
+- 50 ohm resistor: SET LOAD.
+- Probe open: SET OPEN.
+- Then Apply & Save. Probe cal must show OK.
+---
+## Measuring
+- Mode L/C chooses inductance or capacitance.
+- Probe Prior and Probe Next choose the probe: one calibration set per probe.
+- Screen Snapshot saves the screen.
+
+## Tip
+Choose a test frequency where the reactance of the part stays moderate (a few ohms to a few hundred ohms): that is where the measurement is most accurate. E gives an indication of the measurement quality.
