@@ -547,9 +547,9 @@ void Single_Frequency_Proc(void)
     //KD8CEC
     //Draw Bottom Menu (Main Menu)
     UI_HomeButton(0, 237, (0) + 79, (237) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
-    LCD_DrawBitmap(LCD_MakePoint(79, 237), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(79, 237, "Set Frequency"); //2.3 : couleur de famille (était imgbtn_empty2)
     FONT_Write(FONT_FRAN, TextColor, 0, 80 + 10, 237 + 10, "Set Frequency");
-    LCD_DrawBitmap(LCD_MakePoint(178,237), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(178,237, "Save Snapshot"); //2.3 : couleur de famille (était imgbtn_empty2)
     FONT_Write(FONT_FRAN, TextColor, 0, 180 + 10, 237 + 10, "Save Snapshot");
 
     //Draw Top Menu

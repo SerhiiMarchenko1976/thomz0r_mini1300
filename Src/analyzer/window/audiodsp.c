@@ -284,7 +284,7 @@ void dspMenuDraw(void)
 
     //Bottom Menu
     UI_HomeButton(dspMenus[MENU_EXIT  ][BUTTON_LEFT], dspMenus[MENU_EXIT  ][BUTTON_TOP], (dspMenus[MENU_EXIT  ][BUTTON_LEFT]) + 79, (dspMenus[MENU_EXIT  ][BUTTON_TOP]) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
-    LCD_DrawBitmap(LCD_MakePoint(dspMenus[MENU_SAVECONFIG  ][BUTTON_LEFT], dspMenus[MENU_SAVECONFIG  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(dspMenus[MENU_SAVECONFIG  ][BUTTON_LEFT], dspMenus[MENU_SAVECONFIG  ][BUTTON_TOP], "Save Config"); //2.3 : couleur de famille (était imgbtn_empty2)
     LCD_DrawBitmap(LCD_MakePoint(dspMenus[MENU_BPF  ][BUTTON_LEFT], dspMenus[MENU_BPF  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(dspMenus[MENU_USERFILTER  ][BUTTON_LEFT], dspMenus[MENU_USERFILTER  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(dspMenus[MENU_BYPASS    ][BUTTON_LEFT], dspMenus[MENU_BYPASS    ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
@@ -324,8 +324,8 @@ void dspMenuDraw(void)
 
 
     //Freq Menu
-    LCD_DrawBitmap(LCD_MakePoint(dspMenus[MENU_AFFREQDOWN][BUTTON_LEFT], dspMenus[MENU_AFFREQDOWN][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(dspMenus[MENU_AFFREQUP][BUTTON_LEFT], dspMenus[MENU_AFFREQUP][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(dspMenus[MENU_AFFREQDOWN][BUTTON_LEFT], dspMenus[MENU_AFFREQDOWN][BUTTON_TOP], "Fine Tune -1Hz"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(dspMenus[MENU_AFFREQUP][BUTTON_LEFT], dspMenus[MENU_AFFREQUP][BUTTON_TOP], "Fine Tune +1Hz"); //2.3 : couleur de famille (était imgbtn_empty2)
     FONT_Write(FONT_FRAN, TextColor, 0, dspMenus[MENU_AFFREQDOWN][BUTTON_LEFT] + 10, dspMenus[MENU_AFFREQDOWN][BUTTON_TOP] + 10, "Fine Tune -1Hz");
     FONT_Write(FONT_FRAN, TextColor, 0, dspMenus[MENU_AFFREQUP][BUTTON_LEFT] + 10, dspMenus[MENU_AFFREQUP][BUTTON_TOP] + 10, "Fine Tune +1Hz");
 }

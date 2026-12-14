@@ -1866,7 +1866,7 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
     */
     //Draw Bottom Menu (Main Menu)
     UI_HomeButton(0, 237, (0) + 79, (237) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
-    LCD_DrawBitmap(LCD_MakePoint(80, 237), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(80, 237, "Set Frequency"); //2.3 : couleur de famille (était imgbtn_empty2)
     FONT_Write(FONT_FRAN, TextColor, 0, 80 + 10, 237 + 10, "Set Frequency");
     LCD_DrawBitmap(LCD_MakePoint(180,237), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(280,237), imgbtn_empty2, imgbtn_empty2_size);
@@ -2257,13 +2257,13 @@ void DrawMultiSWRMenus()
 {
     //Bottom Menu
     UI_HomeButton(msMenus[MENU_EXIT   ][BUTTON_LEFT], msMenus[MENU_EXIT   ][BUTTON_TOP], (msMenus[MENU_EXIT   ][BUTTON_LEFT]) + 79, (msMenus[MENU_EXIT   ][BUTTON_TOP]) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
-    LCD_DrawBitmap(LCD_MakePoint(msMenus[MENU_SNAP   ][BUTTON_LEFT], msMenus[MENU_SNAP   ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(msMenus[MENU_ANT0   ][BUTTON_LEFT], msMenus[MENU_ANT0   ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(msMenus[MENU_PDOWN  ][BUTTON_LEFT], msMenus[MENU_PDOWN  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(msMenus[MENU_PUP    ][BUTTON_LEFT], msMenus[MENU_PUP    ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(msMenus[MENU_SNAP   ][BUTTON_LEFT], msMenus[MENU_SNAP   ][BUTTON_TOP], "Snapshot"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(msMenus[MENU_ANT0   ][BUTTON_LEFT], msMenus[MENU_ANT0   ][BUTTON_TOP], "Antenna 1"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(msMenus[MENU_PDOWN  ][BUTTON_LEFT], msMenus[MENU_PDOWN  ][BUTTON_TOP], "Antenna Prior"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(msMenus[MENU_PUP    ][BUTTON_LEFT], msMenus[MENU_PUP    ][BUTTON_TOP], "Antenna Next"); //2.3 : couleur de famille (était imgbtn_empty2)
 
     //Draw Text on Empty Button
-    FONT_Write(FONT_FRAN, TextColor, 0, msMenus[MENU_SNAP][BUTTON_LEFT] + 10, msMenus[MENU_SNAP][BUTTON_TOP] + 10, "Screen Snapshot");
+    FONT_Write(FONT_FRAN, TextColor, 0, msMenus[MENU_SNAP][BUTTON_LEFT] + 10, msMenus[MENU_SNAP][BUTTON_TOP] + 10, "Snapshot");
     FONT_Write(FONT_FRAN, TextColor, 0, msMenus[MENU_ANT0][BUTTON_LEFT] + 10, msMenus[MENU_ANT0][BUTTON_TOP] + 10, "Antenna 1");
     FONT_Write(FONT_FRAN, TextColor, 0, msMenus[MENU_PDOWN][BUTTON_LEFT] + 10, msMenus[MENU_PDOWN][BUTTON_TOP] + 10, "Antenna Prior");
     FONT_Write(FONT_FRAN, TextColor, 0, msMenus[MENU_PUP][BUTTON_LEFT] + 10, msMenus[MENU_PUP][BUTTON_TOP] + 10, "Antenna Next");

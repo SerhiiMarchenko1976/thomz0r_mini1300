@@ -53,6 +53,13 @@ static void TB_DrawButton(TEXTBOX_t* b)
         UI_ButtonSel(b->x0, b->y0, b->width + 1, b->height + 1, b->text, b->font, TB_Soften(b->bgcolor), 0);
         return;
     }
+#if UI_MAQUETTE
+    if (UI_FamilyColor(b->text))
+    {   //2.3 : couleur de la famille de fonction (UI_ButtonSel garde le rouge / vert voulus par l'écran)
+        UI_ButtonSel(b->x0 - 1, b->y0 - 1, b->width + 3, b->height + 3, b->text, b->font, TB_Soften(b->bgcolor), 0);
+        return;
+    }
+#endif
     LCDColor fill = TB_Soften(b->bgcolor);
 #if UI_MAQUETTE
     //2.3 (maquette) : bouton sobre (voir UI_ButtonFace), même zone de toucher

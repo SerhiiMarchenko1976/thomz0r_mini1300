@@ -140,11 +140,12 @@ static void DrawAutoText(void)
 //imgbtn_home
 static void TRACK_DrawFootText(void){
     UI_HomeButton(trackMenus[0][BUTTON_LEFT], trackMenus[0][BUTTON_TOP], (trackMenus[0][BUTTON_LEFT]) + 79, trackMenus[0][3]); //2.3 : bouton Home commun (était imgbtn_home1)
-    LCD_DrawBitmap(LCD_MakePoint(trackMenus[1][BUTTON_LEFT], trackMenus[1][BUTTON_TOP]), imgbtn_scan, imgbtn_scan_size);
-    LCD_DrawBitmap(LCD_MakePoint(trackMenus[2][BUTTON_LEFT], trackMenus[2][BUTTON_TOP]), imgbtn_zoomout, imgbtn_zoomout_size);
-    LCD_DrawBitmap(LCD_MakePoint(trackMenus[3][BUTTON_LEFT], trackMenus[3][BUTTON_TOP]), imgbtn_zoomin, imgbtn_zoomin_size);
-    LCD_DrawBitmap(LCD_MakePoint(trackMenus[4][BUTTON_LEFT], trackMenus[4][BUTTON_TOP]), imgbtn_freq, imgbtn_freq_size);
-    LCD_DrawBitmap(LCD_MakePoint(trackMenus[5][BUTTON_LEFT], trackMenus[5][BUTTON_TOP]), imgbtn_capture, imgbtn_capture_size);
+    {   //2.3 : boutons aux couleurs des familles de fonction (étaient des images colorées propres à cet écran)
+        static const char *const lbl[6] = { 0, "Scan", "Zoom -", "Zoom +", "Freq", "Snap" };
+        for (int i = 1; i <= 5; i++)
+            UI_FamilyButton(trackMenus[i][BUTTON_LEFT], trackMenus[i][BUTTON_TOP], trackMenus[i][2] - trackMenus[i][0] + 1,
+                            trackMenus[i][3] - trackMenus[i][1] + 1, lbl[i], FONT_FRANBIG);
+    }
 
     DrawAutoText();
 }

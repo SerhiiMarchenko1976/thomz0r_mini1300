@@ -76,6 +76,20 @@ void UI_ButtonSel(int x, int y, int w, int h, const char* label, FONTS font, LCD
 //Coordonnées inclusives. UI_Button / TEXTBOX dessinent ce bouton dès que le libellé est "Home".
 void UI_HomeButton(int x0, int y0, int x1, int y1);
 int UI_IsHome(const char* label);
+//2.3 : couleurs par famille de fonction, les mêmes sur tous les écrans
+#define UI_F_RUN    LCD_RGB(46, 125, 50)   //lancer une mesure : Scan, Start, Auto, Play...
+#define UI_F_FREQ   LCD_RGB(94, 53, 177)   //fréquence, bande : Freq, Set Frequency, Next Band...
+#define UI_F_VIEW   LCD_RGB(0, 121, 107)   //affichage : Type, Log, Zoom, Antenna, Probe...
+#define UI_F_FILE   LCD_RGB(191, 97, 22)   //enregistrer / rappeler : Snap, Save, Load/Store, M1..M3
+//Couleur de famille d'un libellé (0 si aucune)
+LCDColor UI_FamilyColor(const char *label);
+//Fond de bouton coloré (x0,y0)-(x1,y1) inclus, sans libellé
+void UI_FamilyFace(int x0, int y0, int x1, int y1, LCDColor c);
+//Bouton (x, y, w, h) à la couleur de sa famille (gris s'il n'en a pas), libellé centré en blanc
+void UI_FamilyButton(int x, int y, int w, int h, const char *label, FONTS font);
+//Remplace l'image imgbtn_empty2 (100 x 35) des écrans KD8CEC : fond à la couleur de la famille de `label`
+//(libellé écrit ensuite par l'écran, comme avant)
+void UI_EmptyBtn(int x, int y, const char *label);
 //2.3 : 1 si le bouton (Back, Cancel and exit) porte la touche « ? » de l'écran
 int UI_HasHelpKey(const char *label);
 

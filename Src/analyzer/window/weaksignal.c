@@ -493,10 +493,10 @@ void wsMenuDraw(void){
 
     //Bottom Menu
     UI_HomeButton(wsMenus[MENU_EXIT  ][BUTTON_LEFT], wsMenus[MENU_EXIT  ][BUTTON_TOP], (wsMenus[MENU_EXIT  ][BUTTON_LEFT]) + 79, (wsMenus[MENU_EXIT  ][BUTTON_TOP]) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
-    LCD_DrawBitmap(LCD_MakePoint(wsMenus[MENU_SAVECONFIG  ][BUTTON_LEFT], wsMenus[MENU_SAVECONFIG  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(wsMenus[MENU_SAVECONFIG  ][BUTTON_LEFT], wsMenus[MENU_SAVECONFIG  ][BUTTON_TOP], "Save Config"); //2.3 : couleur de famille (était imgbtn_empty2)
     LCD_DrawBitmap(LCD_MakePoint(wsMenus[MENU_SETCONTINUE  ][BUTTON_LEFT], wsMenus[MENU_SETCONTINUE  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(wsMenus[MENU_MSEND  ][BUTTON_LEFT], wsMenus[MENU_MSEND  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(wsMenus[MENU_RTCSEND    ][BUTTON_LEFT], wsMenus[MENU_RTCSEND    ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(wsMenus[MENU_MSEND  ][BUTTON_LEFT], wsMenus[MENU_MSEND  ][BUTTON_TOP], "Manual Send"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(wsMenus[MENU_RTCSEND    ][BUTTON_LEFT], wsMenus[MENU_RTCSEND    ][BUTTON_TOP], "RTC Send"); //2.3 : couleur de famille (était imgbtn_empty2)
 
     //Draw Text on Empty Button
     FONT_Write(FONT_FRAN, TextColor, 0, wsMenus[MENU_SAVECONFIG][BUTTON_LEFT] + 10, wsMenus[MENU_SAVECONFIG][BUTTON_TOP] + 10, "Save Config");
@@ -506,14 +506,14 @@ void wsMenuDraw(void){
     LCD_FillRect(LCD_MakePoint(wsMenus[MENU_SETCONTINUE][BUTTON_LEFT] + 5, wsMenus[MENU_SETCONTINUE][BUTTON_TOP] + 8),
                  LCD_MakePoint(wsMenus[MENU_SETCONTINUE][BUTTON_LEFT] + 15, wsMenus[MENU_SETCONTINUE][BUTTON_TOP] + 27), isContinuousTX ? UI_ACCENT : UI_GRID2);
 
-    FONT_Write(FONT_FRAN, SELECT_FREQ_COLOR, 0, wsMenus[MENU_MSEND][BUTTON_LEFT] + 10, wsMenus[MENU_MSEND][BUTTON_TOP] + 10, "Manual Send");
-    FONT_Write(FONT_FRAN, SELECT_FREQ_COLOR, 0, wsMenus[MENU_RTCSEND][BUTTON_LEFT] + 10, wsMenus[MENU_RTCSEND][BUTTON_TOP] + 10, "RTC Send");
+    FONT_Write(FONT_FRAN, LCD_WHITE, 0, wsMenus[MENU_MSEND][BUTTON_LEFT] + 10, wsMenus[MENU_MSEND][BUTTON_TOP] + 10, "Manual Send");
+    FONT_Write(FONT_FRAN, LCD_WHITE, 0, wsMenus[MENU_RTCSEND][BUTTON_LEFT] + 10, wsMenus[MENU_RTCSEND][BUTTON_TOP] + 10, "RTC Send");
 
     //Freq Menu
-    LCD_DrawBitmap(LCD_MakePoint(wsMenus[MENU_BANDDOWN][BUTTON_LEFT], wsMenus[MENU_BANDDOWN][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(wsMenus[MENU_BANDUP][BUTTON_LEFT], wsMenus[MENU_BANDUP][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(wsMenus[MENU_AFFREQDOWN][BUTTON_LEFT], wsMenus[MENU_AFFREQDOWN][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(wsMenus[MENU_AFFREQUP][BUTTON_LEFT], wsMenus[MENU_AFFREQUP][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(wsMenus[MENU_BANDDOWN][BUTTON_LEFT], wsMenus[MENU_BANDDOWN][BUTTON_TOP], "Prior Band"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(wsMenus[MENU_BANDUP][BUTTON_LEFT], wsMenus[MENU_BANDUP][BUTTON_TOP], "Next Band"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(wsMenus[MENU_AFFREQDOWN][BUTTON_LEFT], wsMenus[MENU_AFFREQDOWN][BUTTON_TOP], "AF -10Hz"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(wsMenus[MENU_AFFREQUP][BUTTON_LEFT], wsMenus[MENU_AFFREQUP][BUTTON_TOP], "AF +10Hz"); //2.3 : couleur de famille (était imgbtn_empty2)
     FONT_Write(FONT_FRAN, TextColor, 0, wsMenus[MENU_BANDDOWN][BUTTON_LEFT] + 10, wsMenus[MENU_BANDDOWN][BUTTON_TOP] + 10, "Prior Band");
     FONT_Write(FONT_FRAN, TextColor, 0, wsMenus[MENU_BANDUP][BUTTON_LEFT] + 10, wsMenus[MENU_BANDUP][BUTTON_TOP] + 10, "Next Band");
     FONT_Write(FONT_FRAN, TextColor, 0, wsMenus[MENU_AFFREQDOWN][BUTTON_LEFT] + 10, wsMenus[MENU_AFFREQDOWN][BUTTON_TOP] + 10, "AF -10Hz");

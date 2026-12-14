@@ -132,6 +132,56 @@ void UI_HomeButton(int x0, int y0, int x1, int y1)
         FONT_Write(FONT_FRAN, LCD_WHITE, 0, x0 + (w - tw) / 2, cy - th / 2, "Home");
 }
 
+static const char *const famRun[] = { "Scan", "Start", "Auto", "Auto (fast)", "Test", "Measure", "Line Z0",
+    "Start TX calibration", "Calibrate OPEN", "Play", "Record", "Manual Send", "RTC Send", 0 };
+static const char *const famFreq[] = { "Freq", "Frequency", "Set Frequency", "Prior Band", "Next Band",
+    "AF -10Hz", "AF +10Hz", "Fine Tune -1Hz", "Fine Tune +1Hz", 0 };
+static const char *const famView[] = { "Type", "Diagram Type", "Log", "LogLog", "Variant", "Mode L/C", "Probe Prior",
+    "Probe Next", "Antenna Prior", "Antenna Next", "Z-", "Z+", "Zoom -", "Zoom +", "Spectrum", 0 };
+static const char *const famFile[] = { "Snap", "Save", "Save Snapshot", "Screen Snapshot", "Snapshot", "Save Config", "Load", "Store",
+    "Apply & Save", "Store permanent", "Store volatile", "M1", "M2", "M3", 0 };
+
+static int fam_in(const char *const *list, const char *s, int n)
+{
+    for (; *list; list++)
+        if ((int)strlen(*list) == n && strncmp(*list, s, n) == 0)
+            return 1;
+    return 0;
+}
+
+LCDColor UI_FamilyColor(const char *label)
+{
+    if (!label)
+        return 0;
+    while (*label == ' ') label++;
+    int n = strlen(label);
+    while (n > 0 && label[n - 1] == ' ') n--;
+    if (fam_in(famRun, label, n)) return UI_F_RUN;
+    if (fam_in(famFreq, label, n)) return UI_F_FREQ;
+    if (fam_in(famView, label, n) || strncmp(label, "Antenna ", 8) == 0) return UI_F_VIEW;
+    if (fam_in(famFile, label, n)) return UI_F_FILE;
+    return 0;
+}
+
+void UI_FamilyFace(int x0, int y0, int x1, int y1, LCDColor c)
+{
+    int rad = (y1 - y0) < 14 ? 3 : 6;
+    LCD_FillRoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), rad, c);
+}
+
+void UI_FamilyButton(int x, int y, int w, int h, const char *label, FONTS font)
+{
+    LCDColor c = UI_FamilyColor(label);
+    UI_ButtonSel(x, y, w, h, label, font, c ? c : UI_BTN, 0);
+}
+
+void UI_EmptyBtn(int x, int y, const char *label)
+{
+    LCDColor c = UI_FamilyColor(label);
+    LCD_FillRect(LCD_MakePoint(x, y), LCD_MakePoint(x + 99, y + 34), UI_BG);
+    UI_FamilyFace(x + 2, y + 2, x + 97, y + 32, c ? c : UI_BTN);
+}
+
 int UI_HasHelpKey(const char *label)
 {
     if (!HELP_Topic() || !label)
@@ -166,6 +216,25 @@ void UI_ButtonSel(int x, int y, int w, int h, const char* label, FONTS font, LCD
     if (font == FONT_FRANBIG && FONT_GetStrPixelWidth(font, label) > w - 6)
         font = FONT_FRAN;
 #if UI_MAQUETTE
+    {   //2.3 : bouton d'une famille de fonction : fond plein à sa couleur (sauf rouge / vert voulus par l'écran)
+        LCDColor fc = UI_FamilyColor(label);
+        uint32_t fr = (fill >> 16) & 0xFF, fg2 = (fill >> 8) & 0xFF, fb = fill & 0xFF;
+        if (fc && !(fr > 170 && fg2 < 100 && fb < 100) && !(fg2 > 110 && fr < 110 && fb < 110))
+        {
+            if (font == FONT_FRANBIG && FONT_GetStrPixelWidth(font, label) > w - 8)
+                font = FONT_FRAN;
+            int x0 = x + 2, y0 = y + 2, x1 = x + w - 3, y1 = y + h - 3;
+            if (selected)
+            {
+                LCD_FillRoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), 7, LCD_WHITE);
+                x0 += 2; y0 += 2; x1 -= 2; y1 -= 2;
+            }
+            UI_FamilyFace(x0, y0, x1, y1, fc);
+            int tw3 = FONT_GetStrPixelWidth(font, label), th3 = FONT_GetHeight(font);
+            FONT_Write(font, LCD_WHITE, 0, x + (w - tw3) / 2, y + (h - th3) / 2, label);
+            return;
+        }
+    }
     {
         int tw2 = FONT_GetStrPixelWidth(font, label);
         LCDColor lc = UI_ButtonFaceEx(x + 2, y + 2, x + w - 3, y + h - 3, fill, selected, w - tw2 >= 26);

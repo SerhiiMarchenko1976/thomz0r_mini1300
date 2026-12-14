@@ -393,14 +393,14 @@ static void lcMenuDraw(void){
 
     //Bottom Menu
     UI_HomeButton(lcMenus[MENU_EXIT  ][BUTTON_LEFT], lcMenus[MENU_EXIT  ][BUTTON_TOP], (lcMenus[MENU_EXIT  ][BUTTON_LEFT]) + 79, (lcMenus[MENU_EXIT  ][BUTTON_TOP]) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
-    LCD_DrawBitmap(LCD_MakePoint(lcMenus[MENU_LC  ][BUTTON_LEFT], lcMenus[MENU_LC  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(lcMenus[MENU_SNAP  ][BUTTON_LEFT], lcMenus[MENU_SNAP  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(lcMenus[MENU_PDOWN  ][BUTTON_LEFT], lcMenus[MENU_PDOWN  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(lcMenus[MENU_PUP    ][BUTTON_LEFT], lcMenus[MENU_PUP    ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(lcMenus[MENU_LC  ][BUTTON_LEFT], lcMenus[MENU_LC  ][BUTTON_TOP], "Mode L/C"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(lcMenus[MENU_SNAP  ][BUTTON_LEFT], lcMenus[MENU_SNAP  ][BUTTON_TOP], "Snapshot"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(lcMenus[MENU_PDOWN  ][BUTTON_LEFT], lcMenus[MENU_PDOWN  ][BUTTON_TOP], "Probe Prior"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(lcMenus[MENU_PUP    ][BUTTON_LEFT], lcMenus[MENU_PUP    ][BUTTON_TOP], "Probe Next"); //2.3 : couleur de famille (était imgbtn_empty2)
 
     //Draw Text on Empty Button
     FONT_Write(FONT_FRAN, TextColor, 0, lcMenus[MENU_LC][BUTTON_LEFT] + 10, lcMenus[MENU_LC][BUTTON_TOP] + 10, "Mode L/C");
-    FONT_Write(FONT_FRAN, TextColor, 0, lcMenus[MENU_SNAP][BUTTON_LEFT] + 10, lcMenus[MENU_SNAP][BUTTON_TOP] + 10, "Screen Snapshot");
+    FONT_Write(FONT_FRAN, TextColor, 0, lcMenus[MENU_SNAP][BUTTON_LEFT] + 10, lcMenus[MENU_SNAP][BUTTON_TOP] + 10, "Snapshot");
     FONT_Write(FONT_FRAN, TextColor, 0, lcMenus[MENU_PDOWN][BUTTON_LEFT] + 10, lcMenus[MENU_PDOWN][BUTTON_TOP] + 10, "Probe Prior");
     FONT_Write(FONT_FRAN, TextColor, 0, lcMenus[MENU_PUP][BUTTON_LEFT] + 10, lcMenus[MENU_PUP][BUTTON_TOP] + 10, "Probe Next");
 
@@ -408,7 +408,7 @@ static void lcMenuDraw(void){
     LCD_DrawBitmap(LCD_MakePoint(lcMenus[MENU_SHORT ][BUTTON_LEFT], lcMenus[MENU_SHORT ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(lcMenus[MENU_LOAD  ][BUTTON_LEFT], lcMenus[MENU_LOAD  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(lcMenus[MENU_OPEN  ][BUTTON_LEFT], lcMenus[MENU_OPEN  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(lcMenus[MENU_APPLY ][BUTTON_LEFT], lcMenus[MENU_APPLY ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(lcMenus[MENU_APPLY ][BUTTON_LEFT], lcMenus[MENU_APPLY ][BUTTON_TOP], "Apply & Save"); //2.3 : couleur de famille (était imgbtn_empty2)
     //LCD_DrawBitmap(LCD_MakePoint(lcMenus[5][BUTTON_LEFT], lcMenus[5][BUTTON_TOP]), imgbtn_capture, imgbtn_capture_size);
 
 #define SAVED_COLOR UI_ACCENT

@@ -435,10 +435,10 @@ void recMenuDraw(void){
 
     //Bottom Menu
     UI_HomeButton(recMenus[MENU_EXIT  ][BUTTON_LEFT], recMenus[MENU_EXIT  ][BUTTON_TOP], (recMenus[MENU_EXIT  ][BUTTON_LEFT]) + 79, (recMenus[MENU_EXIT  ][BUTTON_TOP]) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
-    LCD_DrawBitmap(LCD_MakePoint(recMenus[MENU_SAVECONFIG  ][BUTTON_LEFT], recMenus[MENU_SAVECONFIG  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(recMenus[MENU_SAVECONFIG  ][BUTTON_LEFT], recMenus[MENU_SAVECONFIG  ][BUTTON_TOP], "Save Config"); //2.3 : couleur de famille (était imgbtn_empty2)
     LCD_DrawBitmap(LCD_MakePoint(recMenus[MENU_SETPTT  ][BUTTON_LEFT], recMenus[MENU_SETPTT  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(recMenus[MENU_PLAY  ][BUTTON_LEFT], recMenus[MENU_PLAY  ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
-    LCD_DrawBitmap(LCD_MakePoint(recMenus[MENU_RECORD    ][BUTTON_LEFT], recMenus[MENU_RECORD    ][BUTTON_TOP]), imgbtn_empty2, imgbtn_empty2_size);
+    UI_EmptyBtn(recMenus[MENU_PLAY  ][BUTTON_LEFT], recMenus[MENU_PLAY  ][BUTTON_TOP], (*RecPlayStatus) == AUDIO_ST_NONE ? "Play" : "STOP"); //2.3 : couleur de famille (était imgbtn_empty2)
+    UI_EmptyBtn(recMenus[MENU_RECORD    ][BUTTON_LEFT], recMenus[MENU_RECORD    ][BUTTON_TOP], (*RecPlayStatus) == AUDIO_ST_NONE ? "Record" : "STOP"); //2.3 : couleur de famille (était imgbtn_empty2)
 
     //Draw Text on Empty Button
     FONT_Write(FONT_FRAN, TextColor, 0, recMenus[MENU_SAVECONFIG][BUTTON_LEFT] + 10, recMenus[MENU_SAVECONFIG][BUTTON_TOP] + 10, "Save Config");
@@ -450,8 +450,8 @@ void recMenuDraw(void){
 
     if ((*RecPlayStatus) == AUDIO_ST_NONE)
     {
-        FONT_Write(FONT_FRAN, SELECT_FREQ_COLOR, 0, recMenus[MENU_PLAY][BUTTON_LEFT] + 10, recMenus[MENU_PLAY][BUTTON_TOP] + 10, "Play");
-        FONT_Write(FONT_FRAN, SELECT_FREQ_COLOR, 0, recMenus[MENU_RECORD][BUTTON_LEFT] + 10, recMenus[MENU_RECORD][BUTTON_TOP] + 10, "Record");
+        FONT_Write(FONT_FRAN, LCD_WHITE, 0, recMenus[MENU_PLAY][BUTTON_LEFT] + 10, recMenus[MENU_PLAY][BUTTON_TOP] + 10, "Play");
+        FONT_Write(FONT_FRAN, LCD_WHITE, 0, recMenus[MENU_RECORD][BUTTON_LEFT] + 10, recMenus[MENU_RECORD][BUTTON_TOP] + 10, "Record");
     }
     else
     {
