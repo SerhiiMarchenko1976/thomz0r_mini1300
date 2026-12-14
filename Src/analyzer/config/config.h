@@ -19,7 +19,7 @@
 
 #include "LCD.h"
 #define AAVERSION "3.0d"        //Must be 4 characters
-#define AAVERSION_CECV "2.2-2"  //2.2-2 = 2.2-1 + review fixes (load value check, HW save blocked out of range, NTP retry and daily resync); 2.2-1 = 2.2 + I2C bus recovery (Si5351, codec, touch) + Audio DSP heard over the network
+#define AAVERSION_CECV "2.3"    //2.3 = new look on every screen, built-in help (SD card), one bottom bar (Home / Back / ?), buttons coloured by function; 2.2-2 = 2.2-1 + review fixes (load value check, HW save blocked out of range, NTP retry and daily resync); 2.2-1 = 2.2 + I2C bus recovery (Si5351, codec, touch) + Audio DSP heard over the network
 
 
 //#define BAND_FMIN 500000ul    //BAND_FMIN must be multiple 100000

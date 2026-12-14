@@ -1,7 +1,21 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-13 (2.2-2).
+Dernière mise à jour : 2026-12-14 (2.3).
+
+**2.3 (2026-12-14, tag `v2.3`, binaire SHA-256 `c3c4e3a4…a870`)** = 2.2-2 + nouvel aspect + aide intégrée.
+- Style « maquette » sur tous les écrans (`UI_MAQUETTE` dans `uitheme.h`, 0 = aspect 2.2-2).
+- Aide : pages texte sur la carte SD, `/HELP/<LANG>/<SUJET>.TXT` (UTF-8, format dans `docs/help/LISEZMOI.md`),
+  paquets générés par `docs/help/build_help.py` (`dist/help-xx.zip`). Langue dans Settings > Help
+  (`CFG_PARAM_HELP_LANG`, anglais par défaut). Touche « ? » dessinée avec Home / Back / Cancel
+  (`HELP_SetTopic` à l'entrée de chaque écran) ; pas d'aide sur le menu principal ni sur Settings.
+  Pour copier des fichiers sur la carte sans USB : `#define HELP_DEV_UPLOAD` en tête de `Src/net/httpd_mini.c`
+  (GET `/api/sdput`, menu principal seulement), jamais dans un firmware publié.
+- Barre du bas : `UI_HomeButton` (bleu, retour au menu principal), Back = un cran ; couleurs par famille de
+  fonction (`UI_FamilyColor` : vert mesure, violet fréquence, sarcelle affichage, orange fichiers).
+- Sweep : barre sur une ligne (boutons de 34 px), `WHEIGHT` 188, table des boutons copiée en RAM
+  (`TEXTBOX_SetText` sur une table en flash n'est pas fiable avec le cache du M7).
+- Single Freq. : barre de progression en double tampon, plus de remise à zéro sur grosse variation d'impédance.
 
 **2.2-2 (2026-12-13, tag `v2.2-2`, binaire SHA-256 `5862c15b…833b`)** = 2.2-1 + corrections de la relecture :
 contrôle de la valeur de la charge dans l'assistant OSL (écart > 20 % avec la calibration précédente), pas de Save HW

@@ -1,4 +1,4 @@
-# Mini1300 firmware 2.2-2 — EU1KY AA v3 · DH1AKF · KD8CEC, TomZ edition
+# Mini1300 firmware 2.3 — EU1KY AA v3 · DH1AKF · KD8CEC, TomZ edition
 
 **English** · [Français](README.fr.md)
 
@@ -9,7 +9,7 @@ analyzer can be driven entirely from a computer over the network, **audio and PT
 brings in the fixes of the official EU1KY firmware 1.04. **Version 2.1** removes the screen flicker (LTDC double
 buffering) and adds the EU1KY 1.05 fixes. **Version 2.2** adds the electrical length and Z0 measurement of a cable, and two small fixes (audio codec, on-screen keyboard). **Version 2.2-1** unlocks the I2C bus by itself when the
 Si5351 hangs, lets you listen to the Audio DSP screen from the computer, guides the calibration step by step and sets
-the clock by NTP. **Version 2.2-2** fixes what a code review found in 2.2-1.
+the clock by NTP. **Version 2.2-2** fixes what a code review found in 2.2-1. **Version 2.3** gives every screen a new look and adds a built-in help.
 
 | Original 1.0A | 2.0 |
 |---|---|
@@ -21,9 +21,20 @@ Complete manual for version 2.x (every screen, calibration, network, firmware up
 
 - **English**: [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
 - **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
-- **Firmware**: [mini1300-2.2-2.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.2-2/mini1300-2.2-2.bin) · [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
+- **Firmware**: [mini1300-2.3.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.3/mini1300-2.3.bin) · help for the SD card: [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.3/help-en.zip), [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.3/help-fr.zip) · [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
 
 ## What's new
+
+### New look, built-in help (2.3)
+- **New look on every screen**: dark theme, smooth curves, large coloured SWR, gauge in Tune SWR.
+- **Built-in help**: the **?** key next to Home opens the help page of the screen. Unzip `help-en.zip` (or
+  `help-fr.zip`) at the root of the SD card: it creates `HELP/EN`. Choose the language in Settings > Help.
+  Without the files, the analyser explains how to install them.
+- **Same bottom bar everywhere**: **Home** goes back to the main menu, **Back** goes up one level.
+- **Buttons coloured by function**: green starts a measurement, purple sets the frequency or band, teal changes
+  the display, orange saves or recalls.
+- **Sweep**: one bottom bar with bigger buttons (no more Menu1 / Menu2).
+- **Single Freq.**: no more flicker of the progress bar; a big change of impedance shows at once.
 
 ### Review fixes (2.2-2)
 - **OSL assistant**: the load is now checked for its value too. If it reads more than 20 % away from the value set
@@ -185,7 +196,8 @@ Calibration tables and work buffers moved from internal RAM to SDRAM, freeing 26
 | 2.1 | **no more screen flicker** (LTDC double buffering, one SDRAM bank per layer); EU1KY 1.05 fixes |
 | 2.2 | cable electrical length (deg) and **Line Z0** measurement (EU1KY); audio codec loopback off; on-screen keyboard backspace fixed (RA4ASN) |
 | 2.2-1 | I2C bus recovery (Si5351, codec, touch screen); Audio DSP heard from the computer; step-by-step OSL calibration, protected HW calibration; clock by NTP |
-| **2.2-2** | review fixes: OSL load value checked, no HW save out of range, NTP retry and daily sync, internal clock midnight |
+| 2.2-2 | review fixes: OSL load value checked, no HW save out of range, NTP retry and daily sync, internal clock midnight |
+| **2.3** | new look on every screen; built-in help on the SD card (EN, FR); one bottom bar (Home, Back, ?); buttons coloured by function |
 
 Each version has a git tag. Binaries are attached to the GitHub releases. Branch `upstream-fixes` holds the
 generic fixes only, on top of the original 1.0A.
@@ -193,7 +205,7 @@ generic fixes only, on top of the original 1.0A.
 ## Flashing
 
 **Easiest: the [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge on a computer, nothing to install):
-it shows where to plug the cable, backs up the installed firmware, flashes 2.2-2 and checks the write. Keep the
+it shows where to plug the cable, backs up the installed firmware, flashes 2.3 and checks the write. Keep the
 Mini1300 on its charger during the whole operation.
 
 From the command line:
@@ -201,7 +213,7 @@ From the command line:
 **Back up the original flash first** (for example `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 backup.bin"`). Then:
 
 ```bash
-pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.2-2.bin
+pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.3.bin
 ```
 
 Copying the `.bin` onto the ST-Link `DIS_F746NG` (or `ST-LINK`) drive gave us an incomplete write: always read the flash back to
@@ -227,6 +239,6 @@ Requires ARM GCC 10.3-2021.10, by default in `../outils/`, otherwise set `ARM_TO
 - Roboto fonts (Google), Apache 2.0 licence
 - LwIP 2.1.3 (Adam Dunkels and contributors), BSD licence (`Src/net/lwip/COPYING`)
 - SD, memory, BMP, snapshot and Touchstone fixes taken from EU1KY firmware 1.04
-- 1.0B–2.2-2 changes: TomZ
+- 1.0B–2.3 changes: TomZ
 
 Licence: GNU GPL v3 (see `LICENSE`). Some original files also carry their author's WTFPL licence.

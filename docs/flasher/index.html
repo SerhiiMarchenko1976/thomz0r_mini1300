@@ -115,9 +115,18 @@ import * as libstlink from './webstlink/lib/package.js';
 
 // Firmwares proposés : fichier, empreinte attendue, sources (GPL v3)
 const FIRMWARES = [
+  {id:'2.3', file:'mini1300-2.3.bin', name:'2.3', by:'TomZ', tested:true,
+   sha:'c3c4e3a45c60f5bbde4b50e84b154afdd061e5a07d74b80f8188ce5c7674a870',
+   desc:'Latest. Recommended for every Mini1300. Everything in 2.2-2, with a new look and a built-in help.',
+   more:{title:'What 2.3 adds', items:[
+     '<b>New look</b> on every screen: dark theme, smooth curves, large coloured SWR.',
+     '<b>Built-in help</b>: the <b>?</b> key next to Home opens the page of the screen. Unzip <a href="https://github.com/thomz0r/mini1300-firmware/releases/download/v2.3/help-en.zip">help-en.zip</a> (or <a href="https://github.com/thomz0r/mini1300-firmware/releases/download/v2.3/help-fr.zip">help-fr.zip</a>) at the root of the SD card.',
+     '<b>Same bottom bar</b> everywhere: Home, Back, ?; buttons coloured by function.',
+     '<b>Sweep</b>: one bottom bar with bigger buttons.']},
+   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.3'},
   {id:'2.2-2', file:'mini1300-2.2-2.bin', name:'2.2-2', by:'TomZ', tested:true,
    sha:'5862c15b87b8cc284175e56b60f0e64e887504f3ec372b0ebccdb64b402c833b',
-   desc:'Latest. Recommended for every Mini1300.',
+   desc:'Previous version, classic look, no built-in help.',
    more:{title:'What it adds over 1.0A and 1.05', items:[
      '<b>Screen</b>: modern colour interface, no more flicker.',
      '<b>Network</b>: Ethernet, <code>mini1300.local</code>, live screen and remote touch, desktop app, JSON API.',

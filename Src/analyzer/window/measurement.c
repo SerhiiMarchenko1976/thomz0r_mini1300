@@ -183,10 +183,13 @@ DSP_RX  RX;
     {
         vswr500[5*i+k] = 9999.f;
     }
+    LCD_BeginFrame(); //2.3 : barre de progression dessinée dans la couche cachée (pas de scintillement)
     LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X, SCAN_ORIGIN_Y+20), LCD_MakePoint(SCAN_ORIGIN_X + i * 10, SCAN_ORIGIN_Y+20), UI_C_SINGLE);
+    LCD_EndFrame();
 }
 
 static float MeasMagDif;
+static int lastSig, lastMatch; //2.3 : derniers états affichés
 //Display measured data
 static void MeasurementModeDraw(DSP_RX rx)
 {
@@ -606,6 +609,7 @@ void Single_Frequency_Proc(void)
         }
 
         MeasRedrawWindow = 0;
+        lastSig = lastMatch = 0; //2.3 : réécrire « Signal OK » / « LC match » après un redessin
         LCD_BeginFrame(); // 2.1 : double tampon
         LCD_FillRect(LCD_MakePoint(SCAN_ORIGIN_X, SCAN_ORIGIN_Y-9), LCD_MakePoint(SCAN_ORIGIN_X + 200, SCAN_ORIGIN_Y + 21), BackGrColor); // Graph rectangle
         LCD_RoundRect(LCD_MakePoint(SCAN_ORIGIN_X - 5, SCAN_ORIGIN_Y-10), LCD_MakePoint(SCAN_ORIGIN_X + 201, SCAN_ORIGIN_Y + 22), 4, UI_GRID2);
@@ -708,26 +712,32 @@ void Single_Frequency_Proc(void)
             delta+=fabsf(cimagf(rx0)-cimagf(rx));
             delta=delta/(crealf(rx0)+crealf(rx));
             if(delta>0.4){// was 0.06
-                MeasRedrawWindow = 1;
-                InitScan500();
+                //2.3 : grosse variation d'impédance : on affiche tout de suite la nouvelle valeur, sans effacer
+                //l'écran ni le petit graphe (avant : redessin complet et graphe repris à zéro à chaque tour)
                 rx=rx0;
+                rmid=rx0;
+                LCD_BeginFrame();
+                MeasurementModeDraw(rx0);
+                if(MeasMagDif<10.5f)
+                    DrawSmallSmith(380, 180, 80, rx0);
+                LCD_EndFrame();
             }
             //if (DSP_MeasuredMagVmv() < 1.)
-            if (DSP_MeasuredMagVmv() < 0.3f)
-            {
-                FONT_Write(FONT_FRAN, LCD_RED, BackGrColor, 385, 38, "No signal  ");// WK
+            {   //2.3 : « Signal OK » et « LC match » réécrits seulement quand ils changent
+                int sig = DSP_MeasuredMagVmv() < 0.3f ? 1 : 2;
+                if (sig != lastSig)
+                    FONT_Write(FONT_FRAN, sig == 1 ? LCD_RED : Color1, BackGrColor, 385, 38, sig == 1 ? "No signal  " : "Signal OK  ");// WK
+                lastSig = sig;
+                int mt = isMatch ? 2 : 1;
+                if (mt != lastMatch)
+                {
+                    LCD_FillRect(LCD_MakePoint(281, 67), LCD_MakePoint(383, 85), BackGrColor); //effacer l'ancien libellé (« Smith diagram » est plus long)
+                    FONT_Write(FONT_FRAN, TextColor, BackGrColor, 295, 68, isMatch ? "Smith diagram " : "LC match      ");
+                }
+                lastMatch = mt;
             }
-            else
-            {
-                FONT_Write(FONT_FRAN, Color1, BackGrColor, 385, 38, "Signal OK  ");// WK
-            }
-
-            if(!isMatch)
-                FONT_Write(FONT_FRAN, TextColor, BackGrColor, 295, 68, "LC match      ");
-            else {
-                FONT_Write(FONT_FRAN, TextColor, BackGrColor, 295, 68, "Smith diagram ");
+            if(isMatch)
                 MeasureFrequency();
-            }
             uint32_t speedcnt = 0;
             meas_maxstep = 500000;
 
