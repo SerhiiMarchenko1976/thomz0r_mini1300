@@ -21,6 +21,21 @@
 #define UI_C_SNAPSHOT LCD_RGB(63, 81, 181)
 #define UI_C_RFGEN    LCD_RGB(175, 190, 40)
 
+//2.3 (maquette) : graphiques et valeurs
+#define UI_CARD     LCD_RGB(30, 33, 42)    //fond d'un bloc de valeurs
+#define UI_GRID     LCD_RGB(46, 50, 62)    //grille fine
+#define UI_GRID2    LCD_RGB(72, 78, 94)    //grille principale
+#define UI_BAND     LCD_RGB(24, 38, 58)    //bandes radioamateur
+#define UI_CURVE    LCD_RGB(105, 240, 174) //courbe principale
+#define UI_C_SINGLE LCD_RGB(33, 150, 243)
+#define UI_C_SWEEP  LCD_RGB(0, 150, 136)
+#define UI_C_TUNE   LCD_RGB(233, 30, 99)
+#define UI_GOOD     LCD_RGB(102, 187, 106)
+#define UI_WARN     LCD_RGB(255, 167, 38)
+#define UI_BAD      LCD_RGB(239, 83, 80)
+//Couleur selon le ROS : vert <= 1.5, orange <= 3, rouge au-delà
+LCDColor UI_SwrColor(float swr);
+
 #define UI_HEADER_H 34
 
 //Header bar from x=0 to x1 (inclusive), height UI_HEADER_H, accent stripe on the left, white title

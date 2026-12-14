@@ -42,3 +42,12 @@ void UI_Button(int x, int y, int w, int h, const char* label, FONTS font, LCDCol
 {
     UI_ButtonSel(x, y, w, h, label, font, fill, 0);
 }
+
+LCDColor UI_SwrColor(float swr)
+{
+    if (swr <= 1.5f)
+        return UI_GOOD;
+    if (swr <= 3.0f)
+        return UI_WARN;
+    return UI_BAD;
+}

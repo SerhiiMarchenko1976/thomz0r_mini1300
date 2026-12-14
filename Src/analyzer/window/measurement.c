@@ -27,6 +27,7 @@
 #include "measurement.h"
 #include "panfreq.h"
 #include "bitmaps/bitmaps.h"
+#include "uitheme.h"
 
 extern void Sleep(uint32_t ms);
 extern void TRACK_Beep(int duration);
@@ -153,7 +154,8 @@ float complex Gx;
 
     x = (int)(crealf(G) * R) + X0;
     y = Y0 - (int)(cimagf(G) * R);
-    LCD_FillRect(LCD_MakePoint(x - 3, y-3), LCD_MakePoint(x + 3, y+3), CurvColor);// Set Cursor
+    LCD_FillCircle(LCD_MakePoint(x, y), 5, LCD_WHITE);// Set Cursor (2.3 : point rond)
+    LCD_FillCircle(LCD_MakePoint(x, y), 3, UI_SwrColor(DSP_CalcVSWR(rx)));
 }
 void InitScan500(void){
 int l;
@@ -180,7 +182,7 @@ DSP_RX  RX;
     {
         vswr500[5*i+k] = 9999.f;
     }
-    LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X, SCAN_ORIGIN_Y+20), LCD_MakePoint(SCAN_ORIGIN_X + i * 10, SCAN_ORIGIN_Y+20), LCD_GREEN);
+    LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X, SCAN_ORIGIN_Y+20), LCD_MakePoint(SCAN_ORIGIN_X + i * 10, SCAN_ORIGIN_Y+20), UI_C_SINGLE);
 }
 
 static float MeasMagDif;
@@ -200,7 +202,8 @@ if(parallel==1){
 char str[40] = "";
     MeasMagDif=DSP_MeasuredDiffdB();
     sprintf(str, "Magnitude diff %.2f dB     ", MeasMagDif);
-    LCD_FillRect(LCD_MakePoint(1,62),LCD_MakePoint(260,151),BackGrColor);
+    LCD_FillRect(LCD_MakePoint(0,63),LCD_MakePoint(275,153),BackGrColor);
+    LCD_FillRoundRect(LCD_MakePoint(0,64),LCD_MakePoint(274,152),8,UI_CARD); //2.3 (maquette) : bloc de valeurs
     if(parallel==1){
         if(r >= 5000.0f) sprintf(str, "Rp > 5k ");
         else if (r >= 999.5f)
@@ -233,14 +236,19 @@ char str[40] = "";
             sprintf(&str[strlen(str)], "Xs: %.2f", im);
     }
 
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 4, 92, str);
+    FONT_Write(FONT_FRANBIG, TextColor, UI_CARD, 8, 117, str);
 
-//    FONT_ClearHalfLine(FONT_FRANBIG, BackGrColor, 62);
-    if(VSWR>100.0)
-        sprintf(str, "VSWR: %.0f (Z0 %d)", VSWR, CFG_GetParam(CFG_PARAM_R0));
+    //2.3 (maquette) : ROS en très gros, coloré (vert <= 1.5, orange <= 3, rouge)
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 10, 70, "SWR");
+    sprintf(str, "Z0 %d", (int)CFG_GetParam(CFG_PARAM_R0));
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 10, 90, str);
+    if(VSWR>99.0 || isnan(VSWR))
+        strcpy(str, "99+");
+    else if (VSWR >= 10.0)
+        sprintf(str, "%.1f", VSWR);
     else
-    sprintf(str, "VSWR: %.1f (Z0 %d)   ", VSWR, CFG_GetParam(CFG_PARAM_R0));
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 4, 63, str);
+        sprintf(str, "%.2f", VSWR);
+    FONT_Write(FONT_BDIGITS, UI_SwrColor(VSWR), UI_CARD, 52, 66, str);
 
     if(im>=0){
     //calculate equivalent capacity and inductance (if XX is big enough)
@@ -248,13 +256,13 @@ char str[40] = "";
         {
             float Luh = 1e6 * fabsf(im) / (2.0 * 3.1415926 * GEN_GetLastFreq());
             if(parallel==1)
-                sprintf(str, "Lp= %.2f uH   ", Luh);
-            else sprintf(str, "Ls= %.2f uH   ", Luh);
+                sprintf(str, "Lp %.2f uH", Luh);
+            else sprintf(str, "Ls %.2f uH", Luh);
         }
         else {
             if(parallel==1)
-                sprintf(str, "Lp out of range");
-            else sprintf(str, "Ls out of range");
+                sprintf(str, "Lp: n/a");
+            else sprintf(str, "Ls: n/a");
         }
     }
     else {
@@ -262,18 +270,16 @@ char str[40] = "";
         {
             float Cpf = 1e12 / (2.0 * 3.1415926 * GEN_GetLastFreq() * fabs(im));
             if(parallel==1)
-                sprintf(str, "Cp= %.0f pF    ", Cpf);
-            else sprintf(str, "Cs= %.0f pF   ", Cpf);
+                sprintf(str, "Cp %.0f pF", Cpf);
+            else sprintf(str, "Cs %.0f pF", Cpf);
         }
         else {
             if(parallel==1)
-                sprintf(str, "Cp out of range");
-            else sprintf(str, "Cs out of range");
+                sprintf(str, "Cp: n/a");
+            else sprintf(str, "Cs: n/a");
         }
     }
-    FONT_Write(FONT_FRANBIG, Color1, BackGrColor, 4, 122, str);
-
-    LCD_Rectangle(LCD_MakePoint(0,65),LCD_MakePoint(274,152),TextColor);
+    FONT_Write(FONT_FRAN, Color1, UI_CARD, 172, 80, str);
     //Calculated matched cable loss at this frequency
     LCD_FillRect(LCD_MakePoint(0, 158), LCD_MakePoint(274, 158 + FONT_GetHeight(FONT_FRAN)), BackGrColor); // 2.2 : ligne plus longue
     float complex g = OSL_GFromZ(rx, CFG_GetParam(CFG_PARAM_R0));
@@ -307,10 +313,10 @@ static void MeasurementModeGraph(DSP_RX in)
     float vswr;
 
     LCD_FillRect(LCD_MakePoint(SCAN_ORIGIN_X,   SCAN_ORIGIN_Y -  9), LCD_MakePoint(SCAN_ORIGIN_X + 200, SCAN_ORIGIN_Y + 21), BackGrColor); // Graph rectangle
-    LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X + 100, SCAN_ORIGIN_Y +  1), LCD_MakePoint(SCAN_ORIGIN_X + 100, SCAN_ORIGIN_Y + 11), TextColor);  // Measurement frequency line
-    LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X + 50,  SCAN_ORIGIN_Y +  1), LCD_MakePoint(SCAN_ORIGIN_X + 50,  SCAN_ORIGIN_Y + 11), TextColor);
-    LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X + 150, SCAN_ORIGIN_Y +  1), LCD_MakePoint(SCAN_ORIGIN_X + 150, SCAN_ORIGIN_Y + 11), TextColor);
-    LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X,       SCAN_ORIGIN_Y + 17), LCD_MakePoint(SCAN_ORIGIN_X + 200, SCAN_ORIGIN_Y + 17), TextColor);   // VSWR 2.0 line
+    LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X + 100, SCAN_ORIGIN_Y +  1), LCD_MakePoint(SCAN_ORIGIN_X + 100, SCAN_ORIGIN_Y + 11), UI_GRID2);  // Measurement frequency line
+    LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X + 50,  SCAN_ORIGIN_Y +  1), LCD_MakePoint(SCAN_ORIGIN_X + 50,  SCAN_ORIGIN_Y + 11), UI_GRID2);
+    LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X + 150, SCAN_ORIGIN_Y +  1), LCD_MakePoint(SCAN_ORIGIN_X + 150, SCAN_ORIGIN_Y + 11), UI_GRID2);
+    LCD_Line(LCD_MakePoint(SCAN_ORIGIN_X,       SCAN_ORIGIN_Y + 17), LCD_MakePoint(SCAN_ORIGIN_X + 200, SCAN_ORIGIN_Y + 17), UI_GRID2);   // VSWR 2.0 line
     for (idx = 0; idx < 100; idx++)
     {
         if(TOUCH_IsPressed()) return;
@@ -324,8 +330,7 @@ static void MeasurementModeGraph(DSP_RX in)
             else
             {
                 p2=LCD_MakePoint(SCAN_ORIGIN_X + idx * 2, SCAN_ORIGIN_Y + 11 - (int)((vswr * 30-140)/11));
-                LCD_Line( p1,p2,CurvColor);
-                LCD_Line((LCDPoint){p1.x,p1.y+1},(LCDPoint){p2.x,p2.y+1},CurvColor);
+                LCD_LineAA(p1.x, p1.y, p2.x, p2.y, CurvColor, 1.8f); //2.3 : trait lissé
                 p1=p2;
             }
         }
@@ -556,16 +561,15 @@ void Single_Frequency_Proc(void)
 
     //#define FREQ_FONT_COLOR LCD_RGB(2, 16, 77)
     #define FREQ_FONT_COLOR LCD_RGB(253, 229, 227)
-    FONT_Write(FONT_FRAN, FREQ_FONT_COLOR, 0,   0 + 10, 10, "-500 Khz");
-    FONT_Write(FONT_FRAN, FREQ_FONT_COLOR, 0,  80 + 10, 10, "-100 Khz");
-    FONT_Write(FONT_FRAN, FREQ_FONT_COLOR, 0, 160 + 10, 10, "-10K hz");
-    FONT_Write(FONT_FRAN, FREQ_FONT_COLOR, 0, 240 + 10, 10, "+10K hz");
-    FONT_Write(FONT_FRAN, FREQ_FONT_COLOR, 0, 320 + 10, 10, "+100 Khz");
-    FONT_Write(FONT_FRAN, FREQ_FONT_COLOR, 0, 400 + 10, 10, "+500 Khz");
+    {   //2.3 (maquette) : libellés centrés, unité kHz
+        static const char* const stp[6] = {"-500 kHz", "-100 kHz", "-10 kHz", "+10 kHz", "+100 kHz", "+500 kHz"};
+        for (int b = 0; b < 6; b++)
+            FONT_Write(FONT_FRAN, LCD_WHITE, 0, b * 80 + 40 - FONT_GetStrPixelWidth(FONT_FRAN, stp[b]) / 2, 10, stp[b]);
+    }
 
     //Draw Smitchchart area
-    LCD_Rectangle(LCD_MakePoint(278, 90), LCD_MakePoint(278 + 200 -1, 90 + 179-1),LCD_RGB(150,150,150));
-    LCD_Rectangle(LCD_MakePoint(278, 65), LCD_MakePoint(278 + 99  -1, 58 + 30 -1),LCD_RGB(150,150,150));
+    LCD_RoundRect(LCD_MakePoint(278, 90), LCD_MakePoint(278 + 200 -1, 90 + 179-1),8,UI_GRID2); //2.3 (maquette)
+    LCD_RoundRect(LCD_MakePoint(278, 65), LCD_MakePoint(278 + 99  -1, 58 + 30 -1),6,UI_GRID2);
     //LCD_Rectangle(LCD_MakePoint(0, 63), LCD_MakePoint(0 + 244 -1, 63 + 86 -1),LCD_RGB(150,150,150));
     //LCD_Rectangle(LCD_MakePoint(r->x1+1,r->y1+1), LCD_MakePoint(r->x2-2,r->y2-2),LCD_RGB(150,150,150));
 
@@ -603,8 +607,8 @@ void Single_Frequency_Proc(void)
         MeasRedrawWindow = 0;
         LCD_BeginFrame(); // 2.1 : double tampon
         LCD_FillRect(LCD_MakePoint(SCAN_ORIGIN_X, SCAN_ORIGIN_Y-9), LCD_MakePoint(SCAN_ORIGIN_X + 200, SCAN_ORIGIN_Y + 21), BackGrColor); // Graph rectangle
-        LCD_Rectangle(LCD_MakePoint(SCAN_ORIGIN_X - 5, SCAN_ORIGIN_Y-10), LCD_MakePoint(SCAN_ORIGIN_X + 201, SCAN_ORIGIN_Y + 22), LCD_BLUE);
-        FONT_Write(FONT_FRAN, TextColor, BackGrColor, SCAN_ORIGIN_X - 20, SCAN_ORIGIN_Y - 35, "VSWR (1.0 ... 12.0), F +/- 500 KHz, step 10:");
+        LCD_RoundRect(LCD_MakePoint(SCAN_ORIGIN_X - 5, SCAN_ORIGIN_Y-10), LCD_MakePoint(SCAN_ORIGIN_X + 201, SCAN_ORIGIN_Y + 22), 4, UI_GRID2);
+        FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, SCAN_ORIGIN_X - 20, SCAN_ORIGIN_Y - 35, "SWR 1 to 12, F +/- 500 kHz, step 10 kHz      ");
         ShowF();
         if (-1 == OSL_GetSelected())
         {

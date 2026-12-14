@@ -634,3 +634,64 @@ while (TOUCH_IsPressed())
 }
 
 */
+
+//2.3 (maquette) : trait lissé (anticrénelage) d'épaisseur w pixels, mélangé avec ce qui est déjà affiché.
+static void LCD_BlendPixelF(int x, int y, LCDColor c, float a)
+{
+    if (x < 0 || y < 0 || x >= LCD_GetWidth() || y >= LCD_GetHeight() || a <= 0.02f)
+        return;
+    if (a >= 0.98f)
+    {
+        BSP_LCD_DrawPixel(x, y, c | 0xFF000000ul);
+        return;
+    }
+    LCDColor b = BSP_LCD_ReadPixel(x, y);
+    int ia = (int)(a * 256.f), ib = 256 - ia;
+    uint32_t r = ((((c >> 16) & 0xFF) * ia) + (((b >> 16) & 0xFF) * ib)) >> 8;
+    uint32_t g = ((((c >> 8) & 0xFF) * ia) + (((b >> 8) & 0xFF) * ib)) >> 8;
+    uint32_t bl = (((c & 0xFF) * ia) + ((b & 0xFF) * ib)) >> 8;
+    BSP_LCD_DrawPixel(x, y, 0xFF000000ul | (r << 16) | (g << 8) | bl);
+}
+
+static float lcd_cover(float lo, float hi, int p)
+{   //recouvrement du pixel [p, p+1] par l'intervalle [lo, hi]
+    float a = lo > (float)p ? lo : (float)p;
+    float b = hi < (float)(p + 1) ? hi : (float)(p + 1);
+    return b > a ? b - a : 0.f;
+}
+
+void LCD_LineAA(float x0, float y0, float x1, float y1, LCDColor c, float w)
+{
+    float dx = x1 - x0, dy = y1 - y0;
+    int steep = fabsf(dy) > fabsf(dx);
+    if (steep)
+    {
+        float t;
+        t = x0; x0 = y0; y0 = t;
+        t = x1; x1 = y1; y1 = t;
+        t = dx; dx = dy; dy = t;
+    }
+    if (x0 > x1)
+    {
+        float t;
+        t = x0; x0 = x1; x1 = t;
+        t = y0; y0 = y1; y1 = t;
+        dx = -dx; dy = -dy;
+    }
+    float k = (dx != 0.f) ? dy / dx : 0.f;
+    float hw = 0.5f * w * sqrtf(1.f + k * k); //demi-épaisseur mesurée verticalement
+    int xs = (int)floorf(x0 + 0.5f), xe = (int)floorf(x1 + 0.5f);
+    for (int x = xs; x <= xe; x++)
+    {
+        float cy = y0 + k * ((float)x - x0) + 0.5f; //centre du trait, en coordonnées de pixel
+        float lo = cy - hw, hi = cy + hw;
+        for (int y = (int)floorf(lo); y <= (int)floorf(hi); y++)
+        {
+            float a = lcd_cover(lo, hi, y);
+            if (steep)
+                LCD_BlendPixelF(y, x, c, a);
+            else
+                LCD_BlendPixelF(x, y, c, a);
+        }
+    }
+}

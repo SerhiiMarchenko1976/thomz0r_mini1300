@@ -639,11 +639,11 @@ void SetColours(void){
     }
     else{// Inhouse
         BackGrColor=UI_BG; //2.0: theme A background
-        CurvColor=LCD_COLOR_LIGHTGREEN;
+        CurvColor=UI_CURVE;    //2.3 (maquette)
         TextColor=LCD_WHITE;
-        Color1=LCD_COLOR_LIGHTBLUE;
-        Color2=LCD_COLOR_GRAY;
-        Color3=LCD_MakeRGB(0, 0, 64);// very dark blue -ham bands area
+        Color1=LCD_RGB(100, 181, 246);
+        Color2=UI_TEXT2;
+        Color3=UI_BAND;        // ham bands area
         Color4=LCD_MakeRGB(0, 64, 0);// very dark green
     }
     CFG_SetParam(CFG_PARAM_Daylight,ColourSelection);

@@ -293,7 +293,7 @@ char text0[4];
     LCD_FillRect(LCD_MakePoint(0, Y0 - 90 - 2), LCD_MakePoint(LCD_GetWidth() - 1, Y0 + 90 + 2), BackGrColor);
     LCD_FillRect(LCD_MakePoint(0,30), LCD_MakePoint(306, 60), BackGrColor);
     LCD_Rectangle(LCD_MakePoint(X0-4, Y0 - 90), LCD_MakePoint(X0 + WWIDTH - 1, Y0 + 90), TextColor);
-    LCD_Line(LCD_MakePoint(X0, Y0), LCD_MakePoint(X0 + WWIDTH - 1, Y0), LCD_RGB(80,80,80));
+    LCD_Line(LCD_MakePoint(X0, Y0), LCD_MakePoint(X0 + WWIDTH - 1, Y0), UI_GRID2);
     //2.0: theme A range buttons on the HITRECT areas, the active one in the TDR colour
     LCD_FillRect(LCD_MakePoint(308, Y0 - 135), LCD_MakePoint(479, Y0 - 106), BackGrColor);
     UI_ButtonSel(308, Y0 - 135, 40, 30, "10m", FONT_FRAN, TDR_Length == 10 ? UI_C_TDR : UI_BTN, TDR_Length == 10);
@@ -301,7 +301,7 @@ char text0[4];
     UI_ButtonSel(388, Y0 - 135, 46, 30, "150m", FONT_FRAN, TDR_Length == 150 ? UI_C_TDR : UI_BTN, TDR_Length == 150);
     UI_ButtonSel(434, Y0 - 135, 46, 30, "300m", FONT_FRAN, TDR_Length == 300 ? UI_C_TDR : UI_BTN, TDR_Length == 300);
     for(i=0;i<7;i++){
-        LCD_Line(LCD_MakePoint(X0, Y0-yi[i]), LCD_MakePoint(X0 + WWIDTH - 1, Y0-yi[i]), LCD_RGB(80,80,80));
+        LCD_Line(LCD_MakePoint(X0, Y0-yi[i]), LCD_MakePoint(X0 + WWIDTH - 1, Y0-yi[i]), UI_GRID2);
         strncpy(text0,texti[i],3);
         FONT_Write(FONT_FRAN, LCD_RED, BackGrColor, X0 + WWIDTH+2, Y0-yi[i]-10, text0);
     }
@@ -381,12 +381,10 @@ static void TDR_DrawGraph(void)
 
         if (0 != i)
         {
-            LCD_Line(LCD_MakePoint(X0 + (i-1)*MaxTDR_Length/(TDR_Length*factor), lasty), LCD_MakePoint(X0 + i*MaxTDR_Length/(TDR_Length*factor), y), Color1);
-            LCD_Line(LCD_MakePoint(X0 + (i-1)*MaxTDR_Length/(TDR_Length*factor), lasty+1), LCD_MakePoint(X0 + i*MaxTDR_Length/(TDR_Length*factor), y+1), Color1);
-            LCD_Line(LCD_MakePoint(X0 + (i-1)*MaxTDR_Length/(TDR_Length*factor)-1, lasty), LCD_MakePoint(X0 + i*MaxTDR_Length/(TDR_Length*factor)-1, y+1), Color1);
-	        LCD_Line(LCD_MakePoint(X0 + (i-1)*MaxTDR_Length/(TDR_Length*factor), lastz), LCD_MakePoint(X0 + i*MaxTDR_Length/(TDR_Length*factor), z), LCD_RED);
-	        LCD_Line(LCD_MakePoint(X0 + (i-1)*MaxTDR_Length/(TDR_Length*factor), lastz+1), LCD_MakePoint(X0 + i*MaxTDR_Length/(TDR_Length*factor), z+1), LCD_RED);
-            LCD_Line(LCD_MakePoint(X0 + (i-1)*MaxTDR_Length/(TDR_Length*factor)-1, lastz), LCD_MakePoint(X0 + i*MaxTDR_Length/(TDR_Length*factor)-1, z+1), LCD_RED);
+            //2.3 (maquette) : traits lissés
+            float xa = X0 + (i-1)*MaxTDR_Length/(TDR_Length*factor), xb = X0 + i*MaxTDR_Length/(TDR_Length*factor);
+            LCD_LineAA(xa, lasty, xb, y, Color1, 2.0f);
+            LCD_LineAA(xa, lastz, xb, z, UI_BAD, 2.0f);
 
         }
         lasty = y;

@@ -52,12 +52,13 @@
 #define WWIDTH  400
 #define WHEIGHT 190
 #define WY(offset) ((WHEIGHT + Y0) - (offset))
-#define WGRIDCOLOR LCD_COLOR_DARKGRAY
+#include "uitheme.h"
+#define WGRIDCOLOR UI_GRID //2.3 (maquette) : était LCD_COLOR_DARKGRAY
 #define RED1 LCD_RGB(245,0,0)
 #define RED2 LCD_RGB(235,0,0)
 
 
-static const char *modstr = "CEC v." AAVERSION_CECV " ";
+static const char *modstr = " VNA "; //2.3 (maquette) : était "CEC v." AAVERSION_CECV
 
 //To have the same range to reduce memory usage
 extern const char* BSSTR[];
@@ -334,7 +335,7 @@ static void Track_DrawGrid(int justGraphDraw)  //
         //verticalPos += VerticalStep;
         //FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, "-70");
 
-        FONT_Write(FONT_FRAN, LCD_BLACK, LCD_PURPLE, 50, 0, modstr);
+        FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(255, 152, 0), 50, 0, modstr); //2.3 (maquette)
         FONT_Write(FONT_FRANBIG, TextColor, 0, 2, 107, "<");
         FONT_Write(FONT_FRANBIG, TextColor, 0, 460, 107, ">");
 
@@ -794,10 +795,7 @@ static void Track_DrawRX(int SelQu, int SelEqu)// SelQu=1, if quartz measurement
         }
         else
         {
-            LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset)), LCD_MakePoint(x, WY(yofs)), LCD_WHITE);
-            if(FatLines){
-                LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset)+1), LCD_MakePoint(x, WY(yofs)+1), LCD_WHITE);// WK
-            }
+            LCD_LineAA(x - 1, WY(lastoffset), x, WY(yofs), LCD_WHITE, FatLines ? 2.6f : 1.8f); //2.3 : trait lissé
         }
 
         lastoffset = yofs;

@@ -70,9 +70,10 @@ static void FONT_GetParams(FONTS fnt, struct _fontparams* pRes)
         pRes->charSpacing = consbig_spacing;
         break;
     case FONT_SDIGITS:
-        pRes->pFont = (const uint8_t**)sdigits;
-        pRes->charHeight = sdigits_height;
-        pRes->charSpacing = sdigits_spacing;
+        pRes->pFont = (const uint8_t**)aa_sdigits; //2.3 (maquette) : Roboto lissé
+        pRes->charHeight = aa_sdigits_height;
+        pRes->charSpacing = aa_sdigits_spacing;
+        pRes->antialiased = 1;
         break;
     case FONT_BDIGITS:
         pRes->pFont = (const uint8_t**)aa_bdigits;
@@ -100,7 +101,7 @@ uint16_t FONT_GetHeight(FONTS fnt)
     case FONT_CONSBIG:
         return consbig_height;
     case FONT_SDIGITS:
-        return sdigits_height;
+        return aa_sdigits_height;
     case FONT_BDIGITS:
         return aa_bdigits_height;
     case FONT_MENUS:

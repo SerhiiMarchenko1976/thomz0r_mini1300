@@ -25,6 +25,7 @@ POLICES = [
     ("aa_fran",    "fran",    "Roboto-Medium.ttf",      16, "encre",  0, ASCII),
     ("aa_franbig", "franbig", "Roboto-Medium.ttf",      32, "encre",  1, ASCII),
     ("aa_bdigits", "bdigits", "Roboto-Medium.ttf",      45, "avance", 0, list(" !+,-./0123456789:DFHQmnpu")),
+    ("aa_sdigits", None,      "Roboto-Medium.ttf",      10, "encre",  1, ASCII),  # 2.3 (maquette) : remplace sdigits (5 px)
 ]
 ECHANTILLON = "Frequency Sweep 14.074 MHz SWR 1.52 R=50.0 X=-12.3 Configuration"
 GAMMA = 0.85  # <1 : bords un peu plus pleins, plus lisibles sur l'écran TFT
@@ -47,7 +48,7 @@ def taille(ttf, h, mode, sp, jeu, ancien):
             break
         test = "".join(c for c in ECHANTILLON if c in jeu)
         w = sum(largeur(f, c, mode) for c in test) + sp * (len(test) - 1)
-        if w > 1.05 * largeur_ancienne(ancien, test):
+        if ancien and w > 1.05 * largeur_ancienne(ancien, test):
             break
         best = s
     s = best
@@ -124,7 +125,7 @@ def main():
         test = "".join(c for c in ECHANTILLON if c in jeu)
         nouveau = sum(largeur(f, c, mode) for c in test) + sp * (len(test) - 1)
         print("%-12s taille %2d px, cellule %d, largeur échantillon %3d px (ancienne %3d)" %
-              (cnom, f.size, h, nouveau, largeur_ancienne(ancien, test)))
+              (cnom, f.size, h, nouveau, largeur_ancienne(ancien, test) if ancien else 0))
         if apercu:
             os.makedirs(apercu, exist_ok=True)
             feuille.save(os.path.join(apercu, cnom + ".png"))

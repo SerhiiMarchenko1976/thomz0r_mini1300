@@ -48,7 +48,7 @@
 #include "keyboard.h"
 #include "gpio_control.h"
 
-#define BACK_COLOR LCD_RGB(10, 52, 74)
+#define BACK_COLOR LCD_RGB(30, 33, 42) /*2.3 maquette, était (10,52,74)*/
 #define SELECT_FREQ_COLOR LCD_RGB(255, 127, 39)
 #define SELECT_PROTOCOL_COLOR LCD_RGB(255, 30, 30)
 

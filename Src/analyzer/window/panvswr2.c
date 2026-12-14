@@ -42,7 +42,7 @@
 #define WHEIGHT 200
 #define WY(offset) ((WHEIGHT + Y0) - (offset))
 //#define WGRIDCOLOR LCD_RGB(80,80,80)
-#define WGRIDCOLOR LCD_COLOR_DARKGRAY
+#define WGRIDCOLOR (ColourSelection == 1 ? LCD_COLOR_DARKGRAY : UI_GRID) //2.3 (maquette) : grille fine
 #define RED1 LCD_RGB(245,0,0)
 #define RED2 LCD_RGB(235,0,0)
 
@@ -106,7 +106,7 @@ static const uint32_t hamBandsNum = sizeof(hamBands) / sizeof(*hamBands);
 static const uint32_t cx0 = 240; //Smith chart center
 static const uint32_t cy0 = 120; //Smith chart center
 static const int32_t smithradius = 100;
-static const char *modstr = "EU1KY AA v." AAVERSION " ";
+static const char *modstr = " Sweep "; //2.3 (maquette) : était "EU1KY AA v." AAVERSION
 
 static uint32_t modstrw = 0;
 // ** WK ** / DL8MBY:
@@ -557,7 +557,7 @@ static void DrawGrid(GRAPHTYPE grType)  //
     int i;
     LCD_FillAll(BackGrColor);
 
-    FONT_Write(FONT_FRAN, LCD_BLACK, LCD_PURPLE, X0+1, 0, modstr);
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_C_SWEEP, X0+1, 0, modstr);
     //FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 2, 110, "<");
     //FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 460, 110, ">");
     uint32_t fstart;
@@ -930,9 +930,7 @@ static uint32_t MinIndex;
 
 static void DrawVSWR(void)
 {
-    FONT_Write(FONT_FRANBIG, CurvColor, BackGrColor, X0 -46, Y0-12, "S");
-    FONT_Write(FONT_FRANBIG, CurvColor, BackGrColor, X0 -50, Y0+18, "W");
-    FONT_Write(FONT_FRANBIG, CurvColor, BackGrColor, X0 -46, Y0+48, "R");
+    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, X0 -48, Y0+2, "SWR");
 
     if (!isMeasured)
         return;
@@ -970,12 +968,7 @@ static void DrawVSWR(void)
         }
         else
         {
-            LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset_sm)), LCD_MakePoint(x, WY(offset_sm)), CurvColor);
-            if(FatLines){
-                LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset_sm)-1), LCD_MakePoint(x, WY(offset_sm)-1), CurvColor);
-                LCD_Line(LCD_MakePoint(x - 2, WY(lastoffset_sm)-1), LCD_MakePoint(x-1, WY(offset_sm)-1), CurvColor);
-                LCD_Line(LCD_MakePoint(x , WY(lastoffset_sm)-1), LCD_MakePoint(x+1, WY(offset_sm)+1), CurvColor);
-            }
+            LCD_LineAA(x - 1, WY(lastoffset_sm), x, WY(offset_sm), CurvColor, FatLines ? 2.6f : 1.8f); //2.3 : trait lissé
         }
         lastoffset = offset;
         lastoffset_sm = offset_sm;
@@ -989,6 +982,23 @@ static void DrawVSWR(void)
 
     cursorPos=MinIndex;
     DrawCursor();
+    if (MinIndex <= WWIDTH)
+    {   //2.3 (maquette) : ROS minimum en gros, en haut à droite du graphique
+        float mswr = DSP_CalcVSWR(values[MinIndex]);
+        uint32_t fs = (CFG_GetParam(CFG_PARAM_PAN_CENTER_F) == 0) ? f1 : f1 - 500 * BSVALUES[span];
+        float fmin = (fs / 1000.f + (float)MinIndex * BSVALUES[span] / WWIDTH) / 1000.f;
+        char t[24];
+        int bx = X0 + WWIDTH - 120, by = Y0 + 4;
+        LCD_FillRoundRect(LCD_MakePoint(bx, by), LCD_MakePoint(bx + 116, by + 44), 6, UI_CARD);
+        if (mswr > 99.f)
+            strcpy(t, ">99");
+        else
+            sprintf(t, "%.2f", mswr);
+        FONT_Write(FONT_FRANBIG, UI_SwrColor(mswr), UI_CARD, bx + 8, by + 1, t);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, bx + 74, by + 6, "min");
+        sprintf(t, "%.4f MHz", fmin);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, bx + 8, by + 28, t);
+    }
     if(grType==GRAPH_VSWR_Z){
         float impedance;
         int yofs, yofs_sm;
@@ -1025,11 +1035,7 @@ static void DrawVSWR(void)
             }
             else
             {
-                LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset)), LCD_MakePoint(x, WY(yofs)), LCD_RED);
-                if(FatLines){
-                    LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset)+1), LCD_MakePoint(x, WY(yofs)+1), LCD_RED);
-                    LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset)+2), LCD_MakePoint(x, WY(yofs)+2), LCD_RED);
-                }
+                LCD_LineAA(x - 1, WY(lastoffset), x, WY(yofs), UI_BAD, FatLines ? 2.6f : 1.8f);
 
             }
             lastoffset = yofs;
@@ -1192,11 +1198,7 @@ static void DrawS11()
         }
         else
         {
-            if(FatLines){
-                LCD_Line(LCD_MakePoint(x - 1, lasty), LCD_MakePoint(x, y), CurvColor);// LCD_GREEN WK
-                LCD_Line(LCD_MakePoint(x - 1, lasty+1), LCD_MakePoint(x, y+1), CurvColor);
-            }
-            LCD_Line(LCD_MakePoint(x , lasty), LCD_MakePoint(x+1, y), CurvColor);
+            LCD_LineAA(x - 1, lasty, x, y, CurvColor, FatLines ? 2.6f : 1.8f);
         }
         lasty = y;
     }
@@ -1362,13 +1364,8 @@ static void DrawRX(int SelQu, int SelEqu)// SelQu=1, if quartz measurement  SelE
         }
         else
         {
-            LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset)), LCD_MakePoint(x, WY(yofs)), RCurvColor);
-            LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset_sm)), LCD_MakePoint(x, WY(yofs_sm)), RCurvColor);
-            if(FatLines){
-                LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset)+1), LCD_MakePoint(x, WY(yofs)+1), RCurvColor);// LCD_GREEN WK
-                LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset_sm)+1), LCD_MakePoint(x, WY(yofs_sm)+1), RCurvColor);
-            }
-            LCD_Line(LCD_MakePoint(x , WY(lastoffset_sm)), LCD_MakePoint(x+1, WY(yofs_sm)), RCurvColor);
+            LCD_LineAA(x - 1, WY(lastoffset), x, WY(yofs), RCurvColor, 1.0f); //2.3 : mesure brute, fine
+            LCD_LineAA(x - 1, WY(lastoffset_sm), x, WY(yofs_sm), RCurvColor, FatLines ? 2.6f : 1.8f);
         }
         lastoffset = yofs;
         lastoffset_sm = yofs_sm;
@@ -1426,13 +1423,8 @@ static void DrawRX(int SelQu, int SelEqu)// SelQu=1, if quartz measurement  SelE
         }
         else
         {
-            LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset)), LCD_MakePoint(x, WY(yofs)), LCD_RED);
-            LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset_sm)), LCD_MakePoint(x, WY(yofs_sm)), LCD_RED);
-            if(FatLines){
-                LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset)+1), LCD_MakePoint(x, WY(yofs)+1), LCD_RED);// WK
-                LCD_Line(LCD_MakePoint(x - 1, WY(lastoffset_sm)+1), LCD_MakePoint(x, WY(yofs_sm)+1), LCD_RED);
-            }
-            LCD_Line(LCD_MakePoint(x , WY(lastoffset_sm)), LCD_MakePoint(x+1, WY(yofs_sm)), LCD_RED);
+            LCD_LineAA(x - 1, WY(lastoffset), x, WY(yofs), UI_BAD, 1.0f);
+            LCD_LineAA(x - 1, WY(lastoffset_sm), x, WY(yofs_sm), UI_BAD, FatLines ? 2.6f : 1.8f);
 
         }
         lastoffset = yofs;
@@ -1445,7 +1437,7 @@ static void DrawSmith(void)
     int i;
 
     LCD_FillAll(BackGrColor);
-    FONT_Write(FONT_FRAN, LCD_BLACK, LCD_PURPLE, 1, 0, modstr);
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_C_SWEEP, 1, 0, modstr);
     if (0 == CFG_GetParam(CFG_PARAM_PAN_CENTER_F))
         sprintf(buf, "Smith chart: %.3f MHz + %s, red pt. is end. Z0 = %d.", (float)f1/1000000, BSSTR[span], CFG_GetParam(CFG_PARAM_R0));
     else
@@ -1636,16 +1628,16 @@ int Tone;
 void DrawTuneButtonText(void)
 {
     FONT_Write(FONT_FRAN, TextColor, 0, 180 + 20, 237 + 10, "Gen Tone");
-    LCD_FillRect(LCD_MakePoint(180 + 5, 237 + 8),
-                 LCD_MakePoint(180 + 15, 237 + 27), Tone ? LCD_BLUE : LCD_RGB(50, 50, 50));
+    LCD_FillRoundRect(LCD_MakePoint(180 + 5, 237 + 8),
+                 LCD_MakePoint(180 + 15, 237 + 27), 4, Tone ? UI_C_SINGLE : LCD_RGB(70, 76, 90)); //2.3 (maquette)
 
     FONT_Write(FONT_FRAN, TextColor, 0, 280 + 20, 237 + 10, "SWR > 2.0");
-    LCD_FillRect(LCD_MakePoint(280 + 5, 237 + 8),
-                 LCD_MakePoint(280 + 15, 237 + 27), SWRLimit == 2 ? LCD_RED : LCD_RGB(50, 50, 50));
+    LCD_FillRoundRect(LCD_MakePoint(280 + 5, 237 + 8),
+                 LCD_MakePoint(280 + 15, 237 + 27), 4, SWRLimit == 2 ? UI_BAD : LCD_RGB(70, 76, 90)); //2.3 (maquette)
 
     FONT_Write(FONT_FRAN, TextColor, 0, 380 + 20, 237 + 10, "SWR > 3.0");
-    LCD_FillRect(LCD_MakePoint(380 + 5, 237 + 8),
-                 LCD_MakePoint(380 + 15, 237 + 27), SWRLimit == 3 ? LCD_RED : LCD_RGB(50, 50, 50));
+    LCD_FillRoundRect(LCD_MakePoint(380 + 5, 237 + 8),
+                 LCD_MakePoint(380 + 15, 237 + 27), 4, SWRLimit == 3 ? UI_BAD : LCD_RGB(70, 76, 90)); //2.3 (maquette)
 
 }
 
@@ -1731,8 +1723,46 @@ static void ShowFr(void)
         str[i-3]='.';
         str[i+5]=0;
     }
-    LCD_FillRect(LCD_MakePoint(0, 60), LCD_MakePoint(200,115), BackGrColor);
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 0, 60, str);// WK
+    LCD_FillRect(LCD_MakePoint(0, 44), LCD_MakePoint(200,115), BackGrColor);
+    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 16, 52, "Frequency"); //2.3 (maquette)
+    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 14, 70, &str[3]);// WK
+}
+
+//2.3 (maquette) : jauge graduée du ROS (échelle logarithmique 1 ... 10)
+#define TG_X0 24
+#define TG_X1 455
+#define TG_Y  150
+static int TuneGaugeX(float swr)
+{
+    if (!(swr >= 1.f)) swr = 1.f;
+    if (swr > 10.f) swr = 10.f;
+    return TG_X0 + (int)(log10f(swr) * (TG_X1 - TG_X0));
+}
+
+static void DrawTuneGauge(float swr)
+{
+    static const float ticks[] = {1.f, 1.5f, 2.f, 3.f, 5.f, 10.f};
+    static const char* const lbl[] = {"1", "1.5", "2", "3", "5", "10"};
+    LCD_FillRect(LCD_MakePoint(0, 116), LCD_MakePoint(479, 210), BackGrColor);
+    //zones de couleur, discrètes, sous la piste
+    LCD_FillRect(LCD_MakePoint(TG_X0, TG_Y - 14), LCD_MakePoint(TuneGaugeX(1.5f), TG_Y - 11), UI_GOOD);
+    LCD_FillRect(LCD_MakePoint(TuneGaugeX(1.5f) + 1, TG_Y - 14), LCD_MakePoint(TuneGaugeX(3.f), TG_Y - 11), UI_WARN);
+    LCD_FillRect(LCD_MakePoint(TuneGaugeX(3.f) + 1, TG_Y - 14), LCD_MakePoint(TG_X1, TG_Y - 11), UI_BAD);
+    //piste et remplissage
+    LCD_FillRoundRect(LCD_MakePoint(TG_X0, TG_Y), LCD_MakePoint(TG_X1, TG_Y + 22), 11, UI_CARD);
+    int xv = TuneGaugeX(swr);
+    if (xv < TG_X0 + 11) xv = TG_X0 + 11;
+    if (xv > TG_X1 - 11) xv = TG_X1 - 11;
+    LCD_FillRoundRect(LCD_MakePoint(TG_X0, TG_Y), LCD_MakePoint(xv + 11, TG_Y + 22), 11, UI_SwrColor(swr));
+    LCD_FillCircle(LCD_MakePoint(xv, TG_Y + 11), 14, LCD_WHITE);
+    LCD_FillCircle(LCD_MakePoint(xv, TG_Y + 11), 9, UI_SwrColor(swr));
+    //graduations
+    for (int i = 0; i < 6; i++)
+    {
+        int x = TuneGaugeX(ticks[i]);
+        LCD_VLine(LCD_MakePoint(x, TG_Y + 27), 6, UI_TEXT2);
+        FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, x - FONT_GetStrPixelWidth(FONT_FRAN, lbl[i]) / 2, TG_Y + 36, lbl[i]);
+    }
 }
 
 uint32_t fxs = 3600000ul; //Scan range start frequency, in Hz
@@ -1799,8 +1829,8 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
     GPIO_PinState OUTGpio;
     char str[20];
     float vswrf, vswLogf, vswrf_old, SwrDiff;
-    uint32_t width, vswLog=0, Timer;
-    uint32_t color1, vswr10, vsw_old, k=0;
+    uint32_t vswLog=0, Timer;
+    uint32_t vswr10, vsw_old, k=0;
     TEXTBOX_CTX_t SWR1_ctx;
 
     Tone=1;//tone on
@@ -1810,8 +1840,8 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
     rqExitSWR=false;
     SetColours();
     LCD_FillAll(BackGrColor);
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 120, 10, "Tune SWR ");
-    Sleep(1000);
+    UI_Header("Tune SWR", UI_C_TUNE, 479); //2.3 (maquette)
+    DrawTuneGauge(1.f);
     while(TOUCH_IsPressed());
     fxs=CFG_GetParam(CFG_PARAM_MEAS_F);
     fxkHzs=fxs/1000;
@@ -1902,21 +1932,16 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
                 else
                     UB_TIMER2_Stop();
 
-                sprintf(str, "SWR: %.2f  ", vswrf);
+                //2.3 (maquette) : grand chiffre coloré et jauge graduée
+                if (vswrf > 99.f || isnan(vswrf))
+                    strcpy(str, "99+");
+                else
+                    sprintf(str, "%.2f", vswrf);
                 LCD_BeginFrame(); // 2.1
-                LCD_FillRect(LCD_MakePoint(200, 60), LCD_MakePoint(470,115), BackGrColor);
-                FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 200, 60, str);
-                width=(uint32_t)(3*vswLogf-400.0);
-
-                if(width>479) width=479;
-
-                if(vswrf<2.0) color1=0xff00ff00;
-                else if(vswrf<3) color1=0xffffff00;
-                else color1=0xffff0000;
-
-                LCD_FillRect(LCD_MakePoint(0, 116), LCD_MakePoint(width,160), TextColor);
-                LCD_FillRect(LCD_MakePoint(0, 161), LCD_MakePoint(width,205), color1);
-                LCD_FillRect(LCD_MakePoint(width+1, 116), LCD_MakePoint(479,205), BackGrColor);
+                LCD_FillRect(LCD_MakePoint(201, 44), LCD_MakePoint(479,115), BackGrColor);
+                FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 262, 52, "SWR");
+                FONT_Write_RightAlign(FONT_BDIGITS, UI_SwrColor(vswrf), BackGrColor, 300, 62, 455, str);
+                DrawTuneGauge(vswrf);
                 LCD_EndFrame();
             }
         }
@@ -1927,7 +1952,7 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
 //================================================================================================
 //BEGIN OF Multi SWR
 //------------------------------------------------------------------------------------------------
-#define BACK_COLOR LCD_RGB(10, 52, 74)
+#define BACK_COLOR UI_BAR //2.3 (maquette) : était LCD_RGB(30, 33, 42) /*2.3 maquette, Ã©tait (10,52,74)*/
 #define HIGHLIGHT_TEXT LCD_RGB(255, 127, 39)
 #define MULTISWR_LINEHEIGHT 41
 
@@ -2051,7 +2076,7 @@ int Scan200(uint8_t line, int index1)
         FONT_Print(FONT_FRAN, Color1, BackGrColor, XX0+138, 55 + lineOffset, "%d *j Ohm", x);// x
         */
         LCD_BeginFrame(); // 2.1
-        LCD_FillRect((LCDPoint){XX0+137, YY0 + lineOffset}, (LCDPoint){480, YY0 + 29 + lineOffset}, BackGrColor);
+        LCD_FillRect((LCDPoint){XX0+137, YY0 - 8 + lineOffset}, (LCDPoint){479, YY0 + 29 + lineOffset}, BackGrColor); //2.3 : efface aussi le haut du texte
 
         sprintf(tmpBuff, "%u Ohm", r);
         FONT_Write_RightAlign(FONT_FRAN, HIGHLIGHT_TEXT, BackGrColor, 375, 35 + lineOffset, 450, tmpBuff);
@@ -2063,9 +2088,10 @@ int Scan200(uint8_t line, int index1)
 
         LCD_FillRect((LCDPoint){XX0-5, YY0-10  + lineOffset}, (LCDPoint){XX0+135, YY0 + 29 + lineOffset}, BackGrColor);
 //        BSP_LCD_SelectLayer(BSP_LCD_GetActiveLayer());
-        LCD_Line(LCD_MakePoint(XX0-5, YY0+10+lineOffset), LCD_MakePoint(XX0+135, YY0 + 10 + lineOffset), TextColor);
-        LCD_Rectangle(LCD_MakePoint(XX0-5, YY0-9+lineOffset), LCD_MakePoint(XX0+135, YY0 + 29 + lineOffset), TextColor);
-        LCD_Line(LCD_MakePoint(XX0+70, YY0+10+lineOffset), LCD_MakePoint(XX0+70, YY0 + 29 + lineOffset), TextColor);
+        //2.3 (maquette) : cadre arrondi discret, axes fins
+        LCD_FillRoundRect(LCD_MakePoint(XX0-5, YY0-9+lineOffset), LCD_MakePoint(XX0+135, YY0 + 29 + lineOffset), 5, UI_CARD);
+        LCD_HLine(LCD_MakePoint(XX0-2, YY0+10+lineOffset), 135, UI_GRID2);
+        LCD_VLine(LCD_MakePoint(XX0+70, YY0-6+lineOffset), 33, UI_GRID2);
         LCD_EndFrame();
     }
     else
@@ -2086,19 +2112,13 @@ int Scan200(uint8_t line, int index1)
 
         if(index1!=0){
             if(reverse1){
-                LCD_Line(LCD_MakePoint(XX0+index1*6, YY0+10+lineOffset-lastR), LCD_MakePoint(XX0+index1*6+5, YY0+10+lineOffset-r), HIGHLIGHT_TEXT);
-                LCD_Line(LCD_MakePoint(XX0+index1*6, YY0+10+lineOffset-lastR-1), LCD_MakePoint(XX0+index1*6+5, YY0+10+lineOffset-r-1), HIGHLIGHT_TEXT);
-                LCD_Line(LCD_MakePoint(XX0+index1*6, YY0+10+lineOffset-lastR+1), LCD_MakePoint(XX0+index1*6+5, YY0+10+lineOffset-r+1), HIGHLIGHT_TEXT);
+                LCD_LineAA(XX0+index1*6, YY0+10+lineOffset-lastR, XX0+index1*6+6, YY0+10+lineOffset-r, HIGHLIGHT_TEXT, 2.2f); //2.3 : trait lisse
             }
 
-            LCD_Line(LCD_MakePoint(XX0+index1*6, YY0+10+lineOffset-lastX), LCD_MakePoint(XX0+index1*6+5, YY0+10+lineOffset-x), Color1);
-            LCD_Line(LCD_MakePoint(XX0+index1*6, YY0+10+lineOffset-lastX-1), LCD_MakePoint(XX0+index1*6+5, YY0+10+lineOffset-x-1), Color1);
-            LCD_Line(LCD_MakePoint(XX0+index1*6, YY0+10+lineOffset-lastX+1), LCD_MakePoint(XX0+index1*6+5, YY0+10+lineOffset-x+1), Color1);
+            LCD_LineAA(XX0+index1*6, YY0+10+lineOffset-lastX, XX0+index1*6+6, YY0+10+lineOffset-x, Color1, 2.2f); //2.3 : trait lisse
 
             if(!reverse1){
-                LCD_Line(LCD_MakePoint(XX0+index1*6, YY0+10+lineOffset-lastR), LCD_MakePoint(XX0+index1*6+5, YY0+10+lineOffset-r), HIGHLIGHT_TEXT);
-                LCD_Line(LCD_MakePoint(XX0+index1*6, YY0+10+lineOffset-lastR-1), LCD_MakePoint(XX0+index1*6+5, YY0+10+lineOffset-r-1), HIGHLIGHT_TEXT);
-                LCD_Line(LCD_MakePoint(XX0+index1*6, YY0+10+lineOffset-lastR+1), LCD_MakePoint(XX0+index1*6+5, YY0+10+lineOffset-r+1), HIGHLIGHT_TEXT);
+                LCD_LineAA(XX0+index1*6, YY0+10+lineOffset-lastR, XX0+index1*6+6, YY0+10+lineOffset-r, HIGHLIGHT_TEXT, 2.2f); //2.3 : trait lisse
             }
             lastR=r;
             lastX=x;
@@ -2176,7 +2196,7 @@ void ShowResult(int indx)
 
     LCD_BeginFrame();
     ShowFreq(indx);
-    FONT_Write_RightAlign(FONT_FRANBIG, TextColor, BackGrColor, 145, YY0 - 10 + indx * MULTISWR_LINEHEIGHT, 210, str);
+    FONT_Write_RightAlign(FONT_FRANBIG, UI_SwrColor(VSWR), BackGrColor, 145, YY0 - 10 + indx * MULTISWR_LINEHEIGHT, 210, str); //2.3 : ROS coloré
     LCD_EndFrame();
 }
 
@@ -2284,10 +2304,12 @@ void MultiSWR_Proc(void){// WK *************************************************
     LCD_FillAll(BackGrColor);
     LCD_FillRect((LCDPoint){0,0}, (LCDPoint){478,29}, BACK_COLOR);
 
-    FONT_Write(FONT_FRANBIG, TextColor, 0, 85, 0, "MHz    SWR");
-    FONT_Write(FONT_FRANBIG, HIGHLIGHT_TEXT, 0, 270, 0, "R");
-    FONT_Write(FONT_FRANBIG, TextColor, 0, 285, 0, "/");
-    FONT_Write(FONT_FRANBIG, Color1, 0, 297, 0, "X");
+    LCD_FillRect((LCDPoint){0,0}, (LCDPoint){3,29}, LCD_RGB(103, 58, 183)); //2.3 (maquette) : en-tête au thème
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 100, 7, "MHz");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 175, 7, "SWR");
+    FONT_Write(FONT_FRAN, HIGHLIGHT_TEXT, 0, 255, 7, "R");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 266, 7, "/");
+    FONT_Write(FONT_FRAN, Color1, 0, 274, 7, "X");
 
     SetFreAndBandByAntennaIndex(CFG_GetParam(CFG_PARAM_MULTI_ANT));
     DrawMultiSWRMenus();
@@ -2467,12 +2489,8 @@ void DrawLoadStoreStatus(void);
 
 void DrawFootText(void){
     TEXTBOX_DrawContext(&SWR1);
-    LCD_Rectangle(LCD_MakePoint(0, 100),
-        LCD_MakePoint(25, 128),M_FGCOLOR);
-    FONT_Write(FONT_FRAN, TextColor, BackGrColor, 7, 105, "<");
-    LCD_Rectangle(LCD_MakePoint(0, 132),
-        LCD_MakePoint(25, 160),M_FGCOLOR);
-    FONT_Write(FONT_FRAN, TextColor, BackGrColor, 7, 138, ">");
+    UI_Button(0, 100, 25, 28, "<", FONT_FRAN, UI_BTN); //2.3 (maquette) : mêmes zones, boutons arrondis
+    UI_Button(0, 132, 25, 28, ">", FONT_FRAN, UI_BTN);
 
     if(Switch == 0)
     {
@@ -2799,8 +2817,8 @@ void Mem3(void){//                                      M3
 
 static void DrawHelp(void)
 {
-    FONT_Write(FONT_FRAN, LCD_PURPLE, LCD_BLACK, 160,  20, "(Tap here to set F and Span)");
-    FONT_Write(FONT_FRAN, LCD_PURPLE, LCD_BLACK, 160, 110, "(Tap here to change graph type)");
+    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 160,  20, "Tap here to set F and Span");
+    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 160, 110, "Tap here to change graph type");
 }
 
 static const TEXTBOX_t tb_PANVSWR[] = {

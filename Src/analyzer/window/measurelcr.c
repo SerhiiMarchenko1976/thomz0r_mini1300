@@ -43,7 +43,7 @@
 #include "sdram_heap.h"
 
 
-#define BACK_COLOR LCD_RGB(10, 52, 74)
+#define BACK_COLOR LCD_RGB(30, 33, 42) //2.3 (maquette) : était LCD_RGB(30, 33, 42) /*2.3 maquette, était (10,52,74)*/
 #define SELECT_FREQ_COLOR LCD_RGB(255, 127, 39)
 
 extern void Sleep(uint32_t ms);

@@ -19,14 +19,37 @@ static int32_t centery = -1;
 static int32_t lastradius = -1;
 static int32_t lastxoffset ;//= INT_MAX;
 static int32_t lastyoffset ;//= 0;
+static float lastfx, lastfy; //2.3 : position réelle, pour un trait lissé
+
+//2.3 (maquette) : arcs et cercles lissés (polyligne de traits anticrénelés)
+static void aa_arc(float cx, float cy, float rad, float a0deg, float a1deg, LCDColor color)
+{
+    if (rad < 1.f)
+        return;
+    float a0 = a0deg * (float)M_PI / 180.f, a1 = a1deg * (float)M_PI / 180.f;
+    int n = (int)((a1 - a0) * rad / 3.f) + 4; //segments d'environ 3 pixels
+    if (n > 400)
+        n = 400;
+    float px = cx + rad * cosf(a0), py = cy - rad * sinf(a0);
+    for (int i = 1; i <= n; i++)
+    {
+        float a = a0 + (a1 - a0) * (float)i / (float)n;
+        float qx = cx + rad * cosf(a), qy = cy - rad * sinf(a);
+        LCD_LineAA(px, py, qx, qy, color, 1.0f);
+        px = qx;
+        py = qy;
+    }
+}
+#define LCD_Circle(c, rr, col) aa_arc((float)(c).x, (float)(c).y, (float)(rr), 0.f, 360.f, (col))
+#define LCD_DrawArc(cx, cy, rr, a0, a1, col) aa_arc((float)(cx), (float)(cy), (float)(rr), (a0), (a1), (col))
 
 //R circle
 static void _rcirc(float R, float R0, int32_t radius, int32_t x, int32_t y, LCDColor color)
 {
     float g = (R - R0) / (R + R0);
     float roffset = radius * g;
-    int32_t rr = (int32_t)(roundf((radius - roffset) / 2));
-    LCD_Circle(LCD_MakePoint(x + radius - rr, y), rr, color);
+    float rr = (radius - roffset) / 2.f;
+    aa_arc((float)(x + radius) - rr, (float)y, rr, 0.f, 360.f, color);
 }
 
 // Draw Smith chart grid
@@ -41,7 +64,7 @@ void SMITH_DrawGrid(int32_t x, int32_t y, int32_t r, LCDColor color, LCDColor bg
     centery = y;
     lastradius = r;
 
-    LCD_Line(LCD_MakePoint(x-r, y), LCD_MakePoint(x + r, y), color);
+    LCD_HLine(LCD_MakePoint(x - r, y), 2 * r + 1, color);
     LCD_Circle(LCD_MakePoint(x, y), r, color);
 
     if (flags & SMITH_R10) _rcirc(10.f, 50.f, r, x, y, color);
@@ -128,8 +151,8 @@ void SMITH_DrawLabels(LCDColor color, LCDColor bgcolor, uint32_t flags)
 
     if (flags & SMITH_J50)
     {
-        FONT_Print(FONT_SDIGITS, color, bgcolor, x - 5, y - r - 5, "j%.0f", r0f );
-        FONT_Print(FONT_SDIGITS, color, bgcolor, x - 5, y + r + 2, "-j%.0f", r0f );
+        FONT_Print(FONT_SDIGITS, color, bgcolor, x - 7, y - r - 11, "j%.0f", r0f );
+        FONT_Print(FONT_SDIGITS, color, bgcolor, x - 9, y + r + 2, "-j%.0f", r0f );
     }
 
     if (flags & SMITH_J100)
@@ -193,15 +216,14 @@ void SMITH_DrawG(int index, float complex G, LCDColor color)
             LCD_SetPixel(LCD_MakePoint(centerx + xoffset, centery + yoffset), color);
         }
         else
-        {
-            LCD_Line(LCD_MakePoint(centerx + lastxoffset, centery + lastyoffset), LCD_MakePoint(centerx + xoffset, centery + yoffset), color);
-            if(FatLines){// WK
-                LCD_Line(LCD_MakePoint(centerx-1 + lastxoffset, centery-1 + lastyoffset), LCD_MakePoint(centerx+1 + xoffset, centery+1 + yoffset), color);
-                LCD_Line(LCD_MakePoint(centerx-1 + lastxoffset, centery+1 + lastyoffset), LCD_MakePoint(centerx + xoffset, centery+1 + yoffset), color);
-                LCD_Line(LCD_MakePoint(centerx+1 + lastxoffset, centery+1 + lastyoffset), LCD_MakePoint(centerx-1 + xoffset, centery-1 + yoffset), color);
-           }
+        {   //2.3 : trait lissé, plus épais avec Fat Lines
+            LCD_LineAA((float)centerx + lastfx, (float)centery + lastfy,
+                       (float)centerx + crealf(G) * lastradius, (float)centery - cimagf(G) * lastradius,
+                       color, FatLines ? 2.4f : 1.6f);
         }
     }
+    lastfx = crealf(G) * lastradius;
+    lastfy = -cimagf(G) * lastradius;
     lastxoffset = xoffset;
     lastyoffset = yoffset;
 }

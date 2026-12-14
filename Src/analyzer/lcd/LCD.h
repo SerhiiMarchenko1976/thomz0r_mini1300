@@ -107,6 +107,8 @@ void LCD_FillRoundRect(LCDPoint p1, LCDPoint p2, int r, LCDColor color);
 void LCD_RoundRect(LCDPoint p1, LCDPoint p2, int r, LCDColor color);
 
 LCDColor LCD_ReadPixel(LCDPoint p);
+//2.3 (maquette) : trait lissé d'épaisseur w (pixels), coordonnées réelles
+void LCD_LineAA(float x0, float y0, float x1, float y1, LCDColor c, float w);
 
 uint16_t LCD_GetWidth(void);
 
