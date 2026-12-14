@@ -204,12 +204,13 @@ static void TDR_Exit(void)
 static void TDR_DrawButtons(void)
 {
     LCD_FillRect(LCD_MakePoint(0, 239), LCD_MakePoint(479, 271), BackGrColor);
-    UI_Button(0, 241, 62, 31, "Home", FONT_FRANBIG, UI_EXIT);
-    UI_Button(70, 241, 85, 31, "Chg.Vf", FONT_FRANBIG, UI_BTN);
-    UI_Button(163, 241, 65, 31, "Save", FONT_FRANBIG, UI_BTN);
-    UI_Button(236, 241, 90, 31, "Line Z0", FONT_FRANBIG, UI_BTN);
-    UI_Button(334, 241, 70, 31, "Scan", FONT_FRANBIG, UI_C_TDR);
-    UI_Button(412, 241, 68, 31, "Variant", FONT_FRAN, UI_BTN);
+    //2.3 : Home élargi (maison + touche « ? » faciles à toucher), mêmes boutons
+    UI_Button(0, 241, 84, 31, "Home", FONT_FRANBIG, UI_EXIT);
+    UI_Button(86, 241, 78, 31, "Chg.Vf", FONT_FRANBIG, UI_BTN);
+    UI_Button(166, 241, 62, 31, "Save", FONT_FRANBIG, UI_BTN);
+    UI_Button(230, 241, 88, 31, "Line Z0", FONT_FRANBIG, UI_BTN);
+    UI_Button(320, 241, 80, 31, "Scan", FONT_FRANBIG, UI_C_TDR);
+    UI_Button(402, 241, 78, 31, "Variant", FONT_FRAN, UI_BTN);
 }
 
 static void TDR_Title(void)
@@ -699,12 +700,12 @@ static void TDR_LineZ0(void)
 static const struct HitRect hitArr[] =
 {
     //        x0,  y0, width, height, callback
-    HITRECT(   0, 241,  62,     31, TDR_Exit),
-    HITRECT(  70, 241,  85,     31, TDR_Vf),
-    HITRECT( 163, 241,  65,     31, TDR_Screenshot),
-    HITRECT( 236, 241,  90,     31, TDR_LineZ0),
-    HITRECT( 334, 241,  70,     31, TDR_DoScan),
-    HITRECT( 412, 241,  68,     31, TDR_Variant),
+    HITRECT(   0, 241,  84,     31, TDR_Exit),
+    HITRECT(  86, 241,  78,     31, TDR_Vf),
+    HITRECT( 166, 241,  62,     31, TDR_Screenshot),
+    HITRECT( 230, 241,  88,     31, TDR_LineZ0),
+    HITRECT( 320, 241,  80,     31, TDR_DoScan),
+    HITRECT( 402, 241,  78,     31, TDR_Variant),
     HITRECT( 308, Y0 - 135,  40,     30, TDR_10m),
     HITRECT( 348, Y0 - 135,  40,     30, TDR_50m),
     HITRECT( 388, Y0 - 135,  46,     30, TDR_155m),

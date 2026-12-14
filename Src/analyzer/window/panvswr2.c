@@ -40,7 +40,7 @@
 #define X0 51
 #define Y0 18
 #define WWIDTH  400
-#define WHEIGHT 200
+#define WHEIGHT 188 //2.3 : était 200, 12 px rendus à la barre du bas (boutons de 34 px)
 #define WY(offset) ((WHEIGHT + Y0) - (offset))
 //#define WGRIDCOLOR LCD_RGB(80,80,80)
 #define WGRIDCOLOR (ColourSelection == 1 ? LCD_COLOR_DARKGRAY : UI_GRID) //2.3 (maquette) : grille fine
@@ -105,8 +105,8 @@ static const HAM_BANDS hamBands[] =
 
 static const uint32_t hamBandsNum = sizeof(hamBands) / sizeof(*hamBands);
 static const uint32_t cx0 = 240; //Smith chart center
-static const uint32_t cy0 = 120; //Smith chart center
-static const int32_t smithradius = 100;
+static const uint32_t cy0 = 113; //Smith chart center (2.3 : était 120)
+static const int32_t smithradius = 94; //2.3 : était 100
 static const char *modstr = " Sweep "; //2.3 (maquette) : était "EU1KY AA v." AAVERSION
 
 static uint32_t modstrw = 0;
@@ -321,7 +321,7 @@ LCDColor    c;
 
 static int swroffset(float swr)
 {
-    int offs = (int)roundf(150. * log10f(swr));
+    int offs = (int)roundf(150. * WHEIGHT / 200. * log10f(swr)); //2.3 : échelle suivant la hauteur du graphique
     if (offs >= WHEIGHT)
         offs = WHEIGHT - 1;
     else if (offs < 0)
@@ -331,7 +331,7 @@ static int swroffset(float swr)
 
 static int Z_offset(float Z)
 {
-    int offs = (int)roundf(50. * log10f(Z+1));
+    int offs = (int)roundf(50. * WHEIGHT / 200. * log10f(Z+1));
     if (offs >= WHEIGHT)
         offs = WHEIGHT - 1;
     else if (offs < 0)
@@ -368,8 +368,8 @@ static void DrawCursor()
     {
         float complex rx = values[cursorPos]; //SmoothRX(cursorPos, f1 > (CFG_GetParam(CFG_PARAM_BAND_FMAX) / 1000) ? 1 : 0);
         float complex g = OSL_GFromZ(rx, (float)CFG_GetParam(CFG_PARAM_R0));
-        uint32_t x = (uint32_t)roundf(cx0 + crealf(g) * 100.);
-        uint32_t y = (uint32_t)roundf(cy0 - cimagf(g) * 100.);
+        uint32_t x = (uint32_t)roundf(cx0 + crealf(g) * smithradius);
+        uint32_t y = (uint32_t)roundf(cy0 - cimagf(g) * smithradius);
         p = LCD_MakePoint(x, y);
         for(i=-4;i<4;i++){
            p.x+=i;
@@ -485,16 +485,14 @@ static void DrawCursorTextWithS11()
 static void DrawSavingText(void)
 {
     static const char* txt = "  Saving snapshot...  ";
-    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_BLUE, 165,
-               Y0 + WHEIGHT + 16 + 16, txt);
+    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_BLUE, 165, 100, txt); //2.3 : au milieu du graphique (la barre du bas est plus haute)
     Sleep(20);
 }
 
 static void DrawSavedText(void)
 {
     static const char* txt = "  Snapshot saved  ";
-    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(0, 60, 0), 165,
-               Y0 + WHEIGHT + 16 + 16, txt);
+    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(0, 60, 0), 165, 100, txt);
     Sleep(2000);
     DrawFootText();
     //DrawAutoText();
@@ -1021,8 +1019,8 @@ static void DrawVSWR(void)
             MaxZ=1.5f*MinZ;
             MinZ=0.5f*MinZ;
         }
-        factorA=200./(MaxZ-MinZ);
-        factorB=-200.*MinZ/(MaxZ-MinZ);
+        factorA=(float)WHEIGHT/(MaxZ-MinZ);
+        factorB=-(float)WHEIGHT*MinZ/(MaxZ-MinZ);
         for(i = 0; i <= WWIDTH; i++)
         {
             impedance = cimagf(values[i])*cimagf(values[i])+crealf(values[i])*crealf(values[i]);
@@ -1225,8 +1223,8 @@ float range_i = nicenum(MaxZ - MinZ, 0);
     //Draw  labels
     yofs = 0;
 
-    factorA=200./(MaxZ-MinZ);
-    factorB=-200.*MinZ/(MaxZ-MinZ);
+    factorA=(float)WHEIGHT/(MaxZ-MinZ);
+    factorB=-(float)WHEIGHT*MinZ/(MaxZ-MinZ);
     for (labelValue = graphmin_i; labelValue < graphmax_i + (.5 * d); labelValue += d)
     {
         if (graphmax_i >=10000 )
@@ -2493,29 +2491,8 @@ void DrawFootText(void){
     UI_Button(0, 100, 25, 28, "<", FONT_FRAN, UI_BTN); //2.3 (maquette) : mêmes zones, boutons arrondis
     UI_Button(0, 132, 25, 28, ">", FONT_FRAN, UI_BTN);
 
-    if(Switch == 0)
-    {
-        TEXTBOX_SetText(&SWR1,1,"Menu2");
-        TEXTBOX_SetText(&SWR1,5,"Auto(fast)");
-        TEXTBOX_SetText(&SWR1,6,"Scan");
-
-        //DrawLoadStoreStatus();
-    }
-    else
-    {
-
-        TEXTBOX_SetText(&SWR1,1,"Menu1");
-        if(loglog==1)
-        {
-            TEXTBOX_SetText(&SWR1,5,"LogLog");
-        }
-        else
-        {
-            TEXTBOX_SetText(&SWR1,5,"Log");
-        }
-        TEXTBOX_SetText(&SWR1,6,"Frequency");
-    }
-
+    //2.3 : une seule barre (plus de pages Menu1 / Menu2)
+    TEXTBOX_SetText(&SWR1, 4, loglog ? "LogLog" : "Log");
     DrawLoadStoreStatus();
 
 }
@@ -2822,24 +2799,35 @@ static void DrawHelp(void)
     FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 160, 110, "Tap here to change graph type");
 }
 
+//2.3 : barre du bas sur une ligne, boutons de 34 px (Home + « ? », puis 6 boutons de 62 px)
+#define SWB_Y 238
+#define SWB_H 33
+#define SWB_W 61
+#define SWB_X(i) (92 + (i) * 65)
+static void Log_Btn(void)
+{
+    autofast = 0;
+    loglog = !loglog;
+    redrawRequired = 1;
+}
 static const TEXTBOX_t tb_PANVSWR[] = {
-   (TEXTBOX_t){ .x0 = 0, .y0 = 248, .text = "Home", .font = FONT_FRAN, .width = 50, .height = 22, .center = 1,
+   (TEXTBOX_t){ .x0 = 0, .y0 = SWB_Y, .text = "Home", .font = FONT_FRAN, .width = 89, .height = SWB_H, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))SWR_Exit0, .cbparam = 1,.next = (void*)&tb_PANVSWR[1]},
-   (TEXTBOX_t){.x0 = 52, .y0 = 248, .text = "Menu2", .font = FONT_FRAN,.width = 40, .height = 22, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Switch_Menu , .cbparam = 1, .next = (void*)&tb_PANVSWR[2] },
-   (TEXTBOX_t){.x0 = 94, .y0 = 248, .text ="Store", .font = FONT_FRAN,.width = 54, .height = 22, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Store, .cbparam = 1, .next = (void*)&tb_PANVSWR[3] },
-   (TEXTBOX_t){.x0 = 150, .y0 = 248, .text ="Diagram Type", .font = FONT_FRAN,.width = 76, .height = 22, .center = 1,
+   (TEXTBOX_t){.x0 = SWB_X(0), .y0 = SWB_Y, .text = "Scan", .font = FONT_FRAN,.width = SWB_W, .height = SWB_H, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Scan , .cbparam = 1, .next = (void*)&tb_PANVSWR[2] },
+   (TEXTBOX_t){.x0 = SWB_X(1), .y0 = SWB_Y, .text ="Auto", .font = FONT_FRAN,.width = SWB_W, .height = SWB_H, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Auto_Fast, .cbparam = 1, .next = (void*)&tb_PANVSWR[3] },
+   (TEXTBOX_t){.x0 = SWB_X(2), .y0 = SWB_Y, .text ="Type", .font = FONT_FRAN,.width = SWB_W, .height = SWB_H, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = DiagType , .cbparam = 1, .next = (void*)&tb_PANVSWR[4] },
-   (TEXTBOX_t){.x0 = 230, .y0 = 248, .text ="Save Snapshot", .font = FONT_FRAN,.width = 96, .height = 22, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Save_Snap , .cbparam = 1, .next = (void*)&tb_PANVSWR[5] },
-   (TEXTBOX_t){.x0 = 328, .y0 = 248, .text ="Auto (fast)", .font = FONT_FRAN,.width = 80, .height = 22, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Auto_Fast , .cbparam = 1, .next = (void*)&tb_PANVSWR[6] },
-   (TEXTBOX_t){.x0 = 410, .y0 = 248, .text ="Scan", .font = FONT_FRAN,.width = 67, .height = 22, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Scan , .cbparam = 1, .next = (void*)&tb_PANVSWR[7] },
-   (TEXTBOX_t){.x0 = 0, .y0 = 193, .text = "Z-", .font = FONT_FRAN,.width = 24, .height = 25, .center = 1,
+   (TEXTBOX_t){.x0 = SWB_X(3), .y0 = SWB_Y, .text ="Log", .font = FONT_FRAN,.width = SWB_W, .height = SWB_H, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Log_Btn , .cbparam = 1, .next = (void*)&tb_PANVSWR[5] },
+   (TEXTBOX_t){.x0 = SWB_X(4), .y0 = SWB_Y, .text ="Load", .font = FONT_FRAN,.width = SWB_W, .height = SWB_H, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Store , .cbparam = 1, .next = (void*)&tb_PANVSWR[6] },
+   (TEXTBOX_t){.x0 = SWB_X(5), .y0 = SWB_Y, .text ="Snap", .font = FONT_FRAN,.width = 479 - SWB_X(5), .height = SWB_H, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Save_Snap , .cbparam = 1, .next = (void*)&tb_PANVSWR[7] },
+   (TEXTBOX_t){.x0 = 0, .y0 = 181, .text = "Z-", .font = FONT_FRAN,.width = 24, .height = 25, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = ZoomMinus , .cbparam = 1, .next = (void*)&tb_PANVSWR[8] },
-   (TEXTBOX_t){.x0 = 454, .y0 = 193, .text = "Z+", .font = FONT_FRAN,.width = 24, .height = 25, .center = 1,
+   (TEXTBOX_t){.x0 = 454, .y0 = 181, .text = "Z+", .font = FONT_FRAN,.width = 24, .height = 25, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = ZoomPlus , .cbparam = 1, .next = (void*)&tb_PANVSWR[9] },
    (TEXTBOX_t){.x0 = 454, .y0 = 100, .text ="M1", .font = FONT_FRAN,.width = 24, .height = 25, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Mem1 , .cbparam = 1, .next = (void*)&tb_PANVSWR[10] },
@@ -2864,13 +2852,13 @@ void DrawLoadStoreStatus()
 
     if (memMode == MEMMODE_LOAD)  //Load
     {
-        TEXTBOX_SetText(&SWR1,2,"Load");
+        TEXTBOX_SetText(&SWR1,5,"Load");
 
     }
     else
     {
-        TEXTBOX_SetText(&SWR1,2,"Store");
-        LCD_Rectangle(LCD_MakePoint(95, 249), LCD_MakePoint(95 + 52, 249 + 20), LCD_RED);//  Red
+        TEXTBOX_SetText(&SWR1,5,"Store");
+        LCD_RoundRect(LCD_MakePoint(SWB_X(4), SWB_Y), LCD_MakePoint(SWB_X(4) + SWB_W, SWB_Y + SWB_H), 6, LCD_RED);//  Red
     }
 
     TEXTBOX_SetText(&SWR1,9,"M1");
@@ -3043,9 +3031,9 @@ void PANVSWR2_Proc(void)// *****************************************************
             redrawRequired=0;
         }
         if(autofast==0)
-            LCD_Rectangle(LCD_MakePoint(328, 248), LCD_MakePoint(408, 270),M_FGCOLOR);
+            LCD_RoundRect(LCD_MakePoint(SWB_X(1), SWB_Y), LCD_MakePoint(SWB_X(1) + SWB_W, SWB_Y + SWB_H), 6, BackGrColor);
         else {
-            LCD_Rectangle(LCD_MakePoint(328, 248), LCD_MakePoint(408, 270),0xffff0000);//  Red
+            LCD_RoundRect(LCD_MakePoint(SWB_X(1), SWB_Y), LCD_MakePoint(SWB_X(1) + SWB_W, SWB_Y + SWB_H), 6, LCD_RED);//  Red
             ScanRXFast();
             redrawRequired=1;
         }
