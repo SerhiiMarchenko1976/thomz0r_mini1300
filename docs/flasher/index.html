@@ -115,9 +115,21 @@ import * as libstlink from './webstlink/lib/package.js';
 
 // Firmwares proposés : fichier, empreinte attendue, sources (GPL v3)
 const FIRMWARES = [
+  {id:'2.4.0', file:'mini1300-2.4.0.bin', name:'2.4.0', by:'TomZ', tested:true,
+   sha:'2dfde5aa4d34953783161e4eb4a8faa9defea9f4bac576a6804f8a3799018e92',
+   desc:'Latest. Recommended for every Mini1300.',
+   more:{title:'What is new in 2.4.0', items:[
+     '<b>Updates from GitHub</b>: Settings &gt; Update downloads the help, pictures, languages, manuals and certificates over Ethernet, each file checked. An orange dot on the main menu tells you a new firmware is out.',
+     '<b>Calculations reviewed</b>: TDR step response, averaging (median, 3-sigma rejection), crystal Fs and Fp. No more TDR hang.',
+     '<b>Safer OSL assistant</b>: reference calibration, load value and contact checks, final re-plug test, averaging chosen at the start.',
+     '<b>New settings screens</b>: Configuration on pages with explanations and factory values, Accu Settings, USB Transfer without restart, S21 calibration with a drawing.',
+     '<b>Defaults</b>: battery 4.20 V full, 3.30 V empty; upper band limit 1300 MHz.',
+     'Help for the SD card: Settings &gt; Update, or unzip <a href="https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.0/help-en.zip">help-en.zip</a> (or <a href="https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.0/help-fr.zip">help-fr.zip</a>) at the root of the card.',
+     'Everything from 2.3 is included. Your settings and calibration are kept.']},
+   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.0'},
   {id:'2.3', file:'mini1300-2.3.bin', name:'2.3', by:'TomZ', tested:true,
    sha:'51f5c40a98c67e1a69d5da9ca82360102161424ce4f94a58162d53651f5e4b89',
-   desc:'Latest. Recommended for every Mini1300.',
+   desc:'Previous version, without the updates from GitHub.',
    more:{title:'What it adds over 1.0A and 1.05', items:[
      '<b>Screen</b>: new look on every screen (dark theme, smooth curves, large coloured SWR), no more flicker.',
      '<b>Built-in help</b>: the <b>?</b> key next to Home opens the page of the screen. Unzip <a href="https://github.com/thomz0r/mini1300-firmware/releases/download/v2.3/help-en.zip">help-en.zip</a> (or <a href="https://github.com/thomz0r/mini1300-firmware/releases/download/v2.3/help-fr.zip">help-fr.zip</a>) at the root of the SD card.',
