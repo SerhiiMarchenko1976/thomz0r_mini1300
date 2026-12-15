@@ -394,7 +394,7 @@ static const uint32_t cfg_ch_descr_table_num = sizeof(cfg_ch_descr_table) / size
 /*
 void CFG_Init_additions(void){// wk 21.01.2019
     CFG_SetParam(CFG_PARAM_BAND_FMIN, 100000ul);
-    CFG_SetParam(CFG_PARAM_BAND_FMAX, 600000000ul);
+    CFG_SetParam(CFG_PARAM_BAND_FMAX, 1300000000ul); //2.4 : le Mini1300 monte à 1300 MHz (était 600)
     CFG_SetParam(CFG_PARAM_SI5351_MAX_FREQ, 200000000ul);
     CFG_SetParam(CFG_PARAM_SI5351_CAPS, 3);
     CFG_SetParam(CFG_PARAM_TDR_VF, 66);
@@ -451,7 +451,7 @@ void CFG_Init(void)
     CFG_SetParam(CFG_PARAM_SCREENSHOT_FORMAT, 0);
 
     CFG_SetParam(CFG_PARAM_BAND_FMIN, 100000ul);
-    CFG_SetParam(CFG_PARAM_BAND_FMAX, 600000000ul);
+    CFG_SetParam(CFG_PARAM_BAND_FMAX, 1300000000ul); //2.4 : le Mini1300 monte à 1300 MHz (était 600)
     CFG_SetParam(CFG_PARAM_SI5351_MAX_FREQ, 200000000ul);
     CFG_SetParam(CFG_PARAM_SI5351_CAPS, 3);
     CFG_SetParam(CFG_PARAM_TDR_VF, 66);
