@@ -50,7 +50,8 @@ static void draw_info(const UPD_Status *s)
     if (s->fwNewer)
     {
         row(62, "", s->fwNote[0] ? s->fwNote : "", UI_TEXT1);
-        row(80, "", "Install it with the web flasher: thomz0r.github.io/mini1300-firmware", UI_TEXT2);
+        row(80, "", "", UI_TEXT1);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, X_LABEL, 80, "Install it with the web flasher: thomz0r.github.io/mini1300-firmware/flasher");
     }
     else
     {

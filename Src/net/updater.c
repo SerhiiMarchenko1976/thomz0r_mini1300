@@ -39,6 +39,7 @@ static void NET_Poll(void) {}
 #endif
 
 #define STATE_FILE   UPD_DIR "/STATE.TXT"
+#define STATE_MAGIC  "mini1300-state 2"
 #define LATEST_FILE  UPD_DIR "/LATEST.TXT"
 #define SOURCE_FILE  UPD_DIR "/SOURCE.TXT"
 #define TMP_FILE     UPD_DIR "/DL.TMP"
@@ -47,6 +48,7 @@ static void NET_Poll(void) {}
 #define MAX_FILES    600
 #define PATH_MAX_SD  40
 #define FILE_MAX     (4u * 1024u * 1024u)
+#define UPD_ERR_DIFF (-120)  /* reçu différent du manifeste */
 #define ROOTS_MIN    20     /* un paquet de racines doit en contenir au moins autant */
 
 typedef struct {
@@ -58,7 +60,7 @@ typedef struct {
 static char SDRAM_SECTION man[MAN_MAX + 1];
 static Entry SDRAM_SECTION inst[MAX_FILES];       /* d'après STATE.TXT */
 static int ninst;
-static uint8_t SDRAM_SECTION fbuf[8192];
+static uint8_t fbuf[8192] __attribute__((aligned(32)));   /* RAM interne (lectures SD par DMA) */
 
 static UPD_Status st;
 static UPD_ProgressFn progFn;
@@ -285,7 +287,7 @@ static void state_load(void)
     if (f_open(&f, STATE_FILE, FA_READ) != FR_OK)
         return;
     char line[160];
-    int n = 0;
+    int n = 0, first = 1;
     UINT br;
     while (f_read(&f, fbuf, sizeof(fbuf), &br) == FR_OK && br > 0)
         for (UINT i = 0; i < br; i++)
@@ -294,13 +296,21 @@ static void state_load(void)
             if (c == '\n')
             {
                 line[n] = 0;
-                state_line(line);
+                if (first && strcmp(line, STATE_MAGIC))
+                {   /* ancien format (2.4-dev, écritures parfois abîmées) : tout sera revérifié */
+                    f_close(&f);
+                    ninst = 0;
+                    return;
+                }
+                if (!first)
+                    state_line(line);
+                first = 0;
                 n = 0;
             }
             else if (c != '\r' && n < (int)sizeof(line) - 1)
                 line[n++] = c;
         }
-    if (n)
+    if (n && !first)
     {
         line[n] = 0;
         state_line(line);
@@ -337,6 +347,7 @@ static int state_save(void)
     mkdirs(STATE_FILE);
     if (f_open(&f, STATE_FILE, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
         return -1;
+    f_write(&f, STATE_MAGIC "\n", sizeof(STATE_MAGIC), &bw);
     for (int i = 0; i < ninst; i++)
     {
         char line[128];
@@ -381,6 +392,20 @@ typedef struct {
     mbedtls_sha256_context *sha;
 } Sink;
 
+static uint8_t stage[4096] __attribute__((aligned(32)));
+static uint32_t stageLen;
+
+static int stage_flush(FIL *f)
+{
+    UINT bw = 0;
+    if (!stageLen)
+        return 0;
+    FRESULT fr = f_write(f, stage, stageLen, &bw);
+    int ok = fr == FR_OK && bw == stageLen;
+    stageLen = 0;
+    return ok ? 0 : -1;
+}
+
 static int sink(void *ctx, const uint8_t *d, uint32_t n)
 {
     Sink *s = (Sink *)ctx;
@@ -391,11 +416,23 @@ static int sink(void *ctx, const uint8_t *d, uint32_t n)
         memcpy(s->buf + s->len, d, n);
     }
     else
-    {
-        UINT bw = 0;
-        if (f_write(s->f, d, n, &bw) != FR_OK || bw != n)
-            return -1;
+    {   /* écriture par blocs de 4 Ko alignés : le DMA de la carte SD lit des mots de 32 bits,
+           une adresse source non alignée donnait un fichier abîmé */
         mbedtls_sha256_update(s->sha, d, n);
+        while (n)
+        {
+            uint32_t k = sizeof(stage) - stageLen < n ? sizeof(stage) - stageLen : n;
+            memcpy(stage + stageLen, d, k);
+            stageLen += k;
+            d += k;
+            n -= k;
+            s->len += k;
+            if (stageLen == sizeof(stage) && stage_flush(s->f) != 0)
+                return -1;
+        }
+        st.dlDone = s->len;
+        st.dlTotal = HG_ContentLength();
+        return progress(0) ? -1 : 0;
     }
     s->len += n;
     st.dlDone = s->len;
@@ -416,7 +453,8 @@ static void err_msg(const char *what, int r)
         set_msg("Stopped.");
         return;
     }
-    snprintf(st.msg, sizeof(st.msg), "%s: %s", what, HG_ErrText(r));
+    snprintf(st.msg, sizeof(st.msg), "%s: %s", what,
+             r == UPD_ERR_DIFF ? "differs from the manifest (GitHub updating? try later)" : HG_ErrText(r));
     if (r == HG_ERR_CERT)
         snprintf(st.msg + strlen(st.msg), sizeof(st.msg) - strlen(st.msg), " (%lx%s)",
                  (unsigned long)HG_LastFlags(), HG_TimeKnown() ? "" : ", no NTP time");
@@ -439,7 +477,11 @@ static int fetch_file(const char *repo, const char *sd, uint32_t size, const cha
     Sink s = { 0 };
     s.f = &f;
     s.sha = &c;
+    stageLen = 0;
     int r = HG_Get(url, sink, &s, size);
+    if (r == 200 && stage_flush(&f) != 0)
+        r = HG_ERR_SINK;
+    stageLen = 0;
     f_close(&f);
     uint8_t h[32];
     char hx[65];
@@ -447,7 +489,9 @@ static int fetch_file(const char *repo, const char *sd, uint32_t size, const cha
     mbedtls_sha256_free(&c);
     hex(h, hx);
     if (r == 200 && (s.len != size || strcmp(hx, sha)))
-        r = HG_ERR_SHORT;      /* fichier différent du manifeste (dépôt en cours de mise à jour ?) */
+        r = UPD_ERR_DIFF;      /* fichier différent du manifeste (dépôt en cours de mise à jour ?) */
+    if (r == 200 && (sha_file(TMP_FILE, size, hx) != 0 || strcmp(hx, sha)))
+        r = HG_ERR_SINK;       /* relu sur la carte : différent de ce qui a été reçu */
     if (r == 200 && !strcmp(sd, HG_ROOTS_FILE))
     {   /* nouveau paquet de racines : vérifié en fin de session (UPD_Run), avant de remplacer l'ancien */
         f_unlink(ROOTS_NEW);
@@ -568,6 +612,15 @@ int UPD_Run(UPD_ProgressFn fn, int stopOnTouch)
         s.max = MAN_MAX;
         strcpy(st.dlName, "manifest.txt");
         r = HG_Get(url, sink, &s, MAN_MAX);
+        if (r == HG_ERR_CERT && HG_RootsFromSD() && !aborted)
+        {   /* ROOTS.PEM de la carte abîmé ou incomplet : nouvel essai avec les racines intégrées,
+               le manifeste réinstallera un ROOTS.PEM correct */
+            HG_UseBuiltinRoots();
+            st.roots = HG_RootsCount();
+            st.rootsSD = 0;
+            s.len = 0;
+            r = HG_Get(url, sink, &s, MAN_MAX);
+        }
         if (r != 200)
         {
             err_msg("Manifest", r);
