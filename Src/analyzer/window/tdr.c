@@ -373,30 +373,35 @@ static void TDR_DrawGraph(void)
     uint32_t lastz = Y0;
     uint32_t y;
     uint32_t z;
-    float w;
     normFactor=1.f;
     Zmax=600;// 600 Ohm
     if(TDR_Length==300) factor=2;
     else factor=1;
     for (i = 0; i*MaxTDR_Length/(TDR_Length*factor) <= WWIDTH+1; i++)
     {
-        if(variant==0)
-            y = Y0 - (int32_t)(time_domain[i] * normFactor * 90.f);
-        else if (variant==1){
-            w=time_domain[i]* normFactor;
-            if(w>=0)
-                y =(int32_t)( Y0 - (powf(w,1.f/3.f) * 90.f));
-            else {
-                w=-w;
-                y = (int32_t)(Y0 + (int32_t)(powf(w,1.f/3.f)  * 90.f));
-            }
-        }
-          //  z = Y0 - (int32_t)(step_response[i] * normFactor_SR * 90.f);
-            //z = Y0 - (int32_t)(log10f(Ztv[i]+1) * 25.88f);//logarithmic scale
-        if(Ztv[i] <= Zmax)
-            z = Y0 - (int32_t)(log10f(Ztv[i]) * 50.f - 49.5f);//logarithmic scale
-            //z = Y0 - (int32_t)((Ztv[i]/Zmax) * 90.f);//linear scale
-        else z=Y0-87;
+        //Dev : computed in float and clamped to the frame before the conversion to int
+        //(NaN or 3e38 in the buffers used to give coordinates billions of pixels away)
+        float td = time_domain[i] * normFactor;
+        float fy, fz;
+        if (!isfinite(td))
+            td = 0.f;
+        if(variant==1)
+            fy = (td >= 0.f) ? Y0 - powf(td, 1.f/3.f) * 90.f : Y0 + powf(-td, 1.f/3.f) * 90.f;
+        else
+            fy = Y0 - td * 90.f;
+        float zt = Ztv[i];
+        if (!isfinite(zt) || zt > Zmax)
+            fz = Y0 - 87;
+        else if (zt < 1.f)
+            fz = Y0 + 49.5f; //log10(Z) < 0: bottom of the Z scale
+        else
+            fz = Y0 - (log10f(zt) * 50.f - 49.5f);//logarithmic scale
+        if (fy < Y0 - 90) fy = Y0 - 90;
+        if (fy > Y0 + 90) fy = Y0 + 90;
+        if (fz < Y0 - 90) fz = Y0 - 90;
+        if (fz > Y0 + 90) fz = Y0 + 90;
+        y = (uint32_t)fy;
+        z = (uint32_t)fz;
 
         if (0 != i)
         {
@@ -742,6 +747,10 @@ void TDR_Proc(void)
     step_response = (float *)SDRH_malloc(sizeof(float) * NUMTDRSAMPLES * 2);
     Ztv = (float *)SDRH_malloc(sizeof(float) * NUMTDRSAMPLES * 2);
     freq_domain = (float complex *)SDRH_malloc(sizeof(float complex) * NUMTDRSAMPLES);
+    //Dev : these buffers were freed when leaving the screen and other screens may have
+    //used the memory since (NaN, 3e38...): redrawing the old scan from them hung the
+    //analyzer in TDR_DrawGraph (a line billions of pixels long). Start without a scan.
+    TDR_isScanned = 0;
 
     TDR_cursorChangeCount = 0;
     BSP_LCD_SelectLayer(1);
