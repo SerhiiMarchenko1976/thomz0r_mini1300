@@ -592,9 +592,21 @@ int UPD_Run(UPD_ProgressFn fn, int stopOnTouch)
         }
     }
 
+    TIO_SetIdle(idle);
+#ifndef HG_HOST_TEST
+    if (!HG_TimeKnown() && NTP_State() != NTP_DNS && NTP_State() != NTP_WAIT)
+    {   /* heure inconnue (case NTP décochée) : on la demande, pour vérifier les dates des certificats */
+        set_msg("Asking the time (NTP)...");
+        progress(1);
+        NTP_RequestQuiet();
+    }
+    uint32_t t0 = TICK();
+    while (!HG_TimeKnown() && (NTP_State() == NTP_DNS || NTP_State() == NTP_WAIT) && TICK() - t0 < 8000)
+        if (idle())
+            break;
+#endif
     set_msg("Connecting to GitHub...");
     progress(1);
-    TIO_SetIdle(idle);
     int r = HG_Begin();
     st.roots = HG_RootsCount();
     st.rootsSD = HG_RootsFromSD();
