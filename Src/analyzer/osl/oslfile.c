@@ -801,48 +801,68 @@ int OSL_CheckLoadZ(float complex *z)
 //usual step (connector moved during the scan). Points around the synthesizer mode changes
 //and the 150 MHz step change are skipped. Up to 500 MHz (weak signal above).
 //Returns the frequency of the biggest jump, 0 if none.
+//2.4.1 : a connector that moves gives one step much larger than the steps around it.
+//Not below 1 MHz (the frequency doubles there from one point to the next, the raw
+//signal changes a lot), not across the band changes of the synthesizer.
+static float osl_jump_step(int which, uint32_t i)
+{
+    COMPLEX a = (which == 0) ? osl_data[i].gshort : (which == 1) ? osl_data[i].gload : osl_data[i].gopen;
+    COMPLEX b = (which == 0) ? osl_data[i+1].gshort : (which == 1) ? osl_data[i+1].gload : osl_data[i+1].gopen;
+    float d = cabsf(b - a);
+    return isnan(d) ? 0.f : d;
+}
+
+static int osl_jump_skip(uint32_t i)
+{
+    uint32_t fsw1 = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ), fsw2 = 3 * fsw1;
+    uint32_t f0 = OSL_GetCalFreqByIdx(i), f1 = OSL_GetCalFreqByIdx(i + 1);
+    return f0 < 1000000ul ||
+           (f0 <= OSL_FREQUENCY_BORDER && f1 >= OSL_FREQUENCY_BORDER) ||
+           (f0 <= fsw1 + 1000000ul && f1 >= fsw1 - 1000000ul) ||
+           (f0 <= fsw2 + 1000000ul && f1 >= fsw2 - 1000000ul);
+}
+
 uint32_t OSL_JumpCheck(int which)
 {
     uint32_t n = OSL_NUM_VALID_ENTRIES;
-    uint32_t fsw1 = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ), fsw2 = 3 * fsw1;
     float sum = 0.f;
     uint32_t cnt = 0;
-    for (int pass = 0; pass < 2; pass++)
-    {
-        float thr = (cnt ? 15.f * sum / cnt : 0.f);
-        if (thr < 0.05f)
-            thr = 0.05f;
-        float worst = 0.f;
-        uint32_t fworst = 0;
-        for (uint32_t i = 0; i + 1 < n; i++)
+    for (uint32_t i = 0; i + 1 < n && OSL_GetCalFreqByIdx(i + 1) <= 500000000ul; i++)
+        if (!osl_jump_skip(i))
         {
-            uint32_t f0 = OSL_GetCalFreqByIdx(i), f1 = OSL_GetCalFreqByIdx(i + 1);
-            if (f1 > 500000000ul)
-                break;
-            if ((f0 <= OSL_FREQUENCY_BORDER && f1 >= OSL_FREQUENCY_BORDER) ||
-                (f0 <= fsw1 + 1000000ul && f1 >= fsw1 - 1000000ul) ||
-                (f0 <= fsw2 + 1000000ul && f1 >= fsw2 - 1000000ul))
-                continue;
-            COMPLEX a = (which == 0) ? osl_data[i].gshort : (which == 1) ? osl_data[i].gload : osl_data[i].gopen;
-            COMPLEX b = (which == 0) ? osl_data[i+1].gshort : (which == 1) ? osl_data[i+1].gload : osl_data[i+1].gopen;
-            float d = cabsf(b - a);
-            if (isnan(d))
-                continue;
-            if (pass == 0)
-            {
-                sum += d;
-                cnt++;
-            }
-            else if (d > thr && d > worst)
-            {
-                worst = d;
-                fworst = f1;
-            }
+            sum += osl_jump_step(which, i);
+            cnt++;
         }
-        if (pass == 1)
-            return fworst;
+    float thr = (cnt ? 15.f * sum / cnt : 0.f);
+    if (thr < 0.05f)
+        thr = 0.05f;
+    float worst = 0.f;
+    uint32_t fworst = 0;
+    for (uint32_t i = 0; i + 1 < n && OSL_GetCalFreqByIdx(i + 1) <= 500000000ul; i++)
+    {
+        if (osl_jump_skip(i))
+            continue;
+        float d = osl_jump_step(which, i);
+        if (d <= thr || d <= worst)
+            continue;
+        //the steps around it (up to 2 on each side)
+        float nb = 0.f;
+        for (int k = -2; k <= 2; k++)
+        {
+            int m = (int)i + k;
+            if (k == 0 || m < 0 || (uint32_t)m + 1 >= n)
+                continue;
+            float e = osl_jump_step(which, (uint32_t)m);
+            if (e > nb)
+                nb = e;
+        }
+        if (d > 4.f * nb)
+        {
+            worst = d;
+            fworst = OSL_GetCalFreqByIdx(i + 1);
+        }
     }
-    return 0;
+    return fworst;
 }
 
 int OSL_CheckStandard(int which, float complex *g1)

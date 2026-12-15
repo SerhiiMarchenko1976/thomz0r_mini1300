@@ -109,8 +109,8 @@ static void cal_text(int y, LCDColor c, const char *s)
 }
 
 static void cal_big(int y, LCDColor c, const char *s)
-{
-    FONT_Write(FONT_FRANBIG, c, UI_BG, 12, y, s);
+{   //2.4.1 : smaller font if the big one does not fit the screen
+    FONT_Write(FONT_GetStrPixelWidth(FONT_FRANBIG, s) > 456 ? FONT_FRAN : FONT_FRANBIG, c, UI_BG, 12, y, s);
 }
 
 //Waits for a touch on one of the buttons, returns its id
@@ -497,10 +497,6 @@ static void osl_drawing(int which)
     //the standard: knurled body, black band with its name
     int x0 = 96, x1 = 152, y0 = 52, y1 = 126;
     LCD_FillRoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), 6, steel);
-    for (int k = -60; k < 60; k += 6)
-    {   //knurling
-        LCD_Line(LCD_MakePoint(x0 + 4, y0 + 6 + (k > 0 ? 0 : -k / 3)), LCD_MakePoint(x0 + 4 + 18, y0 + 6 + 18), dark);
-    }
     for (int yy = y0 + 4; yy < y1 - 4; yy += 5)
     {
         LCD_Line(LCD_MakePoint(x0 + 3, yy), LCD_MakePoint(x0 + 9, yy + 5), dark);
@@ -643,11 +639,13 @@ static int osl_step(int which, int step)
             }
             else if (fjump)
             {
-                sprintf(s, "%s recorded, but the signal jumped", stdName[which]);
+                //2.4.1 : title on two lines, it was cut at the right
+                sprintf(s, "%s recorded,", stdName[which]);
                 cal_big(46, CAL_WARN, s);
-                sprintf(s, "at %.2f MHz: a connector may have moved during the scan.", fjump / 1e6f);
-                cal_text(80, LCD_WHITE, s);
-                cal_text(98, LCD_WHITE, "Tighten it and Redo. Keep it if nothing moved.");
+                sprintf(s, "but the signal jumped at %.2f MHz.", fjump / 1e6f);
+                FONT_Write(FONT_FRAN, CAL_WARN, UI_BG, 12, 80, s);
+                cal_text(100, LCD_WHITE, "A connector may have moved during the scan.");
+                cal_text(118, LCD_WHITE, "Tighten it and Redo. Keep it if nothing moved.");
             }
             else if (found < 0)
             {

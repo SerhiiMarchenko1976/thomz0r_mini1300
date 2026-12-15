@@ -554,6 +554,45 @@ extern void PrintOSLSize(void);
 
 // ================================================================================================
 // Main window procedure (never returns)
+//2.4.1 : no OSL calibration recorded -> a popup before the measuring screens.
+//Returns 1 to go on to the measurement, 0 when the user went to Settings > Calibration.
+static int calNagSeen = 0; //"OK, got it" pressed: not asked again until the next start
+static int CalNag(void)
+{
+    if (calNagSeen || (OSL_GetSelected() >= 0 && OSL_IsSelectedValid()))
+        return 1;
+    const int x0 = 50, y0 = 60, x1 = 430, y1 = 216;
+    LCD_FillRoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), 8, UI_BG);
+    LCD_RoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), 8, LCD_RGB(255, 167, 38));
+    FONT_Write(FONT_FRANBIG, LCD_RGB(255, 167, 38), UI_BG, x0 + 16, y0 + 10, "Device not calibrated");
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x0 + 16, y0 + 50, "Measurements may be wrong.");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x0 + 16, y0 + 70, "An OSL calibration needs the SHORT, OPEN, LOAD kit.");
+    UI_Button(x0 + 16, y1 - 50, 160, 36, "Go calibrate", FONT_FRAN, LCD_GREEN);
+    UI_Button(x1 - 176, y1 - 50, 160, 36, "OK, got it", FONT_FRAN, UI_ACCENT);
+    while (TOUCH_IsPressed());
+    for (;;)
+    {
+        LCDPoint pt;
+        Sleep(10);
+        if (!TOUCH_Poll(&pt) || pt.y < y1 - 50 || pt.y > y1 - 14)
+            continue;
+        if (pt.x >= x0 + 16 && pt.x <= x0 + 176)
+        {
+            TRACK_Beep(1);
+            while (TOUCH_IsPressed());
+            MenuCalibration(); //Settings > Calibration
+            return 0;
+        }
+        if (pt.x >= x1 - 176 && pt.x <= x1 - 16)
+        {
+            TRACK_Beep(1);
+            while (TOUCH_IsPressed());
+            calNagSeen = 1;
+            return 1;
+        }
+    }
+}
+
 void MainWnd(void)
 {
 //uint8_t i;
@@ -632,23 +671,28 @@ int counter11;
                 //LINE 1
                 case BTN_SINGLE :
                     HELP_SetTopic("SINGLE"); //2.3 : touche « ? » de la barre du bas
-                    Single_Frequency_Proc();
+                    if (CalNag())
+                        Single_Frequency_Proc();
                     break;
                 case BTN_SWEEP  :
                     HELP_SetTopic("SWEEP"); //2.3 : touche « ? » de la barre du bas
-                    PANVSWR2_Proc();
+                    if (CalNag())
+                        PANVSWR2_Proc();
                     break;
                 case BTN_MULTISWR :
                     HELP_SetTopic("MULTI"); //2.3 : touche « ? » de la barre du bas
-                    MultiSWR_Proc();
+                    if (CalNag())
+                        MultiSWR_Proc();
                     break;
                 case BTN_TUNESWR :
                     HELP_SetTopic("TUNE"); //2.3 : touche « ? » de la barre du bas
-                    Tune_SWR_Proc();
+                    if (CalNag())
+                        Tune_SWR_Proc();
                     break;
                 case BTN_TDR :
                     HELP_SetTopic("TDR"); //2.3 : touche « ? » de la barre du bas
-                    TDR_Proc();
+                    if (CalNag())
+                        TDR_Proc();
                     break;
 
                 //LINE 2
@@ -1485,14 +1529,11 @@ uint32_t fmax1,fmax2,fmax3,k;
 
 
 static const TEXTBOX_t tb_menu2[] = {
-    (TEXTBOX_t){.x0 = COL1, .y0 = 106, .text =  "OSL Calibration (with the kit)", .font = FONT_FRAN,.width = 440, .height = 26, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 150, 136), .cb = OSL_CalWnd , .cbparam = 1, .next = (void*)&tb_menu2[1] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 136, .text =    "HW Calibration (first run only!)", .font = FONT_FRAN,.width = 440, .height = 26, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 87, 34), .cb = OSL_CalErrCorr , .cbparam = 1, .next = (void*)&tb_menu2[2] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 166, .text =   "|S21| Gain Calibration for VNA", .font = FONT_FRAN,.width = 440, .height = 26, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = OSL_CalTXCorr , .cbparam = 1, .next = (void*)&tb_menu2[3] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 196, .text =  "Oscillator Test (Fmax)", .font = FONT_FRAN,.width = 440, .height = 26, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(63, 81, 181), .cb = OsciTest , .cbparam = 1, .next = (void*)&tb_menu2[4] },
+    //2.4.1 : 2x2 tiles, drawn by MenuCalibration_Tiles (hit rectangles here); HW calibration last, in red
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 116, .width = 225, .height = 48, .cb = OSL_CalWnd, .cbparam = 1, .next = (void*)&tb_menu2[1] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 116, .width = 225, .height = 48, .cb = OSL_CalTXCorr, .cbparam = 1, .next = (void*)&tb_menu2[2] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 170, .width = 225, .height = 48, .cb = OsciTest, .cbparam = 1, .next = (void*)&tb_menu2[3] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 170, .width = 225, .height = 48, .cb = OSL_CalErrCorr, .cbparam = 1, .next = (void*)&tb_menu2[4] },
     (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient à Settings*/, .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,},
 };
@@ -1503,7 +1544,7 @@ static void MenuCalibration_Text(void)
     static const char *txt[2] = {
         "Why calibrate? Calibration removes the errors of the analyzer, connectors and cable, so the SWR and impedance you read are true.",
         "Recalibrate when: you change the cable or adapter at the port, the temperature changes a lot, after a firmware update, or if a known 50 Ohm load no longer reads about 50 Ohm." };
-    int y = 34;
+    int y = 33;
     for (int p = 0; p < 2; p++)
     {
         const char *t = txt[p];
@@ -1526,12 +1567,45 @@ static void MenuCalibration_Text(void)
             memcpy(line, t, n);
             line[n] = 0;
             FONT_Write(FONT_FRAN, p ? UI_TEXT2 : UI_TEXT1, UI_BG, 10, y, line);
-            y += 17;
+            y += 16;
             t += n;
             while (*t == ' ')
                 t++;
         }
     }
+}
+
+//2.4.1 : the four calibration tiles, with their state
+static void MenuCalibration_Tile(int x, int y, LCDColor c, const char *name, const char *state)
+{
+    LCD_FillRoundRect(LCD_MakePoint(x, y), LCD_MakePoint(x + 224, y + 47), 6, c);
+    FONT_Write(FONT_FRAN, LCD_WHITE, c, x + 10, y + 5, name);
+    if (strcmp(state, "Not calibrated") == 0)
+    {   //in red, on a white label to be read on the green tile
+        int w = FONT_GetStrPixelWidth(FONT_FRAN, state);
+        LCD_FillRoundRect(LCD_MakePoint(x + 6, y + 24), LCD_MakePoint(x + 14 + w, y + 42), 4, LCD_WHITE);
+        FONT_Write(FONT_FRAN, LCD_RGB(211, 47, 47), LCD_WHITE, x + 10, y + 25, state);
+    }
+    else
+        FONT_Write(FONT_FRAN, LCD_WHITE, c, x + 10, y + 25, state);
+}
+
+static void MenuCalibration_Tiles(void)
+{
+    const LCDColor green = LCD_RGB(67, 160, 71), red = LCD_RGB(229, 57, 53);
+    char st[48], d[32];
+    if (OSL_GetSelected() >= 0 && OSL_IsSelectedValid())
+        sprintf(st, "Calibrated (file %s)", OSL_GetSelectedName());
+    else
+        strcpy(st, "Not calibrated");
+    MenuCalibration_Tile(10, 116, green, "OSL Calibration (with the kit)", st);
+    if (OSL_TXCorrDate(d))
+        sprintf(st, "Calibrated %s", d);
+    else
+        strcpy(st, "Not calibrated");
+    MenuCalibration_Tile(245, 116, green, "|S21| Gain Calibration (VNA)", st);
+    MenuCalibration_Tile(10, 170, green, "Oscillator Test", "Max frequency of the synthesizer");
+    MenuCalibration_Tile(245, 170, red, "HW Calibration", "First run or expert only!");
 }
 
 static void MenuCalibration(void){
@@ -1546,6 +1620,7 @@ static void MenuCalibration(void){
 //HW calibration menu
     TEXTBOX_Append(&menu2_ctx, (TEXTBOX_t*)tb_menu2);
     TEXTBOX_DrawContext(&menu2_ctx);
+    MenuCalibration_Tiles();
     InitVoltage();
  for(;;)
     {
@@ -1559,6 +1634,7 @@ static void MenuCalibration(void){
             HELP_SetTopic("CALIB"); //2.3 : touche « ? » à côté de Back
             MenuCalibration_Text();
             TEXTBOX_DrawContext(&menu2_ctx);
+    MenuCalibration_Tiles();
             if (rqExitR)
             {
                 rqExitR=false;
