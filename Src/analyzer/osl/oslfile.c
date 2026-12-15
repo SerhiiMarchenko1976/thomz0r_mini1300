@@ -1512,3 +1512,16 @@ float complex LC_OSL_CorrectZ(uint32_t fhz, float complex zMeasured)
     return g;
 }
 
+
+//2.4 : after USB Transfer the computer may have changed the calibration files: read them again
+void OSL_ReloadAll(void)
+{
+    int tx = osl_tx_loaded, lc = osl_lc_loaded;
+    osl_file_loaded = -1;
+    OSL_LoadErrCorr();
+    OSL_Select(CFG_GetParam(CFG_PARAM_OSL_SELECTED));
+    if (tx)
+        OSL_LoadTXCorr();
+    if (lc)
+        LC_OSL_LoadFromFile();
+}

@@ -41,6 +41,7 @@ int OSL_RestorePrevErrCorr(void);
 int OSL_ErrCorrFiles(void);
 int OSL_GetErrCorrAt(uint32_t fhz, float *db, float *deg);
 void OSL_LoadErrCorr(void);
+void OSL_ReloadAll(void); //2.4 : relit les fichiers de calibration (après USB Transfer)
 void OSL_ScanErrCorr(void(*progresscb)(uint32_t));
 void OSL_CorrectErr(uint32_t fhz, float *magdif, float *phdif);
 int32_t OSL_IsErrCorrLoaded(void);

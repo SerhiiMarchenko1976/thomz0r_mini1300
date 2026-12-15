@@ -7,7 +7,7 @@ Regroupe tous les réglages de l'appareil.
 - Accu Settings : seuils d'affichage de la batterie.
 - Date/Time : date, heure, fuseau horaire, mise à l'heure par Internet.
 - Snapshots : voir et supprimer les captures d'écran.
-- USB Transfer : la carte microSD devient un disque sur l'ordinateur. Pour en sortir, il faut redémarrer l'appareil.
+- USB Transfer : la carte microSD devient un disque sur l'ordinateur. Éjectez-le sur l'ordinateur, puis touchez Done.
 - Update : aide, manuels et certificats depuis GitHub, annonce d'un nouveau firmware.
 - Help : le sommaire de l'aide.
 - Home : retour au menu principal.

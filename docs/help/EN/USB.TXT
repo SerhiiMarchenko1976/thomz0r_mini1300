@@ -1,0 +1,11 @@
+# USB Transfer
+The SD card of the analyser becomes a drive on the computer.
+
+- Plug a USB cable into the USB HS port of the board, not into the ST-Link port.
+- Tap Start USB. While the screen says Waiting for the computer, check the cable and the port.
+- When it says Connected, the drive is on the computer: copy the help (HELP folder), get the snapshots and the .s1p files, back up the calibration (aa folder).
+- Measurements stop during the transfer.
+---
+## Leaving
+- First eject the drive on the computer, then tap Done.
+- The analyser takes its SD card back and reads the configuration, the calibration and the help again. No restart.

@@ -1,0 +1,11 @@
+# USB Transfer
+La carte SD de l'analyseur devient un disque sur l'ordinateur.
+
+- Branchez un câble USB sur le port USB HS de la carte, pas sur le port du ST-Link.
+- Touchez Start USB. Tant que l'écran dit Waiting for the computer, vérifiez le câble et le port.
+- Quand il dit Connected, le disque est sur l'ordinateur : copiez l'aide (dossier HELP), récupérez les captures et les fichiers .s1p, sauvegardez la calibration (dossier aa).
+- Les mesures s'arrêtent pendant le transfert.
+---
+## Pour quitter
+- Éjectez d'abord le disque sur l'ordinateur, puis touchez Done.
+- L'analyseur reprend sa carte SD et relit la configuration, la calibration et l'aide. Pas de redémarrage.

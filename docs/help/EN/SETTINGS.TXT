@@ -7,7 +7,7 @@ All the settings of the device.
 - Accu Settings: battery display thresholds.
 - Date/Time: date, time, time zone, setting the clock from the Internet.
 - Snapshots: view and delete screenshots.
-- USB Transfer: the microSD card becomes a disk on the computer. To leave this mode, restart the device.
+- USB Transfer: the microSD card becomes a disk on the computer. Eject it on the computer, then tap Done.
 - Update: help, manuals and certificates from GitHub, new firmware notice.
 - Help: the help contents.
 - Home: back to the main menu.

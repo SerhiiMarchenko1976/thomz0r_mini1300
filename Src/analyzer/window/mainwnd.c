@@ -110,14 +110,80 @@ static FILINFO fno;
 static int voltage;
 static bool rqExit1;
 
+//2.4 : USB Transfer in two steps (explanation, then transfer) and no restart when leaving:
+//the SD card is mounted again and the configuration, the calibration and the help are read again.
+static void usb_line(int y, const char *s, LCDColor c)
+{
+    FONT_Write(FONT_FRAN, c, UI_CARD, 18, y, s);
+}
+
+static int usb_intro(void)
+{
+    LCD_BeginFrame();
+    LCD_FillAll(UI_BG);
+    UI_HeaderH("USB Transfer", LCD_RGB(0, 188, 212), 479, 30);
+    LCD_FillRoundRect(LCD_MakePoint(4, 36), LCD_MakePoint(475, 230), 8, UI_CARD);
+    usb_line(44,  "The SD card becomes a drive on the computer.", UI_TEXT1);
+    usb_line(70,  "1. Plug a USB cable into the USB HS port of the", UI_TEXT1);
+    usb_line(88,  "    board (not the ST-Link port).", UI_TEXT1);
+    usb_line(114, "2. Tap Start USB: the drive appears on the computer.", UI_TEXT1);
+    usb_line(140, "3. Copy the help (HELP folder), get the snapshots and", UI_TEXT1);
+    usb_line(158, "    .s1p files, back up the calibration (aa folder).", UI_TEXT1);
+    usb_line(184, "4. Eject the drive on the computer, then tap Done.", UI_TEXT1);
+    usb_line(208, "Measurements stop during the transfer.", UI_TEXT2);
+    UI_ButtonSel(0, 238, 120, 34, "Back", FONT_FRAN, UI_BTN, 0);
+    UI_ButtonSel(330, 238, 150, 34, "Start USB", FONT_FRAN, LCD_GREEN, 0);
+    LCD_EndFrame();
+    LCDPoint pt;
+    for (;;)
+    {
+        Sleep(10);
+        if (!TOUCH_Poll(&pt))
+            continue;
+        while (TOUCH_IsPressed()) Sleep(10);
+        if (pt.y < 236)
+            continue;
+        if (pt.x < 76)
+            return 0;
+        if (pt.x >= 330)
+            return 1;
+    }
+}
+
+static void usb_state(int st)
+{
+    LCD_BeginFrame();
+    LCD_FillRoundRect(LCD_MakePoint(4, 36), LCD_MakePoint(475, 150), 8, UI_CARD);
+    if (st == USBD_STATE_CONFIGURED)
+    {
+        usb_line(48, "Connected", UI_GOOD);
+        usb_line(72, "The SD card is in use by the computer.", UI_TEXT1);
+    }
+    else
+    {
+        usb_line(48, "Waiting for the computer", UI_WARN);
+        usb_line(72, "Plug the cable into the USB HS port of the board.", UI_TEXT1);
+    }
+    usb_line(110, "When done: eject the drive on the computer,", UI_TEXT2);
+    usb_line(128, "then tap Done.", UI_TEXT2);
+    LCD_EndFrame();
+}
+
 static void USBD_Proc()
 {
     while(TOUCH_IsPressed());
+    HELP_SetTopic("USB");
+    if (!usb_intro())
+    {
+        HELP_SetTopic(0);
+        return;
+    }
 
-    //2.3 (maquette) : bandeau de titre et vrai bouton sur la zone de toucher (80..320, 200..240)
+    LCD_BeginFrame();
     LCD_FillAll(UI_BG);
-    UI_Header("USB storage access via USB HS port", LCD_RGB(0, 188, 212), 479);
-    UI_Button(80, 200, 240, 40, "Exit (Reset device)", FONT_FRANBIG, UI_EXIT);
+    UI_HeaderH("USB Transfer", LCD_RGB(0, 188, 212), 479, 30);
+    UI_ButtonSel(330, 238, 150, 34, "Done", FONT_FRAN, LCD_GREEN, 0);
+    LCD_EndFrame();
 
     FATFS_UnLinkDriver(SDPath);
     BSP_SD_DeInit();
@@ -129,24 +195,39 @@ static void USBD_Proc()
     USBD_Start(&USBD_Device);
 
     //USBD works in interrupts only, no need to leave CPU running in main.
+    int shown = -1;
     for(;;)
     {
         Sleep(50); //To enter low power if necessary
+        int st = USBD_Device.dev_state == USBD_STATE_CONFIGURED ? USBD_STATE_CONFIGURED : 0;
+        if (st != shown)
+        {
+            usb_state(st);
+            shown = st;
+        }
         LCDPoint coord;
         if (TOUCH_Poll(&coord))
         {
             while(TOUCH_IsPressed());
-            if (coord.x > 80 && coord.x < 320 && coord.y > 200 && coord.y < 240)
-            {
-                USBD_Stop(&USBD_Device);
-                USBD_DeInit(&USBD_Device);
-                BSP_LCD_DisplayOff();
-                BSP_SD_DeInit();
-                Sleep(100);
-                NVIC_SystemReset(); //Never returns
-            }
+            if (coord.x >= 330 && coord.y >= 236)
+                break;
         }
     }
+    //Done: give the SD card back to the analyser, without a restart
+    USBD_Stop(&USBD_Device);
+    USBD_DeInit(&USBD_Device);
+    BSP_SD_DeInit();
+    Sleep(100);
+    if (FATFS_LinkDriver(&SD_Driver, SDPath) != 0 || f_mount(&SDFatFs, (TCHAR const*)SDPath, 1) != FR_OK)
+    {   //should not happen: fall back to the old way
+        BSP_LCD_DisplayOff();
+        NVIC_SystemReset();
+    }
+    CFG_Init();          //configuration, maybe changed on the computer
+    BeepOn1 = CFG_GetParam(CFG_PARAM_BeepOn);
+    OSL_ReloadAll();     //calibration files
+    InitVoltage();
+    HELP_SetTopic(0);    //the help files are read again when opened
 }
 
 
