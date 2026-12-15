@@ -33,6 +33,7 @@ static uint32_t unixRx, tickRx;
 static volatile int fresh;
 static int autoDone;
 static uint32_t autoNext; /* prochaine demande automatique (tick) */
+static int quiet;        /* 2.4 : heure demandée pour TLS seulement, l'horloge n'est pas réglée */
 
 static void ntp_send(void)
 {
@@ -60,7 +61,7 @@ static void ntp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_a
         {
             unixRx = sec - NTP_1970 + (b[44] >= 0x80 ? 1 : 0);
             tickRx = HAL_GetTick();
-            fresh = 1;
+            fresh = !quiet;
             state = NTP_OK;
             autoNext = tickRx + 24ul * 3600ul * 1000ul; /* resynchronisation quotidienne (heure d'été) */
         }
@@ -94,8 +95,16 @@ static void dns_cb(const char *name, const ip_addr_t *ipaddr, void *arg)
         state = NTP_FAIL;
 }
 
+int NTP_RequestQuiet(void)
+{   /* 2.4 : l'heure sert à vérifier les dates des certificats, sans régler l'horloge (case NTP décochée) */
+    int r = NTP_Request();
+    quiet = 1;
+    return r;
+}
+
 int NTP_Request(void)
 {
+    quiet = 0;
     if (!NET_IsUp())
     {
         state = NTP_FAIL;
