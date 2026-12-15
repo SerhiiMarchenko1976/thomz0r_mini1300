@@ -814,6 +814,10 @@ static void ScanRX(int selector)
     deltaF=(BSVALUES[span] * 1000) / WWIDTH;
     MaxX=0;
     sel=0;
+    oldX=0.f; //Dev : was read uninitialised at the first point
+    float oldR=0.f;
+    uint32_t oldF=fstart;
+    uint32_t fpMax=0;
     k = CFG_GetParam(CFG_PARAM_PAN_NSCANS);
 
     int beforeDispTag = -1;
@@ -857,10 +861,18 @@ static void ScanRX(int selector)
         else{
             newX=cimagf(rx);
             absX=fabsf(newX);
-            if((sel==0)&&(newX>=0)&&(oldX<0)){// serial frequency of a quartz
-                Fs=freq1;
-                Rs=crealf(rx);
+            if((sel==0)&&(i>0)&&(newX>=0)&&(oldX<0)){// serial frequency of a quartz
+                //Dev : X = 0 interpolated between the two points (was: the point after it)
+                float t = -oldX / (newX - oldX);
+                Fs = oldF + (uint32_t)(t * (float)(freq1 - oldF) + 0.5f);
+                Rs = oldR + t * (crealf(rx) - oldR);
                 sel=1;
+            }
+            else if ((sel==1||sel==2)&&(newX<0)&&(oldX>=0)){// parallel frequency: X back below 0
+                //Dev : X = 0 interpolated between the two points (was: the point after max X)
+                float t = oldX / (oldX - newX);
+                Fp = oldF + (uint32_t)(t * (float)(freq1 - oldF) + 0.5f);
+                sel=3;
             }
             else if ((sel==1)||(sel==2)){
                 if(absX>MaxX){
@@ -870,8 +882,9 @@ static void ScanRX(int selector)
                 }
                 else if(sel==2){
                     if((newX<MaxX)&&(i==imax+1)){// first decrease of X
-                        Fp=freq1;
-                        sel=3;
+                        //Dev : only a fallback now (lossy crystal where X stays > 0);
+                        //the X = 0 crossing above, when found, is more precise
+                        fpMax=freq1;
                     }
                 }
             }
@@ -880,9 +893,13 @@ static void ScanRX(int selector)
         //Sleep(10);
         values[i] = rx;
         oldX=newX;
+        oldR=crealf(rx);
+        oldF=freq1;
         LCD_SetPixel(LCD_MakePoint(X0 + i, 135), LCD_BLUE);// progress line
         LCD_SetPixel(LCD_MakePoint(X0 + i, 136), LCD_BLUE);
     }
+    if (sel==2 && fpMax!=0)
+        Fp=fpMax; //Dev : no X = 0 crossing found, keep the old estimate
     FONT_Write(FONT_FRAN, LCD_RED, LCD_BLACK, 420, 0, "     ");
     GEN_SetMeasurementFreq(0);
     isMeasured = 1;

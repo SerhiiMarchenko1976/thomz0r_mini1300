@@ -143,78 +143,72 @@ void DSP_Init(void)
     }
 }
 
-//Filter array of floats with nm entries to remove outliers, and return mean
-//of the remaining entries that fall into 1 sigma interval.
-//In normal distribution, which is our case, 68% of entries fall into single
-//standard deviation range.
+//Filter array of floats with nm entries to remove outliers, and return the mean
+//of the remaining entries.
+//Dev : the old filter kept only the entries within +/-0.75 sigma of the mean (about
+//half of them, so a noisier result than a plain mean) and asked for a new measurement
+//when less than half were kept, which happened for most measurements with 5 scans or
+//more (up to 3 retries: 1.6 to 1.9 times more samples taken). Now: entries further than
+//3 sigma from the median are dropped, sigma being estimated from the median absolute
+//deviation (1.4826 * MAD), which a single outlier cannot inflate. No retry is asked.
 static float DSP_FilterArray(float* arr, int nm, int doRetries)
 {
-    int i;
-    int counter;
-    float result;
-    float low;
-    float high;
-    float deviation;
-    float mean;
+    int i, j;
+    float tmp[MAXNMEAS];
+    (void)doRetries;
 
     if (nm <= 0)
         return 0.0f;
     else if (nm > MAXNMEAS)
         nm = MAXNMEAS;
 
-    //Calculate mean
-    mean = 0.0f;
-    for (i = 0; i < nm; i++)
-        mean += arr[i];
-    mean /= nm;
-
-    if (nm < 5)
+    if (nm < 3)
     {//Simple case. Just return mean.
-        return mean;
+        float mean = 0.0f;
+        for (i = 0; i < nm; i++)
+            mean += arr[i];
+        return mean / nm;
     }
-    //============================
-    // Filtering outliers
-    //============================
 
-    //Calculate standard deviation (sigma)
-    deviation = 0.0f;
+    //Median (insertion sort of a copy, nm <= 20)
     for (i = 0; i < nm; i++)
     {
-        float t = arr[i] - mean;
-        t  = t * t;
-        deviation += t;
+        float v = arr[i];
+        for (j = i; j > 0 && tmp[j - 1] > v; j--)
+            tmp[j] = tmp[j - 1];
+        tmp[j] = v;
     }
-    deviation = sqrtf(deviation / nm);
+    float median = (nm & 1) ? tmp[nm / 2] : 0.5f * (tmp[nm / 2 - 1] + tmp[nm / 2]);
 
-    //Calculate mean of entries within part of standard deviation range
-    low = mean - deviation * 0.75;
-    high = mean + deviation * 0.75;
-
-    counter = 0;
-    result = 0.0f;
+    //Median absolute deviation
     for (i = 0; i < nm; i++)
     {
-        if (arr[i] >= low && arr[i] <= high)
+        float v = fabsf(arr[i] - median);
+        for (j = i; j > 0 && tmp[j - 1] > v; j--)
+            tmp[j] = tmp[j - 1];
+        tmp[j] = v;
+    }
+    float mad = (nm & 1) ? tmp[nm / 2] : 0.5f * (tmp[nm / 2 - 1] + tmp[nm / 2]);
+    float limit = 3.0f * 1.4826f * mad + 1e-4f * fabsf(median) + 1e-9f; //floor: MAD can be 0 when most entries are equal
+
+    float result = 0.0f;
+    int counter = 0;
+    for (i = 0; i < nm; i++)
+    {
+        if (fabsf(arr[i] - median) <= limit)
         {
             result += arr[i];
             counter++;
         }
     }
-    if (doRetries && counter < nm/2)
-    {
-        return 0.0;
-    }
     if (counter == 0)
-    {//Oops! Nothing falls into the range, so let's simply return mean
-        return mean;
-    }
-    result /= counter;
-    return result;
+        return median;
+    return result / counter;
 }
 
 //Same as DSP_FilterArray, but for angles in radians: samples are first unwrapped
 //around the first one so that values on both sides of +/-pi are averaged correctly,
-//then the result is wrapped back into (-pi, pi]. Returns 0.0 to ask for a retry.
+//then the result is wrapped back into (-pi, pi].
 static float DSP_FilterPhase(float* arr, int nm, int doRetries)
 {
     int i;
@@ -232,8 +226,6 @@ static float DSP_FilterPhase(float* arr, int nm, int doRetries)
             arr[i] += 2 * M_PI;
     }
     float res = DSP_FilterArray(arr, nm, doRetries);
-    if (res == 0.0f)
-        return res;
     if (res > M_PI)
         res -= 2 * M_PI;
     else if (res <= -M_PI)
@@ -300,8 +292,8 @@ REMEASURE:
     mag_v = DSP_FilterArray(mag_v_buf, nMeasurements, retries);
     mag_i = DSP_FilterArray(mag_i_buf, nMeasurements, retries);
     phdif = DSP_FilterPhase(phdif_buf, nMeasurements, retries);
-    if ((mag_v == 0.0f || mag_i == 0.0f || phdif == 0.0f) && retries > 0)
-    {//need to measure again : too much noise detected
+    if ((mag_v == 0.0f || mag_i == 0.0f) && retries > 0)
+    {//need to measure again : no signal (dev : the filter no longer asks for retries)
         retries--;
         goto REMEASURE;
     }
@@ -379,8 +371,8 @@ REMEASURE:
     mag_v = DSP_FilterArray(mag_v_buf, nMeasurements, retries);
     mag_i = DSP_FilterArray(mag_i_buf, nMeasurements, retries);
     phdif = DSP_FilterPhase(phdif_buf, nMeasurements, retries);
-    if ((mag_v == 0.0f || mag_i == 0.0f || phdif == 0.0f) && retries > 0)
-    {//need to measure again : too much noise detected
+    if ((mag_v == 0.0f || mag_i == 0.0f) && retries > 0)
+    {//need to measure again : no signal (dev : the filter no longer asks for retries)
         retries--;
         goto REMEASURE;
     }
@@ -471,8 +463,8 @@ REMEASURE:
     mag_v = DSP_FilterArray(mag_v_buf, nMeasurements, retries);
     mag_i = DSP_FilterArray(mag_i_buf, nMeasurements, retries);
     phdif = DSP_FilterPhase(phdif_buf, nMeasurements, retries);
-    if ((mag_v == 0.0f || mag_i == 0.0f || phdif == 0.0f) && retries > 0)
-    {//need to measure again : too much noise detected
+    if ((mag_v == 0.0f || mag_i == 0.0f) && retries > 0)
+    {//need to measure again : no signal (dev : the filter no longer asks for retries)
         retries--;
         goto REMEASURE;
     }
@@ -570,8 +562,8 @@ void DSP_MeasureTrack(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeas
 */
     //phdif = DSP_FilterArray(phdif_buf, nMeasurements, retries);
     /*
-    if ((mag_v == 0.0f || mag_i == 0.0f || phdif == 0.0f) && retries > 0)
-    {//need to measure again : too much noise detected
+    if ((mag_v == 0.0f || mag_i == 0.0f) && retries > 0)
+    {//need to measure again : no signal (dev : the filter no longer asks for retries)
         retries--;
         goto REMEASURE;
     }

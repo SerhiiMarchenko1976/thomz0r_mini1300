@@ -119,16 +119,25 @@ int i, fstep, maxCount;
     else if(TDR_Length==150) fstep=500000;
     else fstep=1000000;
 
+    float complex g1 = 0.f, g2 = 0.f; //Raw G of the first two points, to estimate G at DC
     for (i = 1; i < maxCount; i++)
     {
         uint32_t freqHz = i * fstep;
         DSP_Measure(freqHz, 1, 1, CFG_GetParam(CFG_PARAM_PAN_NSCANS));
         float complex G = OSL_GFromZ(DSP_MeasuredZ(), (float)CFG_GetParam(CFG_PARAM_R0));
+        if (i == 1)
+            g1 = G;
+        else if (i == 2)
+            g2 = G;
         if(TDR_Length==300){
+            //Dev : 512 points on a 256-entry half window. Odd points lie between entries
+            //i/2 and i/2+1 (was i/2-1 and i/2, which read halfKBDwnd[-1] for i = 1).
             if(i%2==0)
                 freq_domain[i] = G * halfKBDwnd[i/2];
+            else if (i/2 + 1 < (int)(sizeof(halfKBDwnd) / sizeof(halfKBDwnd[0])))
+                freq_domain[i] = G * (halfKBDwnd[i/2]+halfKBDwnd[i/2+1])/2.0f;
             else
-                freq_domain[i] = G * (halfKBDwnd[i/2]+halfKBDwnd[i/2-1])/2.0f;
+                freq_domain[i] = G * halfKBDwnd[i/2];
         }
         else freq_domain[i] = G * halfKBDwnd[i];
         LCD_SetPixel(LCD_MakePoint(X0 + i/2 + 72, 145), UI_ACCENT);
@@ -138,33 +147,45 @@ int i, fstep, maxCount;
     }
     GEN_SetMeasurementFreq(0);
 
+    //Dev : G at DC (bin 0) is not measured. It used to be forced to 0, which made the
+    //step response drift back to 0 (hence the old |difference| integration trick).
+    //G(0) is real: extrapolate magnitude and unwrapped phase linearly from the first
+    //two points (a line mostly turns the phase), then keep the real part.
+    {
+        float m0 = 2.f * cabsf(g1) - cabsf(g2);
+        if (m0 < 0.f) m0 = 0.f;
+        if (m0 > 1.f) m0 = 1.f;
+        float p1 = cargf(g1);
+        float dp = cargf(g2) - p1;
+        if (dp > (float)M_PI) dp -= 2.f * (float)M_PI;
+        else if (dp < -(float)M_PI) dp += 2.f * (float)M_PI;
+        freq_domain[0] = m0 * cosf(p1 - dp) * halfKBDwnd[0] + 0.fi; //imaginary part = Nyquist bin = 0
+    }
+
     // Do IRFFT
     arm_rfft_fast_instance_f32 S;
     arm_rfft_fast_init_f32(&S, maxCount*2);
     arm_rfft_fast_f32(&S, (float32_t*)freq_domain, time_domain, 1);
 
-    //Time domain data is in rfft_input now
-    //Normalize
+    //Time domain data (impulse response, sum = G at DC) is in time_domain now.
+    //Dev : the step response is the running sum of the impulse response (as in
+    //NanoVNA-Saver). It starts 4 samples before t = 0 (end of the circular buffer)
+    //to keep the part of the t = 0 peak that the window spreads to negative times.
+    int n2 = maxCount * 2;
+    float acc = 0.f;
+    for (i = n2 - 4; i < n2; i++)
+        acc += time_domain[i];
     Zmax=max1 = -9999999.f;
     float max_SR = -9999999.f;
-    for (i = 0; i < maxCount*2; i++)
+    for (i = 0; i < n2; i++)
     {
-        time_domain[i] *= KBD_td_factor; //Normalization to compensate windowing
+        acc += time_domain[i];
+        step_response[i] = acc;
+        time_domain[i] *= KBD_td_factor; //Normalization to compensate windowing (impulse display)
         d = fabs(time_domain[i]);
         if (d > max1){
             max1 = d;
             max_idx=i;
-        }
-        if (i != 0){
-            if ((time_domain[i-1]+time_domain[i]) >= 0){
-                step_response[i] = step_response[i-1] + fabs((time_domain[i] - time_domain[i-1]) * 0.5f);
-            }
-            else{
-                step_response[i] = step_response[i-1] - fabs((time_domain[i] - time_domain[i-1]) * 0.5f);
-            }
-        }
-        else{
-            step_response[i] = (time_domain[i] * 0.5f);
         }
 
         if(step_response[i] >= 1.f)
@@ -173,16 +194,12 @@ int i, fstep, maxCount;
             step_response[i] = -0.99999f;
 
         c = fabs(step_response[i]);
-            if (c > max_SR){
-                max_SR = c;
-            }
+        if (c > max_SR){
+            max_SR = c;
+        }
 
         // calculate Z of the cable
         e=Ztv[i] = Z0 * (1.f + step_response[i])/(1.f - step_response[i]);
-        if(e < 0.f){
-            e=-e;
-            Ztv[i]=e;
-        }
         if(e > 2999.f)
             Ztv[i] = 2999.f;
 
