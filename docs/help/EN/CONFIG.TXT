@@ -1,16 +1,13 @@
 # Configuration
-Editor for every parameter of the device.
+All the settings, grouped in pages.
 
 ## How to use it
-- < Prev param and Next param > go through the parameters.
-- The < and > arrows change the value.
-- Save and exit saves; Cancel and exit discards.
-- Some parameters need a restart.
+- Each line says what the setting does. The < and > arrows change the value. Keep a finger on an arrow to go faster.
+- Under the value, def. is the factory value. A changed value is shown in orange.
+- < Page and Page > go through the pages: Measurement, Calibration, Tools and files, Screen and sound.
+- The Expert pages hold hardware values (Si5351, bridge, band limits, serial port). They open after a confirmation: change them only if you know why.
 ---
-## Useful parameters
-- OSL_SELECTED: active calibration set (A, B, C...), one per cable or fixture.
-- Z0: reference impedance.
-- OSL_RLOAD, OSL_RSHORT, OSL_ROPEN: values of the kit standards.
-- MEAS_NSCANS, PAN_NSCANS: averaging (accuracy against speed).
-- CABLE_LEN: length of cable to compensate, in cm.
-- SCREENSHOT_FORMAT: BMP or PNG.
+## Buttons
+- Save keeps the changes. Back forgets them.
+- Reset puts back the factory values: of this page, or of all the settings. Calibration files, the clock and the battery calibration are kept. Press Save to apply.
+- Some Expert settings restart the device when saved.

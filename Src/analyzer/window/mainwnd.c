@@ -1360,32 +1360,31 @@ static void MenuUpdate(void)
 }
 
 static const TEXTBOX_t tb_menu1[] = {
-    (TEXTBOX_t){.x0 = 30, .y0 = 42, .text =  " Colours/Beep ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(156, 39, 176), .cb = Colours , .cbparam = 1, .next = (void*)&tb_menu1[1] },
-    (TEXTBOX_t){.x0 = 30, .y0 = 80, .text =  " Configuration ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(33, 150, 243), .cb = CFG_ParamWnd , .cbparam = 1, .next = (void*)&tb_menu1[2] },
-    (TEXTBOX_t){.x0 = 30, .y0 = 118, .text =    " Calibration  ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 150, 136), .cb = MenuCalibration , .cbparam = 1, .next = (void*)&tb_menu1[3] },
-    (TEXTBOX_t){.x0 = 30, .y0 = 156, .text =  " DSP ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(103, 58, 183), .cb = FFTWND_Proc , .cbparam = 1, .next = (void*)&tb_menu1[4] },
+    //2.4 : Colours/Beep retiré (Beep et épaisseur des courbes dans Configuration, page 4)
+    (TEXTBOX_t){.x0 = 30, .y0 = 42, .text =  " Configuration ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(33, 150, 243), .cb = CFG_ParamWnd , .cbparam = 1, .next = (void*)&tb_menu1[1] },
+    (TEXTBOX_t){.x0 = 30, .y0 = 80, .text =    " Calibration  ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 150, 136), .cb = MenuCalibration , .cbparam = 1, .next = (void*)&tb_menu1[2] },
+    (TEXTBOX_t){.x0 = 30, .y0 = 118, .text =  " DSP ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(103, 58, 183), .cb = FFTWND_Proc , .cbparam = 1, .next = (void*)&tb_menu1[3] },
     (TEXTBOX_t){ .x0 = 250, .y0 = 42, .text = " Accu Settings ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(139, 195, 74) /*2.3 maquette : vert clair, le vert franc reste plein (était 76,175,80)*/, .cb = MenuAccu , .cbparam = 1,.next = (void*)&tb_menu1[5]},
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(139, 195, 74) /*2.3 maquette : vert clair, le vert franc reste plein (était 76,175,80)*/, .cb = MenuAccu , .cbparam = 1,.next = (void*)&tb_menu1[4]},
     (TEXTBOX_t){ .x0 = 250, .y0 = 80, .text = " Date/Time ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = MenuRTC , .cbparam = 1,.next = (void*)&tb_menu1[6]},
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = MenuRTC , .cbparam = 1,.next = (void*)&tb_menu1[5]},
 
     (TEXTBOX_t){ .x0 = 250, .y0 = 118, .text = "Snapshots", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(63, 81, 181), .cb = Reload_Proc, .cbparam = 1,.next = (void*)&tb_menu1[7]},
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(63, 81, 181), .cb = Reload_Proc, .cbparam = 1,.next = (void*)&tb_menu1[6]},
 
     (TEXTBOX_t){ .x0 = 250, .y0 = 156, .text = "USB Transfer", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 172, 193), .cb = USBD_Proc , .cbparam = 1,.next = (void*)&tb_menu1[8]},
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 172, 193), .cb = USBD_Proc , .cbparam = 1,.next = (void*)&tb_menu1[7]},
 
     (TEXTBOX_t){ .x0 = 30, .y0 = 234, .text = "Home", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,.next = (void*)&tb_menu1[9]},
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,.next = (void*)&tb_menu1[8]},
     //2.3 : aide générale (sommaire, choix de la langue)
     (TEXTBOX_t){ .x0 = 250, .y0 = 194, .text = "Help", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_ACCENT, .cb = HelpIndex, .cbparam = 0, .next = (void*)&tb_menu1[10]},
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_ACCENT, .cb = HelpIndex, .cbparam = 0, .next = (void*)&tb_menu1[9]},
     //2.4 : mises à jour depuis GitHub
-    (TEXTBOX_t){ .x0 = 30, .y0 = 194, .text = "Update", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 30, .y0 = 156, .text = "Update", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 137, 123), .cb = MenuUpdate, .cbparam = 0,},
 };
 

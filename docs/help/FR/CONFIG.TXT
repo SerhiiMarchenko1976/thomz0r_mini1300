@@ -1,16 +1,13 @@
 # Configuration
-Éditeur de tous les paramètres de l'appareil.
+Tous les réglages, rangés par pages.
 
 ## Utilisation
-- < Prev param et Next param > parcourent les paramètres.
-- Les flèches < et > changent la valeur.
-- Save and exit enregistre ; Cancel and exit abandonne.
-- Certains paramètres demandent un redémarrage.
+- Chaque ligne dit à quoi sert le réglage. Les flèches < et > changent la valeur. Gardez le doigt sur une flèche pour aller plus vite.
+- Sous la valeur, def. est la valeur d'usine. Une valeur modifiée s'affiche en orange.
+- < Page et Page > passent d'une page à l'autre : Measurement, Calibration, Tools and files, Screen and sound.
+- Les pages Expert contiennent les valeurs matérielles (Si5351, pont, limites de bande, port série). Elles s'ouvrent après une confirmation : ne les changez que si vous savez pourquoi.
 ---
-## Paramètres utiles
-- OSL_SELECTED : jeu d'étalonnage actif (A, B, C...), un par câble ou montage.
-- Z0 : impédance de référence.
-- OSL_RLOAD, OSL_RSHORT, OSL_ROPEN : valeurs des étalons du kit.
-- MEAS_NSCANS, PAN_NSCANS : moyennage (précision contre vitesse).
-- CABLE_LEN : longueur du câble à compenser, en cm.
-- SCREENSHOT_FORMAT : BMP ou PNG.
+## Boutons
+- Save garde les changements. Back les oublie.
+- Reset remet les valeurs d'usine : de cette page, ou de tous les réglages. Les fichiers de calibration, l'heure et la calibration de la batterie sont gardés. Appuyez sur Save pour appliquer.
+- Certains réglages Expert redémarrent l'appareil à l'enregistrement.

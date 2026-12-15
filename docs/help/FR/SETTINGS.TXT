@@ -1,8 +1,7 @@
 # Settings (réglages)
 Regroupe tous les réglages de l'appareil.
 
-- Colours/Beep : fond sombre ou clair, traits fins ou épais, bip des touches.
-- Configuration : tous les paramètres, un par un.
+- Configuration : tous les réglages par pages, avec leur valeur d'usine ; aussi le bip des touches et l'épaisseur des courbes.
 - Calibration : les étalonnages (OSL, matériel, S21, test de l'oscillateur).
 - DSP : spectre du signal reçu par la carte de mesure (diagnostic).
 - Accu Settings : seuils d'affichage de la batterie.
