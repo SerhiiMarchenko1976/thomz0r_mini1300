@@ -216,10 +216,10 @@ void SMITH_DrawG(int index, float complex G, LCDColor color)
             LCD_SetPixel(LCD_MakePoint(centerx + xoffset, centery + yoffset), color);
         }
         else
-        {   //2.3 : trait lissé, plus épais avec Fat Lines
+        {   //2.3 : trait lissÃ©
             LCD_LineAA((float)centerx + lastfx, (float)centery + lastfy,
                        (float)centerx + crealf(G) * lastradius, (float)centery - cimagf(G) * lastradius,
-                       color, FatLines ? 2.4f : 1.6f);
+                       color, 1.6f);
         }
     }
     lastfx = crealf(G) * lastradius;

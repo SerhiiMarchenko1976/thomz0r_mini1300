@@ -42,7 +42,7 @@ Noms de fichiers : format court 8.3, en majuscules (la carte est lue sans noms l
 ## Pages (un fichier par écran)
 
 MAIN, SETTINGS, INDEX (sommaire, Settings > Help > Open help), SINGLE, SWEEP, MULTI, TUNE, S21, FINDFREQ,
-QUARTZ, TDR, LCMETER, AUDIODSP, VOICE, RFGEN, WSPR, SNAPSHOT, COLOURS, ACCU, CONFIG, DATETIME, CALIB,
+QUARTZ, TDR, LCMETER, AUDIODSP, VOICE, RFGEN, WSPR, SNAPSHOT, ACCU, CONFIG, DATETIME, CALIB,
 OSL, HWCAL, S21CAL, OSCTEST, FFT (Settings > DSP), PANFREQ (pavé de fréquence), UPDATE (Settings > Update).
 
 ## Fabriquer les paquets

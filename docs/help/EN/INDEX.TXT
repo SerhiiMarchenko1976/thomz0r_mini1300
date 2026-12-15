@@ -22,4 +22,4 @@ Settings > Update downloads every language from GitHub. You can also copy a fold
 - L/C Meter: coils and capacitors
 - Audio DSP, Voice Keyer: audio for the station
 - RF Gen., WSPR/FT8: generator and beacon
-- Settings: colours, configuration, calibration, battery, date and time, snapshots, update
+- Settings: configuration, calibration, battery, date and time, snapshots, USB transfer, update

@@ -17,9 +17,6 @@ const char *g_aa_dir = "/aa";
 static const char *g_cfg_dir = "/aa/config";
 static const char *g_cfg_fpath = "/aa/config/config.bin";
 const char *g_cfg_osldir = "/aa/osl";
-static uint32_t resetRequired = 0;
- uint8_t ColourSelection;
- bool FatLines;
  int BeepOn1;
  uint32_t rqExit;
  uint32_t BackGrColor;
@@ -53,7 +50,6 @@ typedef struct
     CFG_PARAM_TYPE_t type;             //Parameter value type, see CFG_PARAM_TYPE_t
     const char *dstring;               //Detailed description of the parameter
     uint32_t repeatdelay;              //Nonzero if continuous tap of value should be detected. Number of ms to sleep between callbacks
-    uint32_t (*isvalid)(void);         //Optional callback that can be defined. This function should return zero if parameter should not be displayed.
     uint32_t resetRequired;            //Nonzero if reset is required to apply parameter
 } CFG_CHANGEABLE_PARAM_DESCR_t;
 
@@ -84,16 +80,7 @@ static uint32_t isADF4351(void)
 }
 */
 
-static uint32_t isShowHidden(void)
-{
-    return 1 == CFG_GetParam(CFG_PARAM_SHOW_HIDDEN);
-}
 
-static uint32_t isShowHiddenSi(void)
-{
-    //return (1 == CFG_GetParam(CFG_PARAM_SHOW_HIDDEN)) && (CFG_SYNTH_SI5351 == CFG_GetParam(CFG_PARAM_SYNTH_TYPE));
-    return (1 == CFG_GetParam(CFG_PARAM_SHOW_HIDDEN));
-}
 //Array of user changeable parameters descriptors
 static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
 {
@@ -116,7 +103,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .strvalues = CFG_SARR("Si5351A", "2x ADF4350", "2x ADF4351", "Si5338A"),
         .type = CFG_PARAM_T_U32,
         .dstring = "Frequency synthesizer type used.",
-        .isvalid = isShowHidden,
         .resetRequired = 1,
     },
 */
@@ -135,7 +121,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .values = CFG_IARR(25000000ul, 26000000ul, 27000000ul, 30000000ul, 32000000ul, 33000000ul ),
         .type = CFG_PARAM_T_U32,
         .dstring = "Si5351 XTAL frequency, Hz",
-        .isvalid = isShowHiddenSi,
     },
     {
         .id = CFG_PARAM_SI5351_BUS_BASE_ADDR,
@@ -145,14 +130,12 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .strvalues = CFG_SARR("Autodetect", "C0h", "C4h", "CEh"),
         .type = CFG_PARAM_T_U8,
         .dstring = "Si5351 i2c bus base address (default C0h)",
-        .isvalid = isShowHiddenSi,
     },
     {
         .id = CFG_PARAM_SI5351_CORR,
         .idstring = "SI5351_CORR",
         .type = CFG_PARAM_T_S16,
         .dstring = "Si5351 XTAL frequency correction, Hz",
-        .isvalid = isShowHiddenSi,
         .repeatdelay = 2,   // Modifed for more speed adjust
     },
     {
@@ -163,7 +146,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .strvalues = CFG_SARR("160 MHz", "200 MHz", "260 MHz", "270 MHz", "280 MHz", "290 MHz"),
         .values = CFG_IARR(160000000ul, 200000000ul, 260000000ul, 270000000ul, 280000000ul, 290000000ul),
         .dstring = "Maximum frequency that Si5351 can output (160/200/270/280/290 MHz)",
-        .isvalid = isShowHiddenSi,
     },
     {
         .id = CFG_PARAM_SI5351_CAPS,
@@ -173,7 +155,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .strvalues = CFG_SARR("6 pF", "8 pF", "10 pF"),
         .values = CFG_IARR(1, 2, 3),
         .dstring = "Crystal Internal Load Capacitance. Recalibrate F if changed.",
-        .isvalid = isShowHiddenSi,
         .resetRequired = 1
     },
     {
@@ -249,7 +230,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .values = CFG_IARR(0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30),
         .type = CFG_PARAM_T_U8,
         .dstring = "Linear audio inputs attenuation, dB. Requires reset.",
-        .isvalid = isShowHidden,
         .resetRequired = 1
     },
     {
@@ -259,7 +239,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .values = (int32_t*)CFG_FARR(1.f, 2.f, 5.1f, 10.f),
         .type = CFG_PARAM_T_F32,
         .dstring = "Bridge Rm value, Ohm",
-        .isvalid = isShowHidden
     },
     {
         .id = CFG_PARAM_BRIDGE_RADD,
@@ -268,7 +247,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .values = (int32_t*)CFG_FARR(33.f, 51.f, 75.f, 100.f, 120.f, 150.f, 200.f),
         .type = CFG_PARAM_T_F32,
         .dstring = "Bridge Radd value, Ohm",
-        .isvalid = isShowHidden
     },
     {
         .id = CFG_PARAM_PAN_CENTER_F,
@@ -287,7 +265,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .strvalues = CFG_SARR("COM1 (ST-Link)", "COM2 (on the shield)"),
         .type = CFG_PARAM_T_U32,
         .dstring = "Select serial port to be used for remote control. Requires reset.",
-        .isvalid = isShowHidden,
         .resetRequired = 1
     },
     {
@@ -297,7 +274,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .values = CFG_IARR(9600, 19200, 38400, 57600, 115200),
         .type = CFG_PARAM_T_U32,
         .dstring = "Serial port baudrate. Requires reset.",
-        .isvalid = isShowHidden,
         .resetRequired = 1
     },
     {
@@ -334,7 +310,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .nvalues = 5,// ** WK **
         .values = CFG_IARR(100000ul, 200000ul, 300000ul, 400000ul, 500000ul),// ** WK **
         .strvalues = CFG_SARR("100 kHz", "200 kHz*", "300 kHz*", "400 kHz*", "500 kHz*"),// ** WK **
-        .isvalid = isShowHidden,
         .dstring = "Lower frequency band limit. If changed, full recalibration is required.",
         .resetRequired = 1
     },
@@ -347,7 +322,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
                             590000000ul, 600000000ul, 810000000ul, 870000000ul, 1000000000ul, 1300000000ul, 1350000000ul, 1400000000ul, 1450000000ul),// ** WK **
         .strvalues = CFG_SARR("150 MHz", "200 MHz*", "300 MHz*", "450 MHz*", "480 MHz*", "500 MHz*", "550 MHz*",\
                               "590 MHz*","600 MHz*","810 MHz*","870 MHz*","1000 MHz*","1300 MHz*","1350 MHz*","1400 MHz*","1450 MHz*"),// ** WK **
-        .isvalid = isShowHidden,
         .dstring = "Upper frequency band limit. If changed, full recalibration is required.",
         .resetRequired = 1
     },
@@ -358,7 +332,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .nvalues = 2,
         .values = CFG_IARR(0, 1),
         .strvalues = CFG_SARR("BMP", "PNG"),
-        .isvalid = isShowHidden,
         .dstring = "Screenshot file format",
     },
     {
@@ -376,15 +349,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
                            500, 600, 700, 800, 900, 1000, 1200, 1500, 2000, 2500, 3000),
         .type = CFG_PARAM_T_U32,
         .dstring = "Coax length (cm) removed from measurements, uses TDR Vf. 0 = off",
-    },
-    {
-        .id = CFG_PARAM_SHOW_HIDDEN,
-        .idstring = "SHOW_HIDDEN",
-        .type = CFG_PARAM_T_U32,
-        .nvalues = 2,
-        .values = CFG_IARR(0, 1),
-        .strvalues = CFG_SARR("No", "Yes"),
-        .dstring = "Show hidden menu parameters.",
     },
 };
 
@@ -626,61 +590,7 @@ int CFG_TryFlush(void)
     return 1;
 }
 
-static uint32_t CFG_GetNextValue(uint32_t param_idx, uint32_t param_value)
-{
-    if (param_idx >= cfg_ch_descr_table_num)
-        return param_value + 1;
 
-    const CFG_CHANGEABLE_PARAM_DESCR_t *pd = &cfg_ch_descr_table[param_idx];
-    if (0 == pd->nvalues)
-    {
-        //If no default values specified:
-        return param_value + 1;
-    }
-
-    uint32_t i;
-    for (i = 0; i < pd->nvalues; i++)
-    {
-        if (param_value == pd->values[i])
-        {
-            //Value is among the defaults
-            if (i == pd->nvalues - 1)
-                return pd->values[0]; //Wrap around the last one
-            return pd->values[i + 1];
-        }
-    }
-    //Oops, if we get here then the value is not among default ones
-    //Just return the last default value
-    return pd->values[pd->nvalues - 1];
-}
-
-static uint32_t CFG_GetPrevValue(uint32_t param_idx, uint32_t param_value)
-{
-    if (param_idx >= cfg_ch_descr_table_num)
-        return param_value - 1;
-
-    const CFG_CHANGEABLE_PARAM_DESCR_t *pd = &cfg_ch_descr_table[param_idx];
-    if (0 == pd->nvalues)
-    {
-        //If no default values specified:
-        return param_value - 1;
-    }
-
-    uint32_t i;
-    for (i = 0; i < pd->nvalues; i++)
-    {
-        if (param_value == pd->values[i])
-        {
-            //Value is among the defaults
-            if (i == 0)
-                return pd->values[pd->nvalues - 1]; //Wrap around 0
-            return pd->values[i - 1];
-        }
-    }
-    //Oops, if we get here then the value is not among default ones
-    //Just return the first default value
-    return pd->values[0];
-}
 
 //Get string representation of parameter
 const char * CFG_GetStringValue(uint32_t param_idx)

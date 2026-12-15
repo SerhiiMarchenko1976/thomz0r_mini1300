@@ -17,6 +17,7 @@
 
 #include "textbox.h"
 #include "config.h"
+#include "oslfile.h"
 #include "fftwnd.h"
 #include "generator.h"
 #include "measurement.h"
@@ -56,7 +57,6 @@ extern void Track_Proc(void);
 extern void TRACK_Beep(int duration);
 extern void Sleep(uint32_t);
 extern void WeakSignal_Proc(void);
-static void Exit1(void);
 void DisplayVoltage();
 
 static uint32_t date, time;
@@ -77,7 +77,6 @@ static void MenuSettings(void);
 static TEXTBOX_CTX_t menu2_ctx;
 static void MenuCalibration(void);
 
-static TEXTBOX_CTX_t menu3_ctx;
 
 // MenuRTC
 static TEXTBOX_CTX_t menuRTC_ctx;
@@ -85,15 +84,12 @@ static TEXTBOX_CTX_t menuRTC_ctx;
 static TEXTBOX_CTX_t osci_ctx;
 
 // Voltage
-static int  VoltCase, Volt_max_Display, Volt_min_Display, Volt_max_Factor;
-static uint32_t color1, color2;
+static int  Volt_max_Display, Volt_min_Display, Volt_max_Factor;
 
 int BattVoltage, Batt;
 float VoltFloat, percent;
 int cntr,CountMax;
 
-static void Colours(void);
-static void Colours_StatusLine(void);
 
 #define M_BGCOLOR LCD_RGB(0,0,64)    //Menu item background color
 #define STATUS_BG LCD_RGB(30, 33, 42) //Status bar of the main menu image (mac/menu/genmenu.py)
@@ -750,146 +746,18 @@ int counter11;
         }
     }
 }
-#define XXa 2
 
+//2.4 : dark theme only (Daylight removed)
 void SetColours(void){
- if(ColourSelection==1){// Daylight
-        BackGrColor=LCD_WHITE;
-        CurvColor=LCD_COLOR_DARKGREEN;// dark blue
-        TextColor=LCD_BLACK;
-        Color1=LCD_COLOR_DARKGREEN;//LCD_COLOR_DARKBLUE;
-        Color2=LCD_COLOR_DARKGRAY;
-        Color3=LCD_YELLOW;// -ham bands area at daylight
-        Color4=LCD_MakeRGB(128,255,128);//Light green
-
-    }
-    else{// Inhouse
-        BackGrColor=UI_BG; //2.0: theme A background
-        CurvColor=UI_CURVE;    //2.3 (maquette)
-        TextColor=LCD_WHITE;
-        Color1=LCD_RGB(100, 181, 246);
-        Color2=UI_TEXT2;
-        Color3=UI_BAND;        // ham bands area
-        Color4=LCD_MakeRGB(0, 64, 0);// very dark green
-    }
-    CFG_SetParam(CFG_PARAM_Daylight,ColourSelection);
-    CFG_Flush();
+    BackGrColor=UI_BG;
+    CurvColor=UI_CURVE;
+    TextColor=LCD_WHITE;
+    Color1=LCD_RGB(100, 181, 246);
+    Color2=UI_TEXT2;
+    Color3=UI_BAND;        // ham bands area
+    Color4=LCD_MakeRGB(0, 64, 0);// very dark green
 }
 
-static void Daylight(void){
-    ColourSelection=1;
-    SetColours();// includes "CFG_Flush"
-    Colours_StatusLine();
-}
-
-static void Inhouse(void){
-    ColourSelection=0;
-    SetColours();
-    Colours_StatusLine();
-}
-static void Fatlines(void){
-    Colours_StatusLine();
-    FatLines=true;
-    CFG_SetParam(CFG_PARAM_Fatlines,1);
-    CFG_Flush();
-}
-
-
-static void Thinlines(void){
-    Colours_StatusLine();
-    FatLines=false;
-    CFG_SetParam(CFG_PARAM_Fatlines,0);
-    CFG_Flush();
-}
-
-static void BeepOn(void){
-    Colours_StatusLine();
-    BeepOn1=1;
-    CFG_SetParam(CFG_PARAM_BeepOn,1);
-    CFG_Flush();
-}
-
-static void BeepOff(void){
-    Colours_StatusLine();
-    BeepOn1=0;
-    CFG_SetParam(CFG_PARAM_BeepOn,0);
-    CFG_Flush();
-}
-
-static void Exit1(void){
-    rqExit1=true;
-    InitVoltage();
-}
-
-static const TEXTBOX_t tb_col[] = {
-    (TEXTBOX_t){ .x0 = XXa, .y0 = 72, .text = "Daylight", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = (void(*)(void))Daylight, .cbparam = 1, .next = (void*)&tb_col[1] },
-    (TEXTBOX_t){ .x0 = XXa, .y0 = 122, .text = "Inhouse", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(33, 150, 243), .cb = (void(*)(void))Inhouse, .cbparam = 1, .next = (void*)&tb_col[2] },
-    (TEXTBOX_t){ .x0 = XXa, .y0 = 172, .text = "Fat Lines", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(156, 39, 176), .cb = (void(*)(void))Fatlines, .cbparam = 1, .next = (void*)&tb_col[3] },
-    (TEXTBOX_t){ .x0 = XXa, .y0 = 222, .text = "Thin Lines", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(103, 58, 183), .cb = (void(*)(void))Thinlines, .cbparam = 1, .next = (void*)&tb_col[4] },
-    (TEXTBOX_t){ .x0 = XXa+240, .y0 = 122, .text = "Beep On", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(67, 160, 71), .cb = (void(*)(void))BeepOn, .cbparam = 1, .next = (void*)&tb_col[5] },
-    (TEXTBOX_t){ .x0 = XXa+240, .y0 = 172, .text = "Beep Off", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_BTN, .cb = (void(*)(void))BeepOff, .cbparam = 1, .next = (void*)&tb_col[6] },
-    (TEXTBOX_t){ .x0 = 240, .y0 = 222, .text = "Back", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit1, .cbparam = 1,  },
-};
-
-
-//2.0: theme A header and a status line instead of the yellow labels
-static void Colours_StatusLine(void){
-    char s[80];
-    LCD_FillRect(LCD_MakePoint(0, UI_HEADER_H + 2), LCD_MakePoint(479, UI_HEADER_H + 26), UI_BG);
-    sprintf(s, "Now: %s colours,  %s lines,  beep %s", ColourSelection == 0 ? "inhouse" : "daylight",
-            FatLines == true ? "fat" : "thin", BeepOn1 == 1 ? "on" : "off");
-    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 30, 44, s);
-}
-
-static void Colours_Status(void){
-    LCD_FillAll(UI_BG);
-    UI_Header("Colours / Beep", LCD_RGB(156, 39, 176), 479);
-    HELP_SetTopic("COLOURS"); //2.3 : touche « ? » à côté de Back
-    Colours_StatusLine();
-}
-
-static void Colours(void){
-
-    while(TOUCH_IsPressed());
-    SetColours();
-    rqExit1=false;
-    TEXTBOX_CTX_t fctx;
-    Colours_Status();
-
-
-    TEXTBOX_InitContext(&fctx);
-    TEXTBOX_Append(&fctx, (TEXTBOX_t*)tb_col); //Append the very first element of the list in the flash.
-                                                      //It is enough since all the .next fields are filled at compile time.
-    TEXTBOX_DrawContext(&fctx);
-
-
-    for(;;)
-    {
-        Sleep(0); //for autosleep to work
-        if (TEXTBOX_HitTest(&fctx))
-        {
-            Sleep(50);
-            if (rqExit1)
-            {
-                rqExit1=false;
-                while (TOUCH_IsPressed());
-                return;
-            }
-            Sleep(50);
-        }
-        Sleep(0);
-    }
-}
-
-
-#define COL3 380
 
 void InitVoltage(void){
 
@@ -969,125 +837,6 @@ void Voltage(void)
         DisplayVoltage();
     }
 }
-
-
-void minus10(void){
-    while(TOUCH_IsPressed());
-    if(VoltCase==1)
-    Volt_max_Display-=10;
-    else Volt_min_Display-=10;
-}
-void minus100(void){
-    while(TOUCH_IsPressed());
-    if(VoltCase==1)
-    Volt_max_Display-=100;
-    else Volt_min_Display-=100;
-}
-void minus1000(void){
-    while(TOUCH_IsPressed());
-    if(VoltCase==1)
-    Volt_max_Display-=1000;
-    else Volt_min_Display-=1000;
-}
-
-void plus10(void){
-    while(TOUCH_IsPressed());
-    if(VoltCase==1)
-        Volt_max_Display+=10;
-    else Volt_min_Display+=10;
-}
-void plus100(void){
-    while(TOUCH_IsPressed());
-    if(VoltCase==1)
-        Volt_max_Display+=100;
-    else Volt_min_Display+=100;
-}
-void plus1000(void){
-    while(TOUCH_IsPressed());
-    if(VoltCase==1)
-        Volt_max_Display+=1000;
-    else Volt_min_Display+=1000;
-}
-
-void VoltCase1(void){
-    while(TOUCH_IsPressed());
-    VoltCase=1;
-    //2.3 (maquette) : contour arrondi clair sur le choix actif (était un cadre rouge / jaune)
-    LCD_RoundRect(LCD_MakePoint(COL1,160),LCD_MakePoint(COL1+200,160+34),6,UI_TEXT1);
-    LCD_RoundRect(LCD_MakePoint(COL2,160),LCD_MakePoint(COL2+200,160+34),6,UI_BG);
-}
-void VoltCase2(void){
-    while(TOUCH_IsPressed());
-    VoltCase=2;
-    LCD_RoundRect(LCD_MakePoint(COL1,160),LCD_MakePoint(COL1+200,160+34),6,UI_BG);
-    LCD_RoundRect(LCD_MakePoint(COL2,160),LCD_MakePoint(COL2+200,160+34),6,UI_TEXT1);
-}
-
-static int rqExit3;
-
-static void Exit3(void){
-    rqExit3=1; //2.3 : InitVoltage() relisait la config ici, avant l'enregistrement : MaxV / MinV modifiés étaient perdus
-}
-
-void ShowVoltage(void){
-char str1[30];
-
-    sprintf(str1,"MaxV: %.3f ", (float)Volt_max_Display/1000.f);
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 120, 10, str1);
-
-    sprintf(str1,"MinV: %.3f ", (float)Volt_min_Display/1000.f);
-    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 120, 45, str1);//60
-    sprintf(str1,"MaxFact: %d ", Volt_max_Factor);
-    FONT_Write(FONT_FRAN, TextColor, BackGrColor, 120, 80, str1);
-
-    //2.3 (maquette) : contour clair quand l'affichage est coupé, rien sinon (était rouge / jaune)
-    LCD_RoundRect(LCD_MakePoint(COL2,210),LCD_MakePoint(COL2+240,210+34),6,Volt_max_Display==0 ? UI_TEXT1 : UI_BG);
-}
-
-void VoltOff(void){
-    while(TOUCH_IsPressed());
-    CFG_SetParam(CFG_PARAM_Volt_max_Display,0);
-    Volt_max_Display=0;
-    ShowVoltage();
-    Sleep(2000);
-    rqExit3=1;
-}
-
-void SetMax(void){
-    while(TOUCH_IsPressed());
-    Volt_max_Factor=(int)((float)Batt*1000.f/Volt_max_Display);
-    CFG_SetParam(CFG_PARAM_Volt_max_Factor, Volt_max_Factor);
-    ShowVoltage();
-    LCD_RoundRect(LCD_MakePoint(110,110),LCD_MakePoint(330,144),6,UI_TEXT1); //2.3 (maquette)
-    Sleep(2000);
-    rqExit3=1;
-}
-
-static const TEXTBOX_t volt_menu[] = {
-    (TEXTBOX_t){.x0 = COL1, .y0 = 10, .text =  " -0.01 ", .font = FONT_FRANBIG,.width = 90, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = minus10 , .cbparam = 1, .next = (void*)&volt_menu[1] },
-    (TEXTBOX_t){.x0 = COL3, .y0 = 10, .text =  " +0.01 ", .font = FONT_FRANBIG,.width = 90, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = plus10 , .cbparam = 1, .next = (void*)&volt_menu[2] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 60, .text =  " -0.1 ", .font = FONT_FRANBIG,.width = 90, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = minus100 , .cbparam = 1, .next = (void*)&volt_menu[3] },
-    (TEXTBOX_t){.x0 = COL3, .y0 = 60, .text =  " +0.1 ", .font = FONT_FRANBIG,.width = 90, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = plus100 , .cbparam = 1, .next = (void*)&volt_menu[4] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 110, .text =  " -1.0 ", .font = FONT_FRANBIG,.width = 90, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = minus1000 , .cbparam = 1, .next = (void*)&volt_menu[5] },
-    (TEXTBOX_t){.x0 = COL3, .y0 = 110, .text =  " +1.0 ", .font = FONT_FRANBIG,.width = 90, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = plus1000 , .cbparam = 1, .next = (void*)&volt_menu[6] },
-    (TEXTBOX_t){.x0 = 110, .y0 = 110, .text =    "Set Max Value", .font = FONT_FRANBIG,.width = 220, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = SetMax , .cbparam = 1, .next = (void*)&volt_menu[7] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 160, .text =    " Volt Max Displ  ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = VoltCase1 , .cbparam = 1, .next = (void*)&volt_menu[8] },
-    (TEXTBOX_t){.x0 = COL2, .y0 = 160, .text =  " Volt Min Displ ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = VoltCase2 , .cbparam = 1, .next = (void*)&volt_menu[9] },
-    (TEXTBOX_t){ .x0 = COL2, .y0 = 210, .text = "Voltage Display Off", .font = FONT_FRANBIG, .width = 240, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = VoltOff , .cbparam = 1,.next = (void*)&volt_menu[10]},
-    (TEXTBOX_t){ .x0 = COL1, .y0 = 210, .text = "Home", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit3, .cbparam = 1,},
-};
-
 
 
 //2.4 : Accu Settings in the style of Configuration: one line per setting, factory value below,

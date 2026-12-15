@@ -82,7 +82,7 @@ typedef enum
     CFG_PARAM_3RD_HARMONIC_ENABLED,  //Enable setting frequency on 3rd harmonic (1) above BAND_FMAX, or disabe (0)
     CFG_PARAM_S11_SHOW,              //Show S11 graph in the panoramic window
     CFG_PARAM_S1P_TYPE,              //Type of Touchstone S1P file saved with panoramic screenshot
-    CFG_PARAM_SHOW_HIDDEN,           //Show hidden options in configuration menu
+    CFG_PARAM_SHOW_HIDDEN,           //2.4 : no longer used, kept so that config.bin keeps its layout
     CFG_PARAM_SCREENSHOT_FORMAT,     //If 0, use BMP format for screenshots, otherwise use PNG
     CFG_PARAM_BAND_FMIN,             //Minimum frequency of the device's working band, Hz
     CFG_PARAM_BAND_FMAX,             //Maximum frequency of the device's working band, Hz
@@ -103,8 +103,8 @@ typedef enum
     CFG_PARAM_Volt_max_Display,      //Maximum displayed Voltage (with full Accu) 0 = Voltage Display off
     CFG_PARAM_Volt_max_Factor,       //Factor for correct Max Voltage (Accu has to be loaded)
     CFG_PARAM_Volt_min_Display,      //Minimum Voltage (Accu must be loaded immediately)
-    CFG_PARAM_Daylight,              // Daylight (1)  Inhouse  (0)
-    CFG_PARAM_Fatlines,              // Fat Lines (1) Thin Lines (0)
+    CFG_PARAM_Daylight,              //2.4 : no longer used (dark theme only), kept for the config.bin layout
+    CFG_PARAM_Fatlines,              //2.4 : no longer used (thin curves only), kept for the config.bin layout
     CFG_PARAM_BeepOn,                // Beep on (1) Beep off (0)
     CFG_PARAM_Date,                  // Date yyyymmdd
     CFG_PARAM_Time,                  // Time hhmm
@@ -187,8 +187,6 @@ typedef enum
 const char *g_cfg_osldir;
 const char *g_aa_dir;
 
-extern  uint8_t ColourSelection;
-extern  bool FatLines;
 extern  int BeepOn1;
 extern  uint32_t BackGrColor;
 extern  uint32_t CurvColor;

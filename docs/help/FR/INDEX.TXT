@@ -23,4 +23,4 @@ Settings > Update télécharge toutes les langues depuis GitHub. On peut aussi c
 - L/C Meter : bobines et condensateurs
 - Audio DSP, Voice Keyer : audio pour la station
 - RF Gen., WSPR/FT8 : générateur et balise
-- Settings : couleurs, configuration, étalonnage, batterie, date et heure, captures, mise à jour
+- Settings : configuration, étalonnage, batterie, date et heure, captures, transfert USB, mise à jour

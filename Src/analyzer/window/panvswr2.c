@@ -43,7 +43,7 @@
 #define WHEIGHT 188 //2.3 : était 200, 12 px rendus à la barre du bas (boutons de 34 px)
 #define WY(offset) ((WHEIGHT + Y0) - (offset))
 //#define WGRIDCOLOR LCD_RGB(80,80,80)
-#define WGRIDCOLOR (ColourSelection == 1 ? LCD_COLOR_DARKGRAY : UI_GRID) //2.3 (maquette) : grille fine
+#define WGRIDCOLOR UI_GRID //2.3 (maquette) : grille fine
 #define RED1 LCD_RGB(245,0,0)
 #define RED2 LCD_RGB(235,0,0)
 
@@ -281,43 +281,6 @@ int i, found=0;
     return -1;// not in a Ham band
 }
 
-static void WK_InvertPixel(LCDPoint p){
-LCDColor    c;
-    c=LCD_ReadPixel(p);
-    switch (c){
-    case LCD_COLOR_YELLOW:
-        {
-            LCD_SetPixel(p,LCD_COLOR_RED);
-            return;
-        }
-    case LCD_COLOR_WHITE:
-        {
-            LCD_SetPixel(p,RED1);
-            return;
-        }
-    case LCD_COLOR_DARKGRAY:
-        {
-            LCD_SetPixel(p,RED2);
-            return;
-        }
-    case LCD_COLOR_RED:
-        {
-            LCD_SetPixel(p,LCD_COLOR_YELLOW);
-            return;
-        }
-    case RED1:
-        {
-            LCD_SetPixel(p,LCD_COLOR_WHITE);
-            return;
-        }
-    case RED2:
-        {
-            LCD_SetPixel(p,LCD_COLOR_DARKGRAY);
-            return;
-        }
-    default:LCD_InvertPixel(p);
-    }
-}
 
 static int swroffset(float swr)
 {
@@ -386,37 +349,10 @@ static void DrawCursor()
     {
         //Draw cursor line as inverted image
         p = LCD_MakePoint(X0 + cursorPos, Y0);
-        if(ColourSelection==1){// Daylightcolours
-            while (p.y < Y0 + WHEIGHT){
-               if((p.y % 20)<10)
-                    WK_InvertPixel(p);
-               else LCD_InvertPixel(p);
-               p.y++;
-
-            }
-        }
-        else{
-            while (p.y < Y0 + WHEIGHT){
-                if((p.y % 20)<10)
-                    LCD_InvertPixel(p);
-                p.y++;
-
-            }
-        }
-        if(FatLines){
-            p.x--;
-            while (p.y >= Y0)
-            {
+        while (p.y < Y0 + WHEIGHT){
+            if((p.y % 20)<10)
                 LCD_InvertPixel(p);
-                p.y--;
-            }
-            p.x+=2;
-            while (p.y < Y0 + WHEIGHT)
-            {
-                LCD_InvertPixel(p);
-                p.y++;
-            }
-            p.x--;
+            p.y++;
         }
 
         LCD_FillRect((LCDPoint){X0 + cursorPos-3,Y0+WHEIGHT+1},(LCDPoint){X0 + cursorPos+3,Y0+WHEIGHT+3},BackGrColor);
@@ -984,7 +920,7 @@ static void DrawVSWR(void)
         }
         else
         {
-            LCD_LineAA(x - 1, WY(lastoffset_sm), x, WY(offset_sm), CurvColor, FatLines ? 2.6f : 1.8f); //2.3 : trait lissé
+            LCD_LineAA(x - 1, WY(lastoffset_sm), x, WY(offset_sm), CurvColor, 1.8f); //2.3 : trait lissé
         }
         lastoffset = offset;
         lastoffset_sm = offset_sm;
@@ -1051,7 +987,7 @@ static void DrawVSWR(void)
             }
             else
             {
-                LCD_LineAA(x - 1, WY(lastoffset), x, WY(yofs), UI_BAD, FatLines ? 2.6f : 1.8f);
+                LCD_LineAA(x - 1, WY(lastoffset), x, WY(yofs), UI_BAD, 1.8f);
 
             }
             lastoffset = yofs;
@@ -1214,7 +1150,7 @@ static void DrawS11()
         }
         else
         {
-            LCD_LineAA(x - 1, lasty, x, y, CurvColor, FatLines ? 2.6f : 1.8f);
+            LCD_LineAA(x - 1, lasty, x, y, CurvColor, 1.8f);
         }
         lasty = y;
     }
@@ -1381,7 +1317,7 @@ static void DrawRX(int SelQu, int SelEqu)// SelQu=1, if quartz measurement  SelE
         else
         {
             LCD_LineAA(x - 1, WY(lastoffset), x, WY(yofs), RCurvColor, 1.0f); //2.3 : mesure brute, fine
-            LCD_LineAA(x - 1, WY(lastoffset_sm), x, WY(yofs_sm), RCurvColor, FatLines ? 2.6f : 1.8f);
+            LCD_LineAA(x - 1, WY(lastoffset_sm), x, WY(yofs_sm), RCurvColor, 1.8f);
         }
         lastoffset = yofs;
         lastoffset_sm = yofs_sm;
@@ -1440,7 +1376,7 @@ static void DrawRX(int SelQu, int SelEqu)// SelQu=1, if quartz measurement  SelE
         else
         {
             LCD_LineAA(x - 1, WY(lastoffset), x, WY(yofs), UI_BAD, 1.0f);
-            LCD_LineAA(x - 1, WY(lastoffset_sm), x, WY(yofs_sm), UI_BAD, FatLines ? 2.6f : 1.8f);
+            LCD_LineAA(x - 1, WY(lastoffset_sm), x, WY(yofs_sm), UI_BAD, 1.8f);
 
         }
         lastoffset = yofs;

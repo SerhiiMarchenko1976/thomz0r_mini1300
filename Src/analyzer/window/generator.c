@@ -190,13 +190,6 @@ static void GENERATOR_SetFreq(void)
     Sleep(200);
 }
 
-/*void GENERATOR_ChgColrs(void){
-    if(ColourSelection==0)ColourSelection=1;
-    else ColourSelection=0;
-    SetColours();
-    redrawWindowCompl = 1;
- //   while(TOUCH_IsPressed());
-}*/
 
 void GENERATOR_AM(void){
 int k;

@@ -1,8 +1,0 @@
-# Colours / Beep
-- Daylight: light background, for reading in sunlight.
-- Inhouse: dark background (default).
-- Fat Lines / Thin Lines: thickness of the curves.
-- Beep On / Beep Off: key beep.
-- Back saves and goes back to the settings.
-
-The line below the title shows the current settings.
