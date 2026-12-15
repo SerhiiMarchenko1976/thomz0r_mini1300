@@ -27,6 +27,13 @@ extern volatile int OSL_StopRequest;
 void OSL_SnapshotForCheck(void);  // garde la calibration actuelle pour contrÃ´ler les nouveaux Ã©talons
 int OSL_CheckStandard(int which, float complex *g1); // 0 court-circuit, 1 charge, 2 ouvert, -1 inconnu
 void OSL_CalculateNoStore(void);
+// dev : calibration de référence (REF.osl + REF.inf) et contrôles de l'assistant
+int OSL_RefState(void);           // 0 aucune, 1 valide, 2 faite avec une autre calibration matérielle
+int OSL_RefSaveCurrent(void);     // copie le fichier enregistré du fichier choisi vers REF
+int OSL_CheckSource(void);        // 1 référence, 0 fichier précédent, -1 rien
+int OSL_CheckStdAt(int which, uint32_t fhz, float complex *g);
+int OSL_CheckLoadZ(float complex *z);
+uint32_t OSL_JumpCheck(int which); // fréquence du plus gros saut (contact), 0 si aucun
 void OSL_SaveCalculated(void);
 int OSL_ScanErrCorrNoStore(void(*progresscb)(uint32_t));
 void OSL_StoreErrCorr(void);

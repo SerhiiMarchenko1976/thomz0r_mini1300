@@ -652,15 +652,197 @@ int32_t OSL_ChangeCurrentOSL(int oslIndex)
 static S_OSLDATA __attribute__((section (".user_sdram"))) osl_prev[OSL_ENTRIES];
 static int osl_prev_valid = 0;
 
+static int osl_prev_isref = 0;
+
+//Dev : reference calibration. REF.osl is a copy of a calibration validated once, REF.inf
+//keeps the hash of the hardware calibration (errcorr) it was made with: the reference is
+//only valid with the same hardware calibration. Each new standard is checked with the
+//reference first (an old calibration of the file can be wrong, e.g. made with a wrong
+//Load value: it then misleads the check), with the previous file only if there is none.
+static uint32_t OSL_ErrCorrHash(void)
+{
+    if (!osl_err_loaded)
+        return 0;
+    const uint8_t *p = (const uint8_t *)osl_errCorr;
+    uint32_t n = sizeof(OSL_ERRCORR) * OSL_NUM_VALID_ENTRIES;
+    uint32_t h = 2166136261u; //FNV-1a
+    for (uint32_t i = 0; i < n; i++)
+    {
+        h ^= p[i];
+        h *= 16777619u;
+    }
+    return h ? h : 1;
+}
+
+//0 no reference, 1 valid, 2 made with another hardware calibration
+int OSL_RefState(void)
+{
+    TCHAR path[64];
+    FIL fp;
+    char buf[64];
+    UINT br = 0;
+    sprintf(path, "%s/REF.osl", g_cfg_osldir);
+    if (!OSL_FileExists(path))
+        return 0;
+    sprintf(path, "%s/REF.inf", g_cfg_osldir);
+    if (f_open(&fp, path, FA_READ | FA_OPEN_EXISTING) != FR_OK)
+        return 2;
+    memset(buf, 0, sizeof(buf));
+    f_read(&fp, buf, sizeof(buf) - 1, &br);
+    f_close(&fp);
+    unsigned long h = 0;
+    if (sscanf(buf, "hw=%lx", &h) != 1)
+        return 2;
+    return ((uint32_t)h == OSL_ErrCorrHash()) ? 1 : 2;
+}
+
+//Copies the saved file of the selected calibration to REF.osl (after OSL_SaveCalculated)
+int OSL_RefSaveCurrent(void)
+{
+    TCHAR src[64], dst[64];
+    FIL fp;
+    UINT bw;
+    char buf[64];
+    if (OSL_GetSelected() < 0)
+        return 0;
+    sprintf(src, "%s/%s.osl", g_cfg_osldir, OSL_GetSelectedName());
+    sprintf(dst, "%s/REF.osl", g_cfg_osldir);
+    if (!OSL_CopyFile(src, dst))
+        return 0;
+    sprintf(dst, "%s/REF.inf", g_cfg_osldir);
+    if (f_open(&fp, dst, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+        return 0;
+    sprintf(buf, "hw=%08lx load=%lu file=%s\n", (unsigned long)OSL_ErrCorrHash(),
+            (unsigned long)CFG_GetParam(CFG_PARAM_OSL_RLOAD), OSL_GetSelectedName());
+    f_write(&fp, buf, strlen(buf), &bw);
+    f_close(&fp);
+    return 1;
+}
+
 void OSL_SnapshotForCheck(void)
 {
     osl_prev_valid = 0;
+    osl_prev_isref = 0;
     if (OSL_GetSelected() >= 0)
         OSL_LoadFromFile(); //the saved file, even after an unsaved run ("Redo all")
+    if (OSL_RefState() == 1)
+    {
+        TCHAR path[64];
+        FIL fp;
+        UINT br = 0;
+        UINT n = sizeof(S_OSLDATA) * OSL_NUM_VALID_ENTRIES;
+        sprintf(path, "%s/REF.osl", g_cfg_osldir);
+        if (f_open(&fp, path, FA_READ | FA_OPEN_EXISTING) == FR_OK)
+        {
+            f_read(&fp, osl_prev, n, &br);
+            f_close(&fp);
+            if (br == n)
+            {
+                osl_prev_valid = 1;
+                osl_prev_isref = 1;
+                return;
+            }
+        }
+    }
     if (!OSL_IsSelectedValid())
         return;
     memcpy(osl_prev, osl_data, sizeof(S_OSLDATA) * OSL_NUM_VALID_ENTRIES);
     osl_prev_valid = 1;
+}
+
+//1 if the checks use the reference calibration, 0 the previous file, -1 nothing
+int OSL_CheckSource(void)
+{
+    if (!osl_prev_valid)
+        return -1;
+    return osl_prev_isref;
+}
+
+//Measured standard (raw) corrected with the reference / previous calibration, at fhz
+//(nearest calibration point). Returns 0 if there is nothing to check with.
+int OSL_CheckStdAt(int which, uint32_t fhz, float complex *g)
+{
+    if (!osl_prev_valid)
+        return 0;
+    int i = GetIndexForFreq(fhz);
+    if (i < 0 || i >= (int)OSL_NUM_VALID_ENTRIES)
+        return 0;
+    COMPLEX gm = (which == 0) ? osl_data[i].gshort : (which == 1) ? osl_data[i].gload : osl_data[i].gopen;
+    *g = (gm - osl_prev[i].e00) / _cnonz(gm * osl_prev[i].e11 - osl_prev[i].de);
+    return 1;
+}
+
+//Value of the measured LOAD seen by the reference / previous calibration: mean corrected G
+//from 0.5 to 14 MHz (little cable rotation, good signal), as an impedance vs 50 Ohm.
+int OSL_CheckLoadZ(float complex *z)
+{
+    if (!osl_prev_valid)
+        return 0;
+    COMPLEX sum = 0;
+    int n = 0;
+    for (int i = 0; i < (int)OSL_NUM_VALID_ENTRIES; i++)
+    {
+        uint32_t f = OSL_GetCalFreqByIdx(i);
+        if (f < 500000ul)
+            continue;
+        if (f > 14000000ul)
+            break;
+        COMPLEX gm = osl_data[i].gload;
+        sum += (gm - osl_prev[i].e00) / _cnonz(gm * osl_prev[i].e11 - osl_prev[i].de);
+        n++;
+    }
+    if (n == 0)
+        return 0;
+    *z = OSL_ZFromG(sum / n, OSL_BASE_R0);
+    return 1;
+}
+
+//Contact check on a raw scan: a jump between two neighbour points much larger than the
+//usual step (connector moved during the scan). Points around the synthesizer mode changes
+//and the 150 MHz step change are skipped. Up to 500 MHz (weak signal above).
+//Returns the frequency of the biggest jump, 0 if none.
+uint32_t OSL_JumpCheck(int which)
+{
+    uint32_t n = OSL_NUM_VALID_ENTRIES;
+    uint32_t fsw1 = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ), fsw2 = 3 * fsw1;
+    float sum = 0.f;
+    uint32_t cnt = 0;
+    for (int pass = 0; pass < 2; pass++)
+    {
+        float thr = (cnt ? 15.f * sum / cnt : 0.f);
+        if (thr < 0.05f)
+            thr = 0.05f;
+        float worst = 0.f;
+        uint32_t fworst = 0;
+        for (uint32_t i = 0; i + 1 < n; i++)
+        {
+            uint32_t f0 = OSL_GetCalFreqByIdx(i), f1 = OSL_GetCalFreqByIdx(i + 1);
+            if (f1 > 500000000ul)
+                break;
+            if ((f0 <= OSL_FREQUENCY_BORDER && f1 >= OSL_FREQUENCY_BORDER) ||
+                (f0 <= fsw1 + 1000000ul && f1 >= fsw1 - 1000000ul) ||
+                (f0 <= fsw2 + 1000000ul && f1 >= fsw2 - 1000000ul))
+                continue;
+            COMPLEX a = (which == 0) ? osl_data[i].gshort : (which == 1) ? osl_data[i].gload : osl_data[i].gopen;
+            COMPLEX b = (which == 0) ? osl_data[i+1].gshort : (which == 1) ? osl_data[i+1].gload : osl_data[i+1].gopen;
+            float d = cabsf(b - a);
+            if (isnan(d))
+                continue;
+            if (pass == 0)
+            {
+                sum += d;
+                cnt++;
+            }
+            else if (d > thr && d > worst)
+            {
+                worst = d;
+                fworst = f1;
+            }
+        }
+        if (pass == 1)
+            return fworst;
+    }
+    return 0;
 }
 
 int OSL_CheckStandard(int which, float complex *g1)

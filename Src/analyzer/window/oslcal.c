@@ -150,6 +150,7 @@ static int cal_wait(void)
 static uint32_t scanT0;
 static int scanLastPct;
 static uint32_t lastScanMs; //duration of the last full scan, for the estimate
+static uint32_t lastScanN;  //dev : averaging used for that scan
 
 static void scan_cb(uint32_t pct)
 {
@@ -199,7 +200,10 @@ static void scan_begin(const char *title, LCDColor accent, const char *what)
 static void scan_end(int completed)
 {
     if (completed)
+    {
         lastScanMs = HAL_GetTick() - scanT0;
+        lastScanN = CFG_GetParam(CFG_PARAM_OSL_NSCANS);
+    }
     while (TOUCH_IsPressed())
         Sleep(10);
 }
@@ -209,6 +213,25 @@ static uint32_t cal_npoints(void)
     uint32_t fmin = CFG_GetParam(CFG_PARAM_BAND_FMIN), fmax = CFG_GetParam(CFG_PARAM_BAND_FMAX);
     return (fmax - 150000000ul) / 300000ul + (150000000ul - fmin) / 100000ul + 1;
 }
+
+//Dev : estimated duration of one standard scan with n scans averaged, in ms. One point takes
+//about 16.5 ms + 11.5 ms per scan (measured on the Mini1300); the last real scan, when
+//known, corrects the estimate.
+static uint32_t cal_scan_ms(uint32_t n)
+{
+    float per = 16.5f + 11.5f * (float)n;
+    if (lastScanMs && lastScanN)
+        per *= ((float)lastScanMs / (float)cal_npoints()) / (16.5f + 11.5f * (float)lastScanN);
+    return (uint32_t)(per * (float)cal_npoints());
+}
+
+static void fmt_ms(char *s, uint32_t ms)
+{
+    uint32_t sec = (ms + 500) / 1000;
+    sprintf(s, "%u:%02u", (unsigned)(sec / 60), (unsigned)(sec % 60));
+}
+
+static int renewRef; //dev : this calibration will replace the reference
 
 static void fmt_z(char *s, const char *pre, float complex z)
 {
@@ -227,7 +250,6 @@ static const char *stdName[3] = { "SHORT", "LOAD", "OPEN" };
 static const uint32_t rShortV[] = { 0, 5, 10 };
 static const uint32_t rLoadV[]  = { 50, 75, 100, 150 };
 static const uint32_t rOpenV[]  = { 300, 333, 500, 750, 1000, 999999 };
-static const uint32_t nScansV[] = { 1, 3, 5, 7, 9, 11, 15 };
 
 static uint32_t cycle(const uint32_t *v, int n, uint32_t cur)
 {
@@ -285,20 +307,43 @@ static int osl_intro(void)
         ohm_txt(c, CFG_GetParam(CFG_PARAM_OSL_ROPEN));
         sprintf(s, "Open: %s", c);
         cal_btn_at(248, 100, 220, 30, s, oddO ? KIT_ODD : UI_BTN, 13);
-        cal_text(140, UI_TEXT2, "Tap a value to change it: it must match your calibration kit.");
-        cal_text(160, LCD_WHITE, "3 standards in turn: short, open, load. On the port, or at the cable end.");
-        sprintf(s, "Each scan measures %u frequencies, %.1f to %u MHz, averaging %u.",
-                (unsigned)cal_npoints(), CFG_GetParam(CFG_PARAM_BAND_FMIN) / 1e6f,
-                (unsigned)(CFG_GetParam(CFG_PARAM_BAND_FMAX) / 1000000ul), (unsigned)CFG_GetParam(CFG_PARAM_OSL_NSCANS));
-        cal_text(180, LCD_WHITE, s);
-        cal_text(200, UI_TEXT2, "Nothing is saved before the final check (step 5).");
+        cal_text(136, UI_TEXT2, "Tap a value to change it: it must match your calibration kit.");
+        ohm_txt(b, CFG_GetParam(CFG_PARAM_OSL_RLOAD));
+        sprintf(s, "Check your LOAD with an ohmmeter: it must read %s.", b);
+        cal_text(154, oddL ? CAL_WARN : LCD_WHITE, s);
+        //Dev : averaging chosen here, with the time it takes
+        {
+            static const uint32_t nv[3] = { 1, 3, 5 };
+            static const char *nl[3] = { "good", "better", "best" };
+            uint32_t cur = CFG_GetParam(CFG_PARAM_OSL_NSCANS);
+            for (int k = 0; k < 3; k++)
+            {
+                char d[12];
+                fmt_ms(d, cal_scan_ms(nv[k]));
+                sprintf(s, "Avg %u = %s  %s", (unsigned)nv[k], nl[k], d);
+                cal_btn_at(12 + 154 * k, 172, 148, 28, s, cur == nv[k] ? UI_OK : UI_BTN, 20 + k);
+            }
+            char d[12];
+            fmt_ms(d, 3 * cal_scan_ms(cur));
+            sprintf(s, "Time per standard. Whole calibration (3 standards): about %s.", d);
+            cal_text(204, UI_TEXT2, s);
+        }
+        int ref = OSL_RefState();
+        if (ref == 1)
+            cal_text(220, renewRef ? CAL_WARN : UI_TEXT2, renewRef ? "This calibration will REPLACE the reference calibration."
+                                                                  : "Each standard is checked with the reference calibration.");
+        else if (ref == 2)
+            cal_text(220, CAL_WARN, "Hardware calibration changed: this one becomes the new reference.");
+        else
+            cal_text(220, CAL_WARN, "First calibration: it becomes the reference. Check the Load value!");
         cal_btn(0, 120, "Cancel", UI_EXIT, 0);
-        sprintf(s, "Avg %u", (unsigned)CFG_GetParam(CFG_PARAM_OSL_NSCANS));
-        cal_btn(180, 120, s, UI_BTN, 14);
+        if (ref == 1)
+            cal_btn(180, 120, renewRef ? "Ref: renew" : "Ref: keep", UI_BTN, 14);
         if (sel >= 0)
             cal_btn(360, 120, "Start", UI_OK, 1);
 
-        switch (cal_wait())
+        int r = cal_wait();
+        switch (r)
         {
         case 0:
             return 0;
@@ -320,11 +365,86 @@ static int osl_intro(void)
             CFG_Flush();
             break;
         case 14:
-            CFG_SetParam(CFG_PARAM_OSL_NSCANS, cycle(nScansV, 7, CFG_GetParam(CFG_PARAM_OSL_NSCANS)));
+            renewRef = !renewRef;
+            break;
+        case 20: case 21: case 22:
+        {
+            static const uint32_t nv[3] = { 1, 3, 5 };
+            CFG_SetParam(CFG_PARAM_OSL_NSCANS, nv[r - 20]);
             CFG_Flush();
             break;
         }
+        }
     }
+}
+
+//Dev : details of a standard check, for those who want the numbers
+static void osl_details(int which, uint32_t fjump)
+{
+    static const uint32_t fq[] = { 1000000, 3500000, 14000000, 30000000, 145000000, 435000000, 1000000000 };
+    char s[96];
+    int src = OSL_CheckSource();
+    sprintf(s, "%s  -  details", stdName[which]);
+    cal_screen(s, CAL_TEAL);
+    cal_text(40, LCD_WHITE, src == 1 ? "Measured standard, corrected with the REFERENCE calibration:" :
+                            src == 0 ? "Measured standard, corrected with the PREVIOUS calibration of this file:" :
+                                       "No calibration to compare with (no reference, empty file).");
+    int y = 62;
+    if (src >= 0)
+    {
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 20, y, "MHz");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 110, y, "R");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 210, y, "X");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 310, y, "|G|");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 390, y, "angle");
+        y += 16;
+        for (unsigned i = 0; i < sizeof(fq) / sizeof(fq[0]); i++)
+        {
+            float complex g;
+            if (fq[i] > CFG_GetParam(CFG_PARAM_BAND_FMAX) || !OSL_CheckStdAt(which, fq[i], &g))
+                continue;
+            float complex z = OSL_ZFromG(g, 50.f);
+            sprintf(s, "%.1f", fq[i] / 1e6f);
+            FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 20, y, s);
+            if (cabsf(g) > 0.98f && crealf(g) > 0.f)
+                strcpy(s, "high");
+            else
+                sprintf(s, "%.1f", crealf(z));
+            FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 110, y, s);
+            sprintf(s, "%.1f", cimagf(z));
+            FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 210, y, s);
+            sprintf(s, "%.3f", cabsf(g));
+            FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 310, y, s);
+            sprintf(s, "%.1f", cargf(g) * 180.f / (float)M_PI);
+            FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 390, y, s);
+            y += 15;
+        }
+    }
+    y += 6;
+    if (fjump)
+        sprintf(s, "Contact: jump in the scan at %.2f MHz.", fjump / 1e6f);
+    else
+        strcpy(s, "Contact: no jump in the scan (up to 500 MHz).");
+    cal_text(y, fjump ? CAL_WARN : UI_TEXT2, s);
+    char r[16];
+    ohm_txt(r, CFG_GetParam(CFG_PARAM_OSL_RLOAD));
+    sprintf(s, "Kit values: short %u, load %s, open %s. Averaging %u.", (unsigned)CFG_GetParam(CFG_PARAM_OSL_RSHORT), r,
+            CFG_GetParam(CFG_PARAM_OSL_ROPEN) >= 10000 ? "open" : "set", (unsigned)CFG_GetParam(CFG_PARAM_OSL_NSCANS));
+    cal_text(y + 18, UI_TEXT2, s);
+    cal_btn(360, 120, "Back", UI_BTN, 1);
+    cal_wait();
+}
+
+//Dev : nearest usual kit value to a measured load (else the rounded value)
+static uint32_t load_suggest(float r)
+{
+    static const uint32_t v[] = { 50, 75, 100, 150 };
+    for (unsigned i = 0; i < sizeof(v) / sizeof(v[0]); i++)
+        if (fabsf(r - (float)v[i]) <= 0.1f * (float)v[i])
+            return v[i];
+    if (r < 1.f)
+        r = 1.f;
+    return (uint32_t)(r + 0.5f);
 }
 
 //One standard: 0 = cancel, 1 = done (scanned and accepted)
@@ -343,19 +463,21 @@ static int osl_step(int which, int step)
         cal_text(84, LCD_WHITE, "where you want to measure: on the analyser port, or at the end");
         cal_text(104, LCD_WHITE, "of your cable to remove it. Tighten it, then press Start.");
         if (which == 1)
-        {
+        {   //Dev : the declared value, big: a wrong one gives wrong impedances everywhere
             char r[16];
             ohm_txt(r, CFG_GetParam(CFG_PARAM_OSL_RLOAD));
-            sprintf(s, "Load expected: %s. It stays connected for the final check.", r);
-            cal_text(134, UI_TEXT2, s);
+            sprintf(s, "Declared LOAD: %s", r);
+            cal_big(128, CFG_GetParam(CFG_PARAM_OSL_RLOAD) != 50 ? CAL_WARN : LCD_WHITE, s);
+            cal_text(160, UI_TEXT2, "Your load must really be this value (check it with an ohmmeter).");
         }
-        if (lastScanMs)
         {
-            sprintf(s, "This scan takes about %u:%02u.", (unsigned)(lastScanMs / 60000), (unsigned)(lastScanMs / 1000 % 60));
-            cal_text(160, UI_TEXT2, s);
+            char d[12];
+            fmt_ms(d, lastScanMs ? lastScanMs : cal_scan_ms(CFG_GetParam(CFG_PARAM_OSL_NSCANS)));
+            sprintf(s, "This scan takes about %s.", d);
+            cal_text(180, UI_TEXT2, s);
         }
         if (note)
-            cal_text(186, CAL_WARN, note);
+            cal_text(200, CAL_WARN, note);
         cal_btn(0, 120, "Cancel", UI_EXIT, 0);
         cal_btn(360, 120, "Start", UI_OK, 1);
         if (cal_wait() == 0)
@@ -372,55 +494,107 @@ static int osl_step(int which, int step)
             continue;
         }
 
-        //Check, with the previous calibration of this file
-        float complex g = 0;
-        int found = OSL_CheckStandard(which, &g);
-        cal_screen(t, CAL_TEAL);
-        int bad = (found >= 0 && found != which);
-        float complex zp = OSL_ZFromG(g, 50.f); //at 1 MHz, with the previous calibration
+        //Checks (dev): kind of standard and LOAD value with the reference calibration
+        //(or the previous one of the file), contact during the scan.
+        uint32_t fjump = OSL_JumpCheck(which);
+        int src = OSL_CheckSource();
         float rl = (float)CFG_GetParam(CFG_PARAM_OSL_RLOAD);
-        int off = (!bad && found == 1 && cabsf(zp - rl) > 0.2f * rl); //load far from its value
-        if (off)
-            bad = 1;
-        if (found < 0)
+        for (;;)
         {
-            sprintf(s, "%s recorded", stdName[which]);
-            cal_big(46, LCD_WHITE, s);
-            cal_text(80, UI_TEXT2, "No previous calibration in this file: it cannot be checked now.");
-            cal_text(98, UI_TEXT2, "Step 5 lets you check the result with each standard.");
+            float complex g = 0, zl = 0;
+            int found = OSL_CheckStandard(which, &g);
+            int swapped = (found >= 0 && found != which);
+            int loadOff = 0;
+            if (!swapped && which == 1 && OSL_CheckLoadZ(&zl))
+                loadOff = cabsf(zl - rl) > 0.15f * rl;
+            uint32_t sug = loadOff ? load_suggest(crealf(zl)) : 0;
+            int warn = swapped || loadOff || fjump;
+            cal_screen(t, CAL_TEAL);
+            if (swapped)
+            {
+                sprintf(s, "This looks like the %s!", stdName[found]);
+                cal_big(46, CAL_BAD, s);
+                sprintf(s, "Expected the %s. Check what is connected, then Redo.", stdName[which]);
+                cal_text(80, LCD_WHITE, s);
+                cal_text(98, LCD_WHITE, "If you are sure, Keep it (e.g. very different cable than before).");
+            }
+            else if (loadOff && src == 1)
+            {
+                sprintf(s, "Your load reads %.1f Ohm, not %.0f", crealf(zl), rl);
+                cal_big(46, CAL_WARN, s);
+                cal_text(80, LCD_WHITE, "Checked with the reference calibration: the Load value set in");
+                sprintf(s, "step 1 (%.0f Ohm) is probably wrong. Tap Set %u to correct it.", rl, (unsigned)sug);
+                cal_text(98, LCD_WHITE, s);
+                cal_text(116, UI_TEXT2, "Or check the load and its connector, then Redo.");
+            }
+            else if (loadOff)
+            {
+                sprintf(s, "Old calibration reads %.1f Ohm, not %.0f", crealf(zl), rl);
+                cal_big(46, CAL_WARN, s);
+                cal_text(80, LCD_WHITE, "The old calibration of this file or the Load value is wrong.");
+                sprintf(s, "Measure your load with an ohmmeter. About %.0f Ohm: the old", rl);
+                cal_text(98, LCD_WHITE, s);
+                cal_text(116, LCD_WHITE, "calibration was wrong, tap Keep. About the value read here:");
+                sprintf(s, "tap Set %u (the Load value of step 1 was wrong).", (unsigned)sug);
+                cal_text(134, LCD_WHITE, s);
+            }
+            else if (fjump)
+            {
+                sprintf(s, "%s recorded, but the signal jumped", stdName[which]);
+                cal_big(46, CAL_WARN, s);
+                sprintf(s, "at %.2f MHz: a connector may have moved during the scan.", fjump / 1e6f);
+                cal_text(80, LCD_WHITE, s);
+                cal_text(98, LCD_WHITE, "Tighten it and Redo. Keep it if nothing moved.");
+            }
+            else if (found < 0)
+            {
+                sprintf(s, "%s recorded", stdName[which]);
+                cal_big(46, LCD_WHITE, s);
+                cal_text(80, UI_TEXT2, "No previous calibration: it cannot be compared now.");
+                if (which == 1)
+                {
+                    sprintf(s, "Be sure your load really is %.0f Ohm (ohmmeter).", rl);
+                    cal_text(98, CAL_WARN, s);
+                }
+            }
+            else
+            {
+                if (which == 1)
+                    sprintf(s, "LOAD OK: reads %.1f Ohm", crealf(zl));
+                else
+                    sprintf(s, "%s OK", stdName[which]);
+                cal_big(46, CAL_GOOD, s);
+                cal_text(80, UI_TEXT2, src == 1 ? "Checked with the reference calibration." : "Checked with the previous calibration of this file.");
+            }
+            cal_btn(0, 110, "Cancel", UI_EXIT, 0);
+            cal_btn(114, 80, "Redo", UI_BTN, 2);
+            cal_btn(198, 90, "Details", UI_BTN, 4);
+            if (loadOff)
+            {
+                sprintf(s, "Set %u", (unsigned)sug);
+                cal_btn(292, 96, s, src == 1 ? UI_OK : UI_BTN, 3);
+                cal_btn(392, 88, "Keep", src == 1 ? CAL_WARN : UI_BTN, 1);
+            }
+            else
+                cal_btn(292, 188, warn ? "Keep" : "Next", warn ? CAL_WARN : UI_OK, 1);
+            int r = cal_wait();
+            if (r == 0)
+                return 0;
+            if (r == 1)
+                return 1;
+            if (r == 3)
+            {   //the raw scan stays valid: the coefficients are computed at step 5 with the new value
+                CFG_SetParam(CFG_PARAM_OSL_RLOAD, sug);
+                CFG_Flush();
+                return 1;
+            }
+            if (r == 4)
+            {
+                osl_details(which, fjump);
+                continue;
+            }
+            break; //Redo
         }
-        else if (off)
-        {
-            sprintf(s, "LOAD reads %.1f Ohm, expected %.0f", crealf(zp), rl);
-            cal_big(46, CAL_WARN, s);
-            fmt_z(s, "With the previous calibration, at 1 MHz: ", zp);
-            cal_text(80, UI_TEXT2, s);
-            cal_text(98, LCD_WHITE, "Check the load and the Load value in step 1, then Redo.");
-            cal_text(116, LCD_WHITE, "If you trust this load more than the old calibration, Keep it.");
-        }
-        else if (bad)
-        {
-            sprintf(s, "This looks like the %s!", stdName[found]);
-            cal_big(46, CAL_BAD, s);
-            sprintf(s, "Expected the %s. Check what is connected, then Redo.", stdName[which]);
-            cal_text(80, LCD_WHITE, s);
-            cal_text(98, LCD_WHITE, "If you are sure, Keep it (e.g. very different cable than before).");
-        }
-        else
-        {
-            sprintf(s, "%s OK", stdName[which]);
-            cal_big(46, CAL_GOOD, s);
-            fmt_z(s, "With the previous calibration, at 1 MHz: ", zp);
-            cal_text(80, UI_TEXT2, s);
-        }
-        cal_btn(0, 120, "Cancel", UI_EXIT, 0);
-        cal_btn(180, 120, "Redo", UI_BTN, 2);
-        cal_btn(360, 120, bad ? "Keep" : "Next", bad ? CAL_WARN : UI_OK, 1);
-        int r = cal_wait();
-        if (r == 0)
-            return 0;
-        if (r == 1)
-            return 1;
         note = NULL;
     }
 }
@@ -434,14 +608,29 @@ static int osl_verify(void)
     float rl = (float)CFG_GetParam(CFG_PARAM_OSL_RLOAD);
 
     OSL_CalculateNoStore(); //coefficients in memory only
+    //Dev : right after the calibration, the load always reads its declared value (it is the
+    //load that set it), so that reading proves nothing. What is checked here: the values stay
+    //the same after unplugging and reconnecting the load (contact), and, for those who want,
+    //another known part.
+    static float complex zfirst[8];
+    int nmeas = 0, moved = 0;
+    float complex zcur[8];
     uint32_t cable = CFG_GetParam(CFG_PARAM_CABLE_LEN_CM);
     CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, 0); //check at the calibration plane, without port extension
     for (;;)
     {
         cal_screen("OSL Calibration  -  5/5  Check", CAL_TEAL);
-        sprintf(s, "LOAD connected: R close to %.0f Ohm, X close to 0, SWR close to 1.00.", rl);
-        cal_text(40, LCD_WHITE, s);
-        cal_text(58, UI_TEXT2, "To double-check, connect the SHORT or the OPEN and tap Measure.");
+        if (nmeas == 0)
+        {
+            sprintf(s, "LOAD connected: it reads %.0f Ohm, as declared (expected).", rl);
+            cal_text(40, LCD_WHITE, s);
+            cal_text(58, CAL_WARN, "Now unplug the LOAD, plug it back and tap Measure (contact check).");
+        }
+        else
+        {
+            cal_text(40, LCD_WHITE, "Measured again. Pros: you can also connect another known part");
+            cal_text(58, UI_TEXT2, "(e.g. a 100 Ohm resistor, the SHORT or the OPEN) and tap Measure.");
+        }
         FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 40, 82, "MHz");
         FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 140, 82, "R");
         FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 240, 82, "X");
@@ -455,6 +644,8 @@ static int osl_verify(void)
             autosleep_timer = 30000;
             DSP_Measure(fq[i], 1, 1, CFG_GetParam(CFG_PARAM_OSL_NSCANS));
             float complex z = DSP_MeasuredZ();
+            if (n < 8)
+                zcur[n] = z;
             float complex g = (z - rl) / (z + rl);
             float ag = cabsf(g);
             float complex g50 = (z - 50.f) / (z + 50.f);
@@ -485,6 +676,18 @@ static int osl_verify(void)
             n++;
         }
         GEN_SetMeasurementFreq(0);
+        if (nLoad == n && n)
+        {   //contact: compare with the first load reading (G vs the declared load)
+            if (nmeas == 0)
+                memcpy(zfirst, zcur, sizeof(zfirst));
+            else
+            {
+                moved = 0;
+                for (int k = 0; k < n && k < 8; k++)
+                    if (cabsf((zcur[k] - rl) / (zcur[k] + rl) - (zfirst[k] - rl) / (zfirst[k] + rl)) > 0.03f)
+                        moved = 1;
+            }
+        }
         const char *v;
         LCDColor vc;
         if (nShort == n && n)
@@ -493,9 +696,11 @@ static int osl_verify(void)
         { v = "Reads as an OPEN: correct if the OPEN is connected."; vc = CAL_GOOD; }
         else if (nLoad != n)
         { v = "Mixed reading: check the connected standard, or redo."; vc = CAL_WARN; }
-        else if (worst <= 1.10f) { v = "Good calibration: you can save it."; vc = CAL_GOOD; }
-        else if (worst <= 1.30f) { v = "Acceptable, but check the load and connectors."; vc = CAL_WARN; }
-        else { v = "Poor: check the standards and the kit values, then redo."; vc = CAL_BAD; }
+        else if (worst > 1.30f) { v = "Poor: check the standards and the kit values, then redo."; vc = CAL_BAD; }
+        else if (worst > 1.10f) { v = "Acceptable, but check the load and connectors."; vc = CAL_WARN; }
+        else if (nmeas == 0) { v = "Unplug and reconnect the load, then tap Measure."; vc = LCD_WHITE; }
+        else if (moved) { v = "Values moved after reconnecting: check the connector, Redo all."; vc = CAL_WARN; }
+        else { v = "Same values after reconnecting: good calibration, you can save it."; vc = CAL_GOOD; }
         FONT_Write(FONT_FRAN, vc, UI_BG, 12, 96 + 15 * n + 6, v);
 
         cal_btn(0, 100, "Cancel", UI_EXIT, 0);
@@ -503,6 +708,8 @@ static int osl_verify(void)
         cal_btn(230, 124, "Measure", UI_BTN, 3);
         cal_btn(360, 120, "Save", vc == CAL_GOOD ? UI_OK : UI_BTN, 1);
         int r = cal_wait();
+        if (r == 3)
+            nmeas++;
         if (r != 3)
             CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, cable);
         if (r == 0 || r == 2)
@@ -510,10 +717,14 @@ static int osl_verify(void)
         if (r == 1)
         {
             OSL_SaveCalculated();
+            int newRef = (OSL_RefState() != 1 || renewRef) && OSL_RefSaveCurrent();
+            renewRef = 0;
             cal_screen("OSL Calibration", CAL_TEAL);
             sprintf(s, "Saved to file %s", OSL_GetSelectedName());
             cal_big(90, CAL_GOOD, s);
             cal_text(130, LCD_WHITE, "All measurements now use this calibration.");
+            if (newRef)
+                cal_text(150, UI_TEXT2, "It is also the new reference: next calibrations are checked with it.");
             Sleep(2000);
             return 1;
         }
