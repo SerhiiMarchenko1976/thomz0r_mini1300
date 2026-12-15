@@ -1525,3 +1525,16 @@ void OSL_ReloadAll(void)
     if (lc)
         LC_OSL_LoadFromFile();
 }
+
+//2.4 : date of the |S21| calibration file, 0 if there is none
+int OSL_TXCorrDate(char *s)
+{
+    FILINFO fi;
+    TCHAR path[64];
+    sprintf(path, "%s/txcorr.osl", g_cfg_osldir);
+    if (f_stat(path, &fi) != FR_OK)
+        return 0;
+    sprintf(s, "%04u-%02u-%02u %02u:%02u", (fi.fdate >> 9) + 1980, (fi.fdate >> 5) & 15, fi.fdate & 31,
+            fi.ftime >> 11, (fi.ftime >> 5) & 63);
+    return 1;
+}

@@ -48,6 +48,7 @@ int32_t OSL_IsErrCorrLoaded(void);
 
 //KD8CEC
 void OSL_LoadTXCorr(void);
+int OSL_TXCorrDate(char *s); //2.4 : 1 et date du fichier txcorr.osl s'il existe
 void OSL_ScanTXCorr(void(*progresscb)(uint32_t));
 void OSL_CorrectTX(uint32_t fhz, float *magdif);
 int32_t OSL_IsTXCorrLoaded(void);

@@ -921,65 +921,158 @@ void OSL_CalErrCorr(void)
 //TX Calibration for Network Analyzer
 //KD8CEC
 //---------------------------------------------------------------------
-static void _hit_tx_scan(void) // ************************************************************************
+//2.4 : one screen that says what to do (drawing of the Mini1300 with ANT and VNA joined),
+//whether the calibration is done (with its date), and Start / Redo.
+#define TX_RX 246 //right column
+
+static void tx_drawing(void)
 {
-    progressval = 100;
-    progress_cb(0);
+    //cable between the two sockets, above the case
+    float px = 0, py = 0;
+    for (int k = 0; k <= 24; k++)
+    {
+        float t = 3.14159265f * k / 24.f;
+        float x = 105.f + 47.f * cosf(t), y = 92.f - 44.f * sinf(t);
+        if (k)
+            LCD_LineAA(px, py, x, y, LCD_RGB(196, 150, 110), 3.f);
+        px = x; py = y;
+    }
+    //sockets: VNA (SMA, left), ANT (N, middle)
+    LCD_FillRect(LCD_MakePoint(53, 88), LCD_MakePoint(63, 106), LCD_RGB(212, 175, 55));
+    LCD_FillRect(LCD_MakePoint(138, 84), LCD_MakePoint(166, 106), LCD_RGB(190, 190, 190));
+    LCD_FillRect(LCD_MakePoint(143, 80), LCD_MakePoint(161, 84), LCD_RGB(150, 150, 150));
+    FONT_Write(FONT_FRAN, UI_ACCENT, UI_BG, 18, 80, "VNA");
+    FONT_Write(FONT_FRAN, UI_ACCENT, UI_BG, 172, 80, "ANT");
+    //case, seen from the front
+    LCD_FillRoundRect(LCD_MakePoint(16, 106), LCD_MakePoint(228, 228), 8, LCD_RGB(24, 24, 28));
+    LCD_RoundRect(LCD_MakePoint(16, 106), LCD_MakePoint(228, 228), 8, UI_TEXT2);
+    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(24, 24, 28), 88, 110, "Mini1300");
+    LCD_FillRect(LCD_MakePoint(46, 132), LCD_MakePoint(214, 214), LCD_RGB(16, 32, 64));
+    LCD_Rectangle(LCD_MakePoint(46, 132), LCD_MakePoint(214, 214), UI_TEXT2);
+    for (int k = 0; k < 3; k++) //the three panels on the left of the case
+        LCD_Rectangle(LCD_MakePoint(24, 136 + k * 26), LCD_MakePoint(40, 156 + k * 26), UI_TEXT2);
+}
 
-    hbScanShort.bgcolor = LCD_RGB(128, 128, 0);
-    TEXTBOX_DrawContext(&osl_ctx);
+static void tx_tick(int x, int y, LCDColor c)
+{
+    LCD_FillCircle(LCD_MakePoint(x, y), 9, c);
+    LCD_LineAA(x - 4.5f, y, x - 1.f, y + 4.f, LCD_WHITE, 2.f);
+    LCD_LineAA(x - 1.f, y + 4.f, x + 5.f, y - 4.f, LCD_WHITE, 2.f);
+}
 
-    OSL_ScanTXCorr(progress_cb);
+//state: 0 never done, 1 done earlier, 2 just done, 3 measuring
+static void tx_panel(int state)
+{
+    char d[24], s[40];
+    LCD_FillRect(LCD_MakePoint(TX_RX - 4, 34), LCD_MakePoint(479, 236), UI_BG);
+    int x = TX_RX;
+    if (state == 3)
+    {
+        FONT_Write(FONT_FRANBIG, LCD_WHITE, UI_BG, x, 44, "Measuring...");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 84, "Do not touch the cable.");
+        LCD_Rectangle(LCD_MakePoint(x, 140), LCD_MakePoint(472, 162), UI_TEXT2);
+        return;
+    }
+    if (state == 0)
+    {
+        FONT_Write(FONT_FRAN, CAL_WARN, UI_BG, x, 40, "Not calibrated yet");
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 70, "1. Join ANT and VNA with");
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 88, "    a short cable.");
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 112, "2. Touch Start and wait.");
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 136, "3. Remove the cable:");
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 154, "    S21 Gain is ready.");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 186, "Needed once, and again");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 204, "after a HW calibration.");
+        return;
+    }
+    tx_tick(x + 9, 52, CAL_GOOD);
+    FONT_Write(FONT_FRANBIG, CAL_GOOD, UI_BG, x + 26, 38, state == 2 ? "Done" : "Calibrated");
+    if (OSL_TXCorrDate(d))
+    {
+        sprintf(s, "Saved %s", d);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 74, s);
+    }
+    if (state == 2)
+    {
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 104, "Remove the cable.");
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 122, "S21 Gain is ready to use.");
+    }
+    else
+    {
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 104, "Nothing to do:");
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 122, "S21 Gain is ready to use.");
+    }
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 160, "Redo only after a HW");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 178, "calibration, with ANT and");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 196, "VNA joined by the cable.");
+}
 
-    hbScanShort.bgcolor = LCD_RGB(0, 128, 0);
-    TEXTBOX_SetText(&osl_ctx, hbScanShortIdx, "  Success  ");
+static void tx_bar(int state)
+{
+    LCD_FillRect(LCD_MakePoint(0, 237), LCD_MakePoint(479, 271), UI_BG);
+    if (state != 3)
+    {
+        UI_ButtonSel(0, 238, 120, 34, "Back", FONT_FRAN, UI_BTN, 0);
+        UI_ButtonSel(330, 238, 150, 34, state == 0 ? "Start" : "Redo", FONT_FRAN, state == 0 ? LCD_GREEN : UI_BTN, 0);
+    }
+}
 
-    progresstxt[0] = '\0';
-    TEXTBOX_SetText(&osl_ctx, hbScanProgressId, progresstxt);
-    TEXTBOX_DrawContext(&osl_ctx);
+static int txPct;
+static void tx_progress(uint32_t pct)
+{
+    autosleep_timer = 30000;
+    if ((int)pct == txPct || pct > 100)
+        return;
+    txPct = pct;
+    int w = (472 - TX_RX - 4) * (int)pct / 100;
+    if (w > 0)
+        LCD_FillRect(LCD_MakePoint(TX_RX + 2, 142), LCD_MakePoint(TX_RX + 2 + w, 160), CAL_TEAL);
+    char s[16];
+    sprintf(s, "%u %%", (unsigned)pct);
+    LCD_FillRect(LCD_MakePoint(TX_RX, 112), LCD_MakePoint(472, 134), UI_BG);
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, TX_RX, 114, s);
 }
 
 void OSL_CalTXCorr(void)
 {
-    rqExit = 0;
+    char d[24];
     shortScanned = 0; //To prevent OSL file reloading at exit
-    openScanned = 0;  //To prevent OSL file reloading at exit
-    loadScanned = 0;  //To prevent OSL file reloading at exit
-    progresstxt[0] = '\0';
-
-    //2.3 (maquette) : fond sombre, bandeau de titre, boutons (était noir, texte rouge, rectangles jaunes)
-    LCD_FillAll(UI_BG);
+    openScanned = 0;
+    loadScanned = 0;
     while (TOUCH_IsPressed());
-
-    UI_Header("TX (S2) Strength Calibration", UI_C_S21, 479);
     HELP_SetTopic("S21CAL"); //2.3 : touche « ? » à côté de Back
-    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, 10, 50, "Connect S1 and S2 with coaxial cable and hit Start button");
-
-    TEXTBOX_InitContext(&osl_ctx);
-
-    TEXTBOX_t hbEx = {.x0 = 10, .y0 = 220, .text = " Back ", .font = FONT_FRANBIG, .border = 1,
-                            .fgcolor = LCD_WHITE, .bgcolor = UI_EXIT, .cb = _hit_ex };
-    TEXTBOX_Append(&osl_ctx, &hbEx);
-
-    //Reusing hbScanShort
-    hbScanShort = (TEXTBOX_t){.x0 = 100, .y0 = 120, .text = " Start TX calibration ", .font = FONT_FRANBIG, .border = 1,
-                            .fgcolor = LCD_WHITE, .bgcolor = UI_C_S21, .cb = _hit_tx_scan };
-    hbScanShortIdx = TEXTBOX_Append(&osl_ctx, &hbScanShort);
-
-    hbScanProgress = (TEXTBOX_t){.x0 = 350, .y0 = 75, .text = progresstxt, .font = FONT_FRANBIG, .nowait = 1,
-                                 .fgcolor = UI_ACCENT, .bgcolor = UI_BG };
-    hbScanProgressId = TEXTBOX_Append(&osl_ctx, &hbScanProgress);
-
-    TEXTBOX_DrawContext(&osl_ctx);
-
-    for(;;)
+    int state = OSL_TXCorrDate(d) ? 1 : 0;
+    LCD_FillAll(UI_BG);
+    UI_Header("|S21| Gain Calibration", UI_C_S21, 479);
+    tx_drawing();
+    tx_panel(state);
+    tx_bar(state);
+    LCDPoint pt;
+    for (;;)
     {
-        if (TEXTBOX_HitTest(&osl_ctx))
+        Sleep(20);
+        autosleep_timer = 30000;
+        if (!TOUCH_Poll(&pt))
+            continue;
+        while (TOUCH_IsPressed()) Sleep(10);
+        if (pt.y < 236)
+            continue;
+        if (pt.x < 76)
+            break;
+        if (pt.x >= 330)
         {
-            if (rqExit)
-                return;
-            Sleep(50);
+            tx_panel(3);
+            tx_bar(3);
+            txPct = -1;
+            tx_progress(0);
+            OSL_ScanTXCorr(tx_progress);
+            tx_progress(100);
+            Sleep(400);
+            state = 2;
+            tx_panel(state);
+            tx_bar(state);
+            while (TOUCH_IsPressed()) Sleep(10);
         }
-        Sleep(0);
     }
+    HELP_SetTopic(0);
 }

@@ -1,8 +1,10 @@
 # |S21| Gain Calibration
 Measures the 0 dB reference for S21 Gain.
 
-- Join ANT and VNA with a short cable.
-- Touch Start TX calibration and wait for the end.
+- The screen says whether the calibration is done, and when it was saved.
+- Not calibrated yet: join ANT and VNA with a short cable, touch Start and wait for the end.
+- Done: remove the cable, S21 Gain is ready.
+- Redo only after a HW calibration, with ANT and VNA joined by the cable.
 - Back goes back to the calibration menu.
 
 [img:S21.PNG]
