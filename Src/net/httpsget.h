@@ -32,6 +32,7 @@ int HG_Begin(void);                 /* charge les racines ; renvoie leur nombre,
 void HG_End(void);
 /* GET : renvoie le code HTTP (200 = corps transmis au sink), ou une erreur < 0 (HG_ERR_*, TIO_ERR_*) */
 int HG_Get(const char *url, HG_Sink sink, void *ctx, uint32_t maxLen);
+int HG_UseBuiltinRoots(void);      /* repli sur les racines intégrées (ROOTS.PEM refusé) */
 int HG_RootsCount(void);
 int HG_RootsFromSD(void);           /* 1 si les racines viennent de la carte SD */
 uint32_t HG_ContentLength(void);    /* taille annoncée de la réponse en cours (0 inconnue) */

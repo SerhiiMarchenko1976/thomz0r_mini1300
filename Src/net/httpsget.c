@@ -119,6 +119,35 @@ int mbedtls_hardware_poll(void *data, unsigned char *output, size_t len, size_t 
 
 /* ---------- racines ---------- */
 
+/* Lecture d'un gros fichier par blocs de 4 Ko via la RAM interne : une lecture d'un seul tenant
+   vers la SDRAM (DMA de la carte SD + cache du M7) a donné des données abîmées sur l'appareil. */
+static int read_chunked(FIL *f, uint8_t *dst, uint32_t sz)
+{
+    static uint8_t bounce[4096] __attribute__((aligned(32)));
+    uint32_t done = 0;
+    while (done < sz)
+    {
+        UINT want = (UINT)(sz - done < sizeof(bounce) ? sz - done : sizeof(bounce)), br = 0;
+        if (f_read(f, bounce, want, &br) != FR_OK || br != want)
+            return -1;
+        memcpy(dst + done, bounce, br);
+        done += br;
+    }
+    return 0;
+}
+
+/* racines intégrées (GitHub, Let's Encrypt, Sectigo, DigiCert) : carte sans ROOTS.PEM, ou fichier abîmé */
+static void load_builtin(void)
+{
+    mbedtls_x509_crt_free(&roots);
+    mbedtls_x509_crt_init(&roots);
+    nroots = 0;
+    rootsSD = 0;
+    for (int i = 0; i < HG_BuiltinRootsCount; i++)
+        if (mbedtls_x509_crt_parse_der_nocopy(&roots, HG_BuiltinRoots[i].der, HG_BuiltinRoots[i].len) == 0)
+            nroots++;
+}
+
 static int load_roots(void)
 {
     FIL f;
@@ -130,8 +159,7 @@ static int load_roots(void)
         if (sz > 1000 && sz < 400 * 1024)
         {
             uint8_t *buf = mbedtls_calloc(1, sz + 1);
-            UINT br = 0;
-            if (buf && f_read(&f, buf, sz, &br) == FR_OK && br == sz)
+            if (buf && read_chunked(&f, buf, sz) == 0)
             {
                 buf[sz] = 0;
                 int r = mbedtls_x509_crt_parse(&roots, buf, sz + 1);
@@ -140,7 +168,7 @@ static int load_roots(void)
                     int n = 0;
                     for (mbedtls_x509_crt *c = &roots; c && c->raw.len; c = c->next)
                         n++;
-                    if (n >= 3)
+                    if (n >= 20)
                     {
                         nroots = n;
                         rootsSD = 1;
@@ -153,13 +181,15 @@ static int load_roots(void)
         f_close(&f);
     }
     if (!rootsSD)
-    {   /* carte sans ROOTS.PEM, ou fichier abîmé : les racines intégrées (GitHub, Let's Encrypt, Sectigo, DigiCert) */
-        mbedtls_x509_crt_free(&roots);
-        mbedtls_x509_crt_init(&roots);
-        for (int i = 0; i < HG_BuiltinRootsCount; i++)
-            if (mbedtls_x509_crt_parse_der_nocopy(&roots, HG_BuiltinRoots[i].der, HG_BuiltinRoots[i].len) == 0)
-                nroots++;
-    }
+        load_builtin();
+    return nroots;
+}
+
+int HG_UseBuiltinRoots(void)
+{
+    if (!active)
+        return -1;
+    load_builtin();
     return nroots;
 }
 
@@ -180,8 +210,7 @@ int HG_CheckPemFile(const char *path)
     uint32_t sz = f_size(&f);
     mbedtls_memory_buffer_alloc_init(arena, sizeof(arena));
     uint8_t *pem = (sz > 1000 && sz < 400 * 1024) ? mbedtls_calloc(1, sz + 1) : NULL;
-    UINT br = 0;
-    if (pem && f_read(&f, pem, sz, &br) == FR_OK && br == sz)
+    if (pem && read_chunked(&f, pem, sz) == 0)
     {
         mbedtls_x509_crt t;
         mbedtls_x509_crt_init(&t);
