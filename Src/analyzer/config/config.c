@@ -497,6 +497,7 @@ void CFG_Init(void)
     CFG_SetParam(CFG_PARAM_UTC_OFS, 0);
     CFG_SetParam(CFG_PARAM_DST_RULE, 0);
     CFG_SetParam(CFG_PARAM_HELP_LANG, 0);
+    CFG_SetParam(CFG_PARAM_UPD_AUTO, 1);
 
     //Load parameters from file on SD card
     FRESULT res;

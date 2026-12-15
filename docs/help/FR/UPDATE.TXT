@@ -1,0 +1,16 @@
+# Mise à jour depuis GitHub
+Télécharge depuis le projet sur GitHub les dernières pages d'aide, images, langues, manuels et certificats racines, et signale la sortie d'un nouveau firmware.
+
+- Check now : se connecte à GitHub (Ethernet nécessaire) et installe ce qui est nouveau sur la carte SD. Stop l'interrompt.
+- Firmware : une pastille orange en haut à droite du menu principal signale un firmware plus récent. La toucher ouvre cet écran. Le firmware s'installe avec le flasheur web.
+- La case : vérifie et installe automatiquement au branchement de l'Ethernet, puis une fois par jour. Toucher l'écran la met en pause.
+- Back revient aux réglages.
+
+## Où vont les fichiers
+- /HELP/<langue>/ : pages d'aide et images. Une nouvelle langue apparaît d'elle-même dans Settings > Help.
+- /MANUAL/ : les manuels (PDF), à lire sur un ordinateur.
+- /UPDATE/ : certificats racines (ROOTS.PEM) et état des mises à jour.
+Vos réglages et calibrations (/aa) ne sont jamais modifiés.
+
+## Sécurité
+La connexion est chiffrée (HTTPS) et le certificat du serveur est vérifié. Chaque fichier est contrôlé (taille et SHA-256) avant de remplacer l'ancien.

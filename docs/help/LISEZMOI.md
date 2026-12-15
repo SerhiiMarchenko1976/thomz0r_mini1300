@@ -17,6 +17,9 @@ un écran explique comment installer l'aide.
 
 ## Installer un paquet
 
+Avec la 2.4, le plus simple : Settings > Update télécharge toutes les langues depuis GitHub (voir `docs/UPDATE.md`).
+Sinon, à la main :
+
 Décompresser `help-fr.zip` (ou `help-en.zip`…) à la racine de la carte : on obtient `/HELP/FR`.
 Lecteur de carte, ou Settings > USB Transfer.
 
@@ -40,7 +43,7 @@ Noms de fichiers : format court 8.3, en majuscules (la carte est lue sans noms l
 
 MAIN, SETTINGS, INDEX (sommaire, Settings > Help > Open help), SINGLE, SWEEP, MULTI, TUNE, S21, FINDFREQ,
 QUARTZ, TDR, LCMETER, AUDIODSP, VOICE, RFGEN, WSPR, SNAPSHOT, COLOURS, ACCU, CONFIG, DATETIME, CALIB,
-OSL, HWCAL, S21CAL, OSCTEST, FFT (Settings > DSP), PANFREQ (pavé de fréquence).
+OSL, HWCAL, S21CAL, OSCTEST, FFT (Settings > DSP), PANFREQ (pavé de fréquence), UPDATE (Settings > Update).
 
 ## Fabriquer les paquets
 

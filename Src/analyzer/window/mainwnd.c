@@ -50,6 +50,8 @@
 
 //#include "trackspectr.h"
 #include "help.h" //2.3
+#include "updater.h" //2.4
+#include "updatewnd.h" //2.4
 extern void Track_Proc(void);
 extern void TRACK_Beep(int duration);
 extern void Sleep(uint32_t);
@@ -418,6 +420,16 @@ uint32_t minutes;
 
 
 //KD8CEC : RESIZE FONT AND CHANGE POSITION
+//2.4 : pastille orange en haut à droite quand un firmware plus récent est publié sur GitHub
+//(toucher le haut de l'écran à droite ouvre Settings > Update)
+static void MainBadge(void)
+{
+    if (!UPD_FirmwareAvailable())
+        return;
+    LCD_FillCircle(LCD_MakePoint(406, 17), 6, LCD_RGB(255, 152, 0));
+    LCD_Circle(LCD_MakePoint(406, 17), 6, LCD_WHITE);
+}
+
 static void DateTime(void){
 uint32_t mon;
 short AMPM1;
@@ -507,8 +519,11 @@ int counter11;
     InitVoltage();
 
     FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_SetTopic(0); //2.3 : pas d'aide sur le menu principal
+    MainBadge(); //2.4 : pastille « nouveau firmware »
 
     counter11=98;
+    UPD_Init(); //2.4 : version annoncée par la dernière vérification
+    MainBadge();
 
     for(;;)
     {
@@ -525,6 +540,8 @@ int counter11;
         if (TOUCH_Poll(&pt))
         {
             int touchIndex = GetTouchIndex(pt, buttonsArea, BUTTON_COUNT);
+            if (touchIndex < 0 && pt.y < 34 && pt.x >= 390 && UPD_FirmwareAvailable())
+                touchIndex = 99; //2.4 : pastille de mise à jour
 
             if (touchIndex > -1)
             {
@@ -600,6 +617,11 @@ int counter11;
                     Track_Proc();
                     break;
 
+                case 99 : //2.4 : pastille de mise à jour
+                    HELP_SetTopic("UPDATE");
+                    UPDWND_Proc();
+                    break;
+
                 case BTN_WSPR :
                     HELP_SetTopic("WSPR"); //2.3 : touche « ? » de la barre du bas
                     WeakSignal_Proc();
@@ -618,6 +640,7 @@ int counter11;
 
                 //Write Version Number
                 FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_SetTopic(0); //2.3 : pas d'aide sur le menu principal
+    MainBadge(); //2.4 : pastille « nouveau firmware »
 
                 Voltage();  //reduce delay time for display voltage information
                 DisplayVoltage();
@@ -629,6 +652,8 @@ int counter11;
         NET_Poll();
         if (NTP_ApplyIfReady())   //2.2-1 : clock set by NTP
             DateTime();
+        if (UPD_AutoPoll())       //2.4 : vérification automatique sur GitHub
+            MainBadge();
         if (HTTPD_Process())   //2.0 : measurements requested over the network and network audio
         {//redraw the main window after the network audio screen
             BSP_LCD_SelectLayer(1);
@@ -637,6 +662,7 @@ int counter11;
             LCD_ShowActiveLayerOnly();
             PROTOCOL_Reset();
             FONT_Write(FONT_FRAN, LCD_WHITE, 0, 420, 9, AAVERSION_CECV); HELP_SetTopic(0); //2.3 : pas d'aide sur le menu principal
+    MainBadge(); //2.4 : pastille « nouveau firmware »
             Voltage();
             DisplayVoltage();
             DateTime();
@@ -1326,31 +1352,41 @@ static void HelpIndex(void)
     HELP_SettingsScreen(); //2.3 : langue de l'aide + sommaire
 }
 
+static void MenuUpdate(void)
+{
+    HELP_SetTopic("UPDATE");
+    UPDWND_Proc();
+    HELP_SetTopic(0);
+}
+
 static const TEXTBOX_t tb_menu1[] = {
-    (TEXTBOX_t){.x0 = 30, .y0 = 44, .text =  " Colours/Beep ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){.x0 = 30, .y0 = 42, .text =  " Colours/Beep ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(156, 39, 176), .cb = Colours , .cbparam = 1, .next = (void*)&tb_menu1[1] },
-    (TEXTBOX_t){.x0 = 30, .y0 = 88, .text =  " Configuration ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){.x0 = 30, .y0 = 80, .text =  " Configuration ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(33, 150, 243), .cb = CFG_ParamWnd , .cbparam = 1, .next = (void*)&tb_menu1[2] },
-    (TEXTBOX_t){.x0 = 30, .y0 = 132, .text =    " Calibration  ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){.x0 = 30, .y0 = 118, .text =    " Calibration  ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 150, 136), .cb = MenuCalibration , .cbparam = 1, .next = (void*)&tb_menu1[3] },
-    (TEXTBOX_t){.x0 = 30, .y0 = 176, .text =  " DSP ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){.x0 = 30, .y0 = 156, .text =  " DSP ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(103, 58, 183), .cb = FFTWND_Proc , .cbparam = 1, .next = (void*)&tb_menu1[4] },
-    (TEXTBOX_t){ .x0 = 250, .y0 = 44, .text = " Accu Settings ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 250, .y0 = 42, .text = " Accu Settings ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(139, 195, 74) /*2.3 maquette : vert clair, le vert franc reste plein (était 76,175,80)*/, .cb = MenuAccu , .cbparam = 1,.next = (void*)&tb_menu1[5]},
-    (TEXTBOX_t){ .x0 = 250, .y0 = 88, .text = " Date/Time ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 250, .y0 = 80, .text = " Date/Time ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = MenuRTC , .cbparam = 1,.next = (void*)&tb_menu1[6]},
 
-    (TEXTBOX_t){ .x0 = 250, .y0 = 132, .text = "Snapshots", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 250, .y0 = 118, .text = "Snapshots", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(63, 81, 181), .cb = Reload_Proc, .cbparam = 1,.next = (void*)&tb_menu1[7]},
 
-    (TEXTBOX_t){ .x0 = 250, .y0 = 176, .text = "USB Transfer", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 250, .y0 = 156, .text = "USB Transfer", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 172, 193), .cb = USBD_Proc , .cbparam = 1,.next = (void*)&tb_menu1[8]},
 
-    (TEXTBOX_t){ .x0 = 30, .y0 = 226, .text = "Home", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 30, .y0 = 234, .text = "Home", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,.next = (void*)&tb_menu1[9]},
     //2.3 : aide générale (sommaire, choix de la langue)
-    (TEXTBOX_t){ .x0 = 250, .y0 = 222, .text = "Help", .font = FONT_FRANBIG, .width = 200, .height = 32, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_ACCENT, .cb = HelpIndex, .cbparam = 0,},
+    (TEXTBOX_t){ .x0 = 250, .y0 = 194, .text = "Help", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_ACCENT, .cb = HelpIndex, .cbparam = 0, .next = (void*)&tb_menu1[10]},
+    //2.4 : mises à jour depuis GitHub
+    (TEXTBOX_t){ .x0 = 30, .y0 = 194, .text = "Update", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 137, 123), .cb = MenuUpdate, .cbparam = 0,},
 };
 
 static void MenuSettings_Draw(void){

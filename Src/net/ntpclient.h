@@ -9,6 +9,7 @@ int NTP_Request(void);          /* lance une demande ; 0 sans réseau */
 void NTP_Poll(void);            /* appelé par NET_Poll */
 int NTP_State(void);
 int NTP_Take(uint32_t *unixNow);
+int NTP_UtcNow(uint32_t *unixNow); /* 2.4 : heure UTC si NTP a répondu au moins une fois */
 int NTP_ApplyIfReady(void);    /* mainwnd.c : applique l'heure reçue (contexte principal) *//* 1 une seule fois par réponse reçue : heure UTC actuelle */
 /* heure locale : décalage UTC en minutes, règle d'heure d'été 0 aucune, 1 Europe, 2 Amérique du Nord */
 int NTP_IsSummer(uint32_t utc, int32_t ofsMin, int rule);

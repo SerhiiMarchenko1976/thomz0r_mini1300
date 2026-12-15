@@ -1,0 +1,4 @@
+Mbed TLS 3.6.8 (LTS), from the official release mbedtls-3.6.8.tar.bz2
+(SHA-256 bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b), Apache 2.0, see LICENSE.
+Only the library sources this firmware compiles are kept (headers unchanged).
+Configuration: mini1300_config.h (TLS 1.2 client, ECDHE-ECDSA / ECDHE-RSA, AES-GCM, ChaCha20-Poly1305).

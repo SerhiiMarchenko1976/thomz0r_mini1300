@@ -25,6 +25,12 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
 
 ## Nouveautés
 
+### Mises à jour depuis GitHub (2.4, en cours)
+- **Settings > Update** télécharge sur la carte SD, en HTTPS (Ethernet), les dernières pages d'aide, images,
+  langues, manuels et certificats racines, automatiquement au branchement du câble puis une fois par jour.
+- Une **pastille orange** en haut à droite du menu principal signale un firmware plus récent.
+- Détails, organisation des fichiers et ajout d'une langue : [docs/UPDATE.md](docs/UPDATE.md).
+
 ### Nouvel aspect, aide intégrée (2.3)
 - **Nouvel aspect sur tous les écrans** : thème sombre, courbes lissées, gros ROS en couleur, jauge dans Tune SWR.
 - **Aide intégrée** : la touche **?** à côté de Home ouvre la page d'aide de l'écran. Décompressez `help-fr.zip`

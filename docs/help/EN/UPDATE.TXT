@@ -1,0 +1,16 @@
+# Update from GitHub
+Downloads the latest help pages, pictures, languages, manuals and root certificates from the project on GitHub, and tells you when a new firmware is out.
+
+- Check now: connects to GitHub (Ethernet needed), installs what is new on the SD card. Stop interrupts it.
+- Firmware: an orange dot at the top right of the main menu means a newer firmware is available. Touch it to open this screen. Install the firmware with the web flasher.
+- The box: checks and installs automatically when Ethernet is connected, then once a day. Touching the screen pauses it.
+- Back goes back to the settings.
+
+## Where the files go
+- /HELP/<language>/ : help pages and pictures. New languages appear by themselves in Settings > Help.
+- /MANUAL/ : the manuals (PDF), to read on a computer.
+- /UPDATE/ : root certificates (ROOTS.PEM) and the update state.
+Your settings and calibrations (/aa) are never touched.
+
+## Safety
+The connection is encrypted (HTTPS) and the server certificate is checked. Each file is checked (size and SHA-256) before it replaces the old one.

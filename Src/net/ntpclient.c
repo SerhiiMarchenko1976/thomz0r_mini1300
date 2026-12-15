@@ -172,6 +172,15 @@ int NTP_Take(uint32_t *unixNow)
     return 1;
 }
 
+/* 2.4 : heure UTC actuelle d'après la dernière réponse NTP (0 si aucune réponse depuis le démarrage) */
+int NTP_UtcNow(uint32_t *unixNow)
+{
+    if (!unixRx)
+        return 0;
+    *unixNow = unixRx + (HAL_GetTick() - tickRx) / 1000;
+    return 1;
+}
+
 /* ---------- heure locale : décalage UTC + règle d'heure d'été ---------- */
 
 static void civil_from_days(int32_t z, int *y, int *m, int *d)

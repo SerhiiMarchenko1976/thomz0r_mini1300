@@ -3,6 +3,19 @@
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
 Dernière mise à jour : 2026-12-14 (2.3).
 
+**2.4-dev, branche `https-update` (2026-12-15) : mises à jour depuis GitHub.**
+- Client HTTPS : Mbed TLS 3.6.8 (`Src/mbedtls`, config `mini1300_config.h`, TLS 1.2 client, ECDHE + AES-GCM/ChaCha20),
+  TCP LwIP raw dans `Src/net/tlsio.c`, GET + redirections + chunked dans `Src/net/httpsget.c`. Zone mémoire de 640 Ko en
+  SDRAM (`memory_buffer_alloc`), remise à zéro à chaque session. Aléa : RNG matériel. Heure : NTP (`NTP_UtcNow`), dates
+  ignorées tant que NTP n'a pas répondu. Racines : `/UPDATE/ROOTS.PEM` (112 lus sur 113, P-521 non compilé), sinon 6
+  racines intégrées (`roots_builtin.c`, `tools/gen_builtin_roots.py`).
+- `Src/net/updater.c` : manifeste `device/manifest.txt` (format dans `docs/UPDATE.md`, généré par `tools/make_manifest.py`),
+  écrit seulement sous /HELP, /MANUAL, /UPDATE ; SHA-256 vérifié avant remplacement ; nouveau ROOTS.PEM contrôlé hors
+  session (≥ 20 certificats). Vérification automatique depuis le menu principal (`UPD_AutoPoll`, réglage
+  `CFG_PARAM_UPD_AUTO`, 1 par défaut ; attend NTP ou 20 s ; toucher l'écran l'interrompt ; puis toutes les 24 h).
+- Écran `updatewnd.c` (Settings > Update, grille Settings sur 5 lignes), pastille orange en haut à droite du menu
+  principal (`MainBadge`, toucher ouvre l'écran). Testé sur le Mac (client compilé pour macOS contre GitHub, badssl).
+
 **2.3 (2026-12-14, tag `v2.3`, binaire SHA-256 `51f5c40a…4b89`)** = 2.2-2 + nouvel aspect + aide intégrée.
 - Style « maquette » sur tous les écrans (`UI_MAQUETTE` dans `uitheme.h`, 0 = aspect 2.2-2).
 - Aide : pages texte sur la carte SD, `/HELP/<LANG>/<SUJET>.TXT` (UTF-8, format dans `docs/help/LISEZMOI.md`),
