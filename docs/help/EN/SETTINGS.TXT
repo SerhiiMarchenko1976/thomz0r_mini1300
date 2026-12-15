@@ -1,7 +1,7 @@
 # Settings
 All the settings of the device.
 
-- Configuration: all the settings in pages, with their factory value; key beep and curve lines too.
+- Configuration: all the settings in pages, with their factory value; key beep too.
 - Calibration: the calibrations (OSL, hardware, S21, oscillator test).
 - DSP: spectrum of the signal received by the measuring board (diagnostics).
 - Accu Settings: battery display thresholds.

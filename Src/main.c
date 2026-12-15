@@ -139,9 +139,7 @@ int main(void)
     Sleep(1000);
 #endif
     ColourSelection=CFG_GetParam(CFG_PARAM_Daylight);
-    FatLines=true;
-    if(0==CFG_GetParam(CFG_PARAM_Fatlines))
-       FatLines=false;
+    FatLines=false; //2.4 : courbes toujours fines (réglage retiré)
     BeepOn1=CFG_GetParam(CFG_PARAM_BeepOn);
     getTime(&time1,&second1,&AMPM1,0);
     // second=second1;//      ************************** TEST without RTC

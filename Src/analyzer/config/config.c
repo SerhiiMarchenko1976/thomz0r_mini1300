@@ -809,9 +809,8 @@ static const CFG_PAGE_t cfg_pages[] =
         { CFG_PARAM_S1P_TYPE,      "Touchstone format",   "Format of the saved .s1p files", CU_NONE },
         { CFG_PARAM_SCREENSHOT_FORMAT, "Snapshot format", "Format of the screen snapshots", CU_NONE },
     ) },
-    { "Screen and sound", 0, 3, CFG_ITEMS(
+    { "Screen and sound", 0, 2, CFG_ITEMS(
         { CFG_PARAM_LOWPWR_TIME,   "Sleep after",         "Screen off when not used", CU_NONE },
-        { CFG_PARAM_Fatlines,      "Curve lines",         "Thickness of the curves", CU_NONE },
         { CFG_PARAM_BeepOn,        "Beep",                "Sound on each touch", CU_NONE },
     ) },
     { "Expert: Si5351", 1, 6, CFG_ITEMS(
@@ -824,7 +823,7 @@ static const CFG_PAGE_t cfg_pages[] =
     ) },
     { "Expert: board", 1, 6, CFG_ITEMS(
         { CFG_PARAM_BAND_FMIN,    "Lower band limit",  "Full recalibration if changed", CU_HZ, 100000, 100000, 500000 },
-        { CFG_PARAM_BAND_FMAX,    "Upper band limit",  "Full recalibration if changed", CU_HZ, 1000000, 2000000, MAX_BAND_FREQ },
+        { CFG_PARAM_BAND_FMAX,    "Upper band limit",  "Full recalibration if changed", CU_HZ },
         { CFG_PARAM_BRIDGE_RM,    "Bridge Rm",         "Hardware value of the bridge", CU_OHM },
         { CFG_PARAM_BRIDGE_RADD,  "Bridge Radd",       "Hardware value of the bridge", CU_OHM },
         { CFG_PARAM_COM_PORT,     "Serial port",       "Remote control. Restarts the device", CU_NONE },
@@ -836,7 +835,6 @@ static const CFG_PAGE_t cfg_pages[] =
 //Settings that are not in cfg_ch_descr_table
 static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_extra_descr[] =
 {
-    { .id = CFG_PARAM_Fatlines, .nvalues = 2, .values = CFG_IARR(0, 1), .strvalues = CFG_SARR("Thin", "Fat"), .type = CFG_PARAM_T_U32 },
     { .id = CFG_PARAM_BeepOn,   .nvalues = 2, .values = CFG_IARR(0, 1), .strvalues = CFG_SARR("Off", "On"),  .type = CFG_PARAM_T_U32 },
 };
 
@@ -854,7 +852,7 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t *cfg_descr(CFG_PARAM_t id)
 static void cfg_fmt(const CFG_ITEM_t *it, uint32_t v, char *s)
 {
     const CFG_CHANGEABLE_PARAM_DESCR_t *pd = cfg_descr(it->id);
-    if (pd && pd->strvalues)
+    if (pd && pd->strvalues && it->unit != CU_HZ)
         for (uint32_t i = 0; i < pd->nvalues; i++)
             if (v == (uint32_t)pd->values[i])
             {
@@ -960,8 +958,8 @@ static void cfg_draw_line(int i)
 static void cfg_bar(void)
 {
     UI_ButtonSel(0, CFGW_BAR, 120, 34, "Back", FONT_FRAN, UI_BTN, 0);
-    UI_ButtonSel(122, CFGW_BAR, 76, 34, "< Page", FONT_FRAN, UI_F_VIEW, 0);
-    UI_ButtonSel(200, CFGW_BAR, 76, 34, "Page >", FONT_FRAN, UI_F_VIEW, 0);
+    UI_ButtonSel(122, CFGW_BAR, 76, 34, "< Page", FONT_FRAN, UI_BTN, 0);
+    UI_ButtonSel(200, CFGW_BAR, 76, 34, "Page >", FONT_FRAN, UI_BTN, 0);
     UI_ButtonSel(278, CFGW_BAR, 90, 34, "Reset", FONT_FRAN, LCD_RED, 0);
     UI_ButtonSel(370, CFGW_BAR, 110, 34, "Save", FONT_FRAN, LCD_GREEN, 0);
 }
@@ -993,7 +991,7 @@ static int cfg_dialog(const char *l1, const char *l2, const char *b1, const char
     LCD_FillRoundRect(LCD_MakePoint(40, 66), LCD_MakePoint(439, 202), 8, UI_BAR);
     FONT_Write(FONT_FRAN, UI_TEXT1, UI_BAR, 56, 80, l1);
     if (l2)
-        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BAR, 56, 102, l2);
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BAR, 56, 102, l2);
     for (int i = 0; i < nb; i++)
         UI_ButtonSel(40 + 10 + i * (bw + 10), 152, bw, 38, b[i], FONT_FRAN,
                      i == nb - 1 ? UI_BTN : (strncmp(b[i], "Reset", 5) == 0 ? LCD_RED : UI_F_VIEW), 0);
@@ -1064,7 +1062,6 @@ static void cfg_save(void)
             reset = 1;
     CFG_Flush();
     BeepOn1 = CFG_GetParam(CFG_PARAM_BeepOn);
-    FatLines = CFG_GetParam(CFG_PARAM_Fatlines) ? true : false;
     GEN_Init();
     if (reset)
     {
@@ -1077,7 +1074,6 @@ void CFG_ParamWnd(void)
 {
     while (TOUCH_IsPressed());
     memcpy(cfg_entry, g_cfg_array, sizeof(cfg_entry));
-    CFG_SetParam(CFG_PARAM_Fatlines, FatLines ? 1 : 0); //same as what is shown
     CFG_SetParam(CFG_PARAM_BeepOn, BeepOn1 ? 1 : 0);
     cfg_page = 0;
     cfg_expert_ok = 0;
