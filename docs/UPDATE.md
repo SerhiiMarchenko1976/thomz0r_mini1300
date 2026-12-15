@@ -1,7 +1,7 @@
 # Updates from GitHub (firmware 2.4 and later)
 
 The Mini1300 downloads its own resources from this repository over HTTPS: help pages, pictures,
-languages, manuals and root certificates. It also tells the user when a newer firmware is published.
+languages and root certificates. It also tells the user when a newer firmware is published.
 There is no server to run: the device reads files from `raw.githubusercontent.com`, branch `main`.
 
 ## On the device
@@ -18,7 +18,6 @@ There is no server to run: the device reads files from `raw.githubusercontent.co
 | SD card                 | Content                                                   |
 |-------------------------|-----------------------------------------------------------|
 | `/HELP/<LANG>/`         | help pages and pictures, one folder per language          |
-| `/MANUAL/<LANG>.PDF`    | manuals                                                   |
 | `/UPDATE/ROOTS.PEM`     | root certificates (Mozilla bundle)                        |
 | `/UPDATE/STATE.TXT`     | installed files: SHA-256, size, path                      |
 | `/UPDATE/LATEST.TXT`    | latest published firmware seen (for the orange dot)       |
@@ -41,7 +40,7 @@ device/manifest.txt      index read by the device (generated, do not edit)
 device/roots.pem         root certificates, from https://curl.se/ca/cacert.pem (Mozilla)
 device/sd/<DIR>/...      optional extra files copied as-is to /<DIR>/... (HELP, MANUAL or UPDATE)
 docs/help/<LANG>/        help pages and pictures      -> /HELP/<LANG>/
-docs/manual/*-<lang>.pdf manuals                      -> /MANUAL/<LANG>.PDF
+docs/manual/*.pdf        manuals (GitHub only: not sent to the device since 2.4.1, too heavy)
 docs/flasher/*.bin       firmware binaries (web flasher)
 tools/make_manifest.py   builds device/manifest.txt
 ```
@@ -63,7 +62,7 @@ The first line must be exactly `mini1300-manifest 1`; a device that does not kno
 
 ## Publishing
 
-1. Change files under `docs/help`, `docs/manual`, `device/roots.pem`...
+1. Change files under `docs/help`, `device/roots.pem`...
 2. For a new firmware, copy the `.bin` to `docs/flasher/` and run
    `python3 tools/make_manifest.py --firmware 2.5 docs/flasher/mini1300-2.5.bin --note "What is new"`.
    Otherwise just `python3 tools/make_manifest.py`.
@@ -73,7 +72,7 @@ The first line must be exactly `mini1300-manifest 1`; a device that does not kno
 
 Create `docs/help/<LANG>/` (2 to 8 capital letters, e.g. `DE`), with `LANG.TXT` (first line = language
 name) and the pages translated from `docs/help/EN/` (format: `docs/help/LISEZMOI.md`), run
-`python3 tools/make_manifest.py`, push. A manual in that language goes to `docs/manual/<name>-de.pdf`.
+`python3 tools/make_manifest.py`, push.
 
 ### Root certificates
 

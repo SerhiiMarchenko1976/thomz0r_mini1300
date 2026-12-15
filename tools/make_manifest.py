@@ -8,7 +8,6 @@ Usage (from the repository root):
 Files listed (repository path -> path on the SD card):
   device/roots.pem                -> /UPDATE/ROOTS.PEM   (root certificates, Mozilla bundle)
   docs/help/<LANG>/<FILE>         -> /HELP/<LANG>/<FILE> (every language folder, pictures included)
-  docs/manual/<name>-<lang>.pdf   -> /MANUAL/<LANG>.PDF
   device/sd/<DIR>/<...>           -> /<DIR>/<...>        (other resources; DIR = HELP, MANUAL or UPDATE)
 SD names must be 8.3 in capitals (the firmware reads the card without long names).
 """
@@ -52,11 +51,8 @@ def main():
             for f in sorted(os.listdir(d)):
                 if not f.startswith('.'):
                     files.append(entry(os.path.join(d, f), '/HELP/%s/%s' % (lang, f)))
-    if os.path.isdir('docs/manual'):
-        for f in sorted(os.listdir('docs/manual')):
-            m = re.match(r'^.*-([a-z]{2,8})\.pdf$', f)
-            if m:
-                files.append(entry(os.path.join('docs/manual', f), '/MANUAL/%s.PDF' % m.group(1).upper()))
+    # 2.4.1 : the PDF manuals are no longer sent to the device (too heavy; the built-in help is enough).
+    # They stay in the repository and in the GitHub releases.
     for root, dirs, names in os.walk('device/sd'):
         dirs.sort()
         for f in sorted(names):

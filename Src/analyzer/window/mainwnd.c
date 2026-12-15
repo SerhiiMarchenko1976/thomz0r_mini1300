@@ -1485,17 +1485,54 @@ uint32_t fmax1,fmax2,fmax3,k;
 
 
 static const TEXTBOX_t tb_menu2[] = {
-    (TEXTBOX_t){.x0 = COL1, .y0 = 44, .text =  "OSL Calibration (with the kit)", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
+    (TEXTBOX_t){.x0 = COL1, .y0 = 106, .text =  "OSL Calibration (with the kit)", .font = FONT_FRAN,.width = 440, .height = 26, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 150, 136), .cb = OSL_CalWnd , .cbparam = 1, .next = (void*)&tb_menu2[1] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 88, .text =    "HW Calibration (first run only!)", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
+    (TEXTBOX_t){.x0 = COL1, .y0 = 136, .text =    "HW Calibration (first run only!)", .font = FONT_FRAN,.width = 440, .height = 26, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 87, 34), .cb = OSL_CalErrCorr , .cbparam = 1, .next = (void*)&tb_menu2[2] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 132, .text =   "|S21| Gain Calibration for VNA", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
+    (TEXTBOX_t){.x0 = COL1, .y0 = 166, .text =   "|S21| Gain Calibration for VNA", .font = FONT_FRAN,.width = 440, .height = 26, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = OSL_CalTXCorr , .cbparam = 1, .next = (void*)&tb_menu2[3] },
-    (TEXTBOX_t){.x0 = COL1, .y0 = 176, .text =  "Oscillator Test (Fmax)", .font = FONT_FRANBIG,.width = 440, .height = 34, .center = 1,
+    (TEXTBOX_t){.x0 = COL1, .y0 = 196, .text =  "Oscillator Test (Fmax)", .font = FONT_FRAN,.width = 440, .height = 26, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(63, 81, 181), .cb = OsciTest , .cbparam = 1, .next = (void*)&tb_menu2[4] },
     (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient à Settings*/, .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,},
 };
+
+//2.4.1 : why and when to calibrate, above the buttons
+static void MenuCalibration_Text(void)
+{
+    static const char *txt[2] = {
+        "Why calibrate? Calibration removes the errors of the analyzer, connectors and cable, so the SWR and impedance you read are true.",
+        "Recalibrate when: you change the cable or adapter at the port, the temperature changes a lot, after a firmware update, or if a known 50 Ohm load no longer reads about 50 Ohm." };
+    int y = 34;
+    for (int p = 0; p < 2; p++)
+    {
+        const char *t = txt[p];
+        while (*t)
+        {
+            char line[100];
+            int n = 0, last = 0;
+            while (t[n] && n < 98)
+            {
+                memcpy(line, t, n + 1);
+                line[n + 1] = 0;
+                if (FONT_GetStrPixelWidth(FONT_FRAN, line) > 460)
+                    break;
+                if (t[n] == ' ')
+                    last = n;
+                n++;
+            }
+            if (t[n] && last)
+                n = last;
+            memcpy(line, t, n);
+            line[n] = 0;
+            FONT_Write(FONT_FRAN, p ? UI_TEXT2 : UI_TEXT1, UI_BG, 10, y, line);
+            y += 17;
+            t += n;
+            while (*t == ' ')
+                t++;
+        }
+    }
+}
 
 static void MenuCalibration(void){
     while(TOUCH_IsPressed());
@@ -1503,6 +1540,7 @@ static void MenuCalibration(void){
     LCD_FillAll(UI_BG);
     UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
     HELP_SetTopic("CALIB"); //2.3 : touche « ? » à côté de Back
+    MenuCalibration_Text();
     //Initialize textbox context
     TEXTBOX_InitContext(&menu2_ctx);
 //HW calibration menu
@@ -1519,6 +1557,7 @@ static void MenuCalibration(void){
             LCD_FillAll(UI_BG);
             UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
             HELP_SetTopic("CALIB"); //2.3 : touche « ? » à côté de Back
+            MenuCalibration_Text();
             TEXTBOX_DrawContext(&menu2_ctx);
             if (rqExitR)
             {

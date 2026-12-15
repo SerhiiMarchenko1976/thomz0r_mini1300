@@ -7,4 +7,4 @@ Mesure la référence 0 dB de S21 Gain.
 - À refaire (Redo) seulement après une calibration HW, avec ANT et VNA reliés par le câble.
 - Back revient au menu de calibration.
 
-[img:S21.PNG]
+[img:S21CAL.PNG]

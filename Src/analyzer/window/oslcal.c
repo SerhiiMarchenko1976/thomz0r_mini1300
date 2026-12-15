@@ -447,6 +447,101 @@ static uint32_t load_suggest(float r)
     return (uint32_t)(r + 0.5f);
 }
 
+//2.4.1 : drawing of the Mini1300 with the standard screwed on the ANT socket, and its circuit
+static void osl_text_wrap(int x, int *y, int w, LCDColor c, const char *txt)
+{
+    char line[96];
+    while (*txt)
+    {
+        int n = 0, last = 0;
+        while (txt[n] && n < (int)sizeof(line) - 1)
+        {
+            memcpy(line, txt, n + 1);
+            line[n + 1] = 0;
+            if (FONT_GetStrPixelWidth(FONT_FRAN, line) > w)
+                break;
+            if (txt[n] == ' ')
+                last = n;
+            n++;
+        }
+        if (txt[n] && last)
+            n = last;
+        memcpy(line, txt, n);
+        line[n] = 0;
+        FONT_Write(FONT_FRAN, c, UI_BG, x, *y, line);
+        *y += 18;
+        txt += n;
+        while (*txt == ' ')
+            txt++;
+    }
+}
+
+static void osl_drawing(int which)
+{
+    static const LCDColor col[3] = { CAL_BAD, CAL_GOOD, CAL_WARN }; //SHORT, LOAD, OPEN
+    const LCDColor steel = LCD_RGB(190, 190, 190), dark = LCD_RGB(120, 120, 120), caseC = LCD_RGB(24, 24, 28);
+    LCDColor c = col[which];
+    //case, front view
+    LCD_FillRoundRect(LCD_MakePoint(16, 140), LCD_MakePoint(186, 230), 8, caseC);
+    LCD_RoundRect(LCD_MakePoint(16, 140), LCD_MakePoint(186, 230), 8, UI_TEXT2);
+    FONT_Write(FONT_FRAN, LCD_WHITE, caseC, 72, 143, "Mini1300");
+    LCD_FillRect(LCD_MakePoint(42, 162), LCD_MakePoint(176, 222), LCD_RGB(16, 32, 64));
+    LCD_Rectangle(LCD_MakePoint(42, 162), LCD_MakePoint(176, 222), UI_TEXT2);
+    for (int k = 0; k < 3; k++)
+        LCD_Rectangle(LCD_MakePoint(23, 165 + k * 19), LCD_MakePoint(35, 179 + k * 19), UI_TEXT2);
+    //sockets: VNA (SMA), ANT (N) with the standard on it
+    LCD_FillRect(LCD_MakePoint(56, 128), LCD_MakePoint(64, 140), LCD_RGB(212, 175, 55));
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 24, 124, "VNA");
+    LCD_FillRect(LCD_MakePoint(112, 126), LCD_MakePoint(136, 140), steel);
+    FONT_Write(FONT_FRAN, UI_ACCENT, UI_BG, 146, 124, "ANT");
+    //the standard: knurled body, black band with its name
+    int x0 = 96, x1 = 152, y0 = 52, y1 = 126;
+    LCD_FillRoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), 6, steel);
+    for (int k = -60; k < 60; k += 6)
+    {   //knurling
+        LCD_Line(LCD_MakePoint(x0 + 4, y0 + 6 + (k > 0 ? 0 : -k / 3)), LCD_MakePoint(x0 + 4 + 18, y0 + 6 + 18), dark);
+    }
+    for (int yy = y0 + 4; yy < y1 - 4; yy += 5)
+    {
+        LCD_Line(LCD_MakePoint(x0 + 3, yy), LCD_MakePoint(x0 + 9, yy + 5), dark);
+        LCD_Line(LCD_MakePoint(x1 - 9, yy), LCD_MakePoint(x1 - 3, yy + 5), dark);
+    }
+    LCD_FillRect(LCD_MakePoint(x0, 80), LCD_MakePoint(x1, 98), LCD_BLACK);
+    int w = FONT_GetStrPixelWidth(FONT_FRAN, stdName[which]);
+    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_BLACK, (x0 + x1 - w) / 2, 81, stdName[which]);
+    LCD_RoundRect(LCD_MakePoint(x0 - 2, y0 - 2), LCD_MakePoint(x1 + 2, y1), 7, c);
+    //its circuit, on the left
+    int tx = 18, ya = 62, yb = 96, xe = 70;
+    LCD_Circle(LCD_MakePoint(tx, ya), 4, LCD_WHITE);
+    LCD_Circle(LCD_MakePoint(tx, yb), 4, LCD_WHITE);
+    if (which == 2)
+    {   //open
+        LCD_Line(LCD_MakePoint(tx + 4, ya), LCD_MakePoint(xe, ya), LCD_WHITE);
+        LCD_Line(LCD_MakePoint(tx + 4, yb), LCD_MakePoint(xe, yb), LCD_WHITE);
+    }
+    else
+    {
+        LCD_Line(LCD_MakePoint(tx + 4, ya), LCD_MakePoint(xe, ya), LCD_WHITE);
+        LCD_Line(LCD_MakePoint(tx + 4, yb), LCD_MakePoint(xe, yb), LCD_WHITE);
+        if (which == 0)
+            LCD_Line(LCD_MakePoint(xe, ya), LCD_MakePoint(xe, yb), LCD_WHITE);
+        else
+        {   //resistor
+            LCD_Line(LCD_MakePoint(xe, ya), LCD_MakePoint(xe, ya + 7), LCD_WHITE);
+            LCD_Rectangle(LCD_MakePoint(xe - 5, ya + 7), LCD_MakePoint(xe + 5, yb - 7), LCD_WHITE);
+            LCD_Line(LCD_MakePoint(xe, yb - 7), LCD_MakePoint(xe, yb), LCD_WHITE);
+        }
+    }
+    char v[16];
+    if (which == 0)
+        strcpy(v, "0 Ohm");
+    else if (which == 2)
+        strcpy(v, "open");
+    else
+        ohm_txt(v, CFG_GetParam(CFG_PARAM_OSL_RLOAD));
+    FONT_Write(FONT_FRAN, c, UI_BG, tx - 4, 104, v);
+}
+
 //One standard: 0 = cancel, 1 = done (scanned and accepted)
 //which: 0 short, 1 load, 2 open ; step: number shown (2..4)
 static int osl_step(int which, int step)
@@ -458,26 +553,34 @@ static int osl_step(int which, int step)
         //Prompt
         sprintf(t, "OSL Calibration  -  %d/5  %s", step, stdName[which]);
         cal_screen(t, CAL_TEAL);
-        sprintf(s, "Connect the %s standard", stdName[which]);
-        cal_big(50, LCD_WHITE, s);
-        cal_text(84, LCD_WHITE, "where you want to measure: on the analyser port, or at the end");
-        cal_text(104, LCD_WHITE, "of your cable to remove it. Tighten it, then press Start.");
-        if (which == 1)
-        {   //Dev : the declared value, big: a wrong one gives wrong impedances everywhere
-            char r[16];
-            ohm_txt(r, CFG_GetParam(CFG_PARAM_OSL_RLOAD));
-            sprintf(s, "Declared LOAD: %s", r);
-            cal_big(128, CFG_GetParam(CFG_PARAM_OSL_RLOAD) != 50 ? CAL_WARN : LCD_WHITE, s);
-            cal_text(160, UI_TEXT2, "Your load must really be this value (check it with an ohmmeter).");
-        }
+        //2.4.1 : drawing on the left, text on the right
+        osl_drawing(which);
         {
+            const int X = 204, W = 470 - 204;
+            int y = 40;
+            sprintf(s, "Connect the %s", stdName[which]);
+            FONT_Write(FONT_FRANBIG, LCD_WHITE, UI_BG, X, y, s);
+            y += 38;
+            osl_text_wrap(X, &y, W, LCD_WHITE, "Screw it where you want to measure: on the ANT socket, or at the end of your cable to remove the cable. Tighten it, then press Start.");
+            y += 6;
+            if (which == 1)
+            {   //Dev : the declared value: a wrong one gives wrong impedances everywhere
+                char r[16];
+                ohm_txt(r, CFG_GetParam(CFG_PARAM_OSL_RLOAD));
+                sprintf(s, "Declared LOAD: %s", r);
+                FONT_Write(FONT_FRAN, CFG_GetParam(CFG_PARAM_OSL_RLOAD) != 50 ? CAL_WARN : LCD_WHITE, UI_BG, X, y, s);
+                y += 18;
+                osl_text_wrap(X, &y, W, UI_TEXT2, "It must really be this value (check it with an ohmmeter).");
+            }
             char d[12];
             fmt_ms(d, lastScanMs ? lastScanMs : cal_scan_ms(CFG_GetParam(CFG_PARAM_OSL_NSCANS)));
             sprintf(s, "This scan takes about %s.", d);
-            cal_text(180, UI_TEXT2, s);
+            if (y < 196)
+                y = 196;
+            FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, X, y, s);
+            if (note)
+                FONT_Write(FONT_FRAN, CAL_WARN, UI_BG, X, y + 18, note);
         }
-        if (note)
-            cal_text(200, CAL_WARN, note);
         cal_btn(0, 120, "Cancel", UI_EXIT, 0);
         cal_btn(360, 120, "Start", UI_OK, 1);
         if (cal_wait() == 0)

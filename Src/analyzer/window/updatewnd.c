@@ -80,8 +80,8 @@ static void draw_info(const UPD_Status *s)
         snprintf(t, sizeof(t), "%d files on GitHub: %d up to date, %d new or changed%s", s->files, s->filesOk,
                  s->filesNew, s->filesFailed ? ", some failed" : "");
     else
-        snprintf(t, sizeof(t), "Help pages, pictures, languages, manuals");
-    row(106, "Help, manuals", t, s->filesFailed ? UI_WARN : UI_TEXT1);
+        snprintf(t, sizeof(t), "Help pages, pictures, languages");
+    row(106, "Help", t, s->filesFailed ? UI_WARN : UI_TEXT1);
     /* certificats */
     if (s->rootsNew)
         snprintf(t, sizeof(t), "%d root certificates, updated on the SD card", s->rootsNew);

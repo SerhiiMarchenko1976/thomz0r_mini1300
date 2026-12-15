@@ -1,5 +1,5 @@
 # Mise à jour depuis GitHub
-Télécharge depuis le projet sur GitHub les dernières pages d'aide, images, langues, manuels et certificats racines, et signale la sortie d'un nouveau firmware.
+Télécharge depuis le projet sur GitHub les dernières pages d'aide, images, langues et certificats racines, et signale la sortie d'un nouveau firmware.
 
 - Check now : se connecte à GitHub (Ethernet nécessaire) et installe ce qui est nouveau sur la carte SD. Stop l'interrompt.
 - Firmware : une pastille orange en haut à droite du menu principal signale un firmware plus récent. La toucher ouvre cet écran. How to install affiche l'adresse du flasheur web et un QR code à scanner au téléphone ; le firmware s'installe depuis un ordinateur.
@@ -8,7 +8,6 @@ Télécharge depuis le projet sur GitHub les dernières pages d'aide, images, la
 
 ## Où vont les fichiers
 - /HELP/<langue>/ : pages d'aide et images. Une nouvelle langue apparaît d'elle-même dans Settings > Help.
-- /MANUAL/ : les manuels (PDF), à lire sur un ordinateur.
 - /UPDATE/ : certificats racines (ROOTS.PEM) et état des mises à jour.
 Vos réglages et calibrations (/aa) ne sont jamais modifiés.
 

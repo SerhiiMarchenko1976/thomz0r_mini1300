@@ -1,4 +1,4 @@
-# Firmware Mini1300 2.4.0 — EU1KY AA v3 · DH1AKF · KD8CEC, édition TomZ
+# Firmware Mini1300 2.4.1 — EU1KY AA v3 · DH1AKF · KD8CEC, édition TomZ
 
 [English](README.md) · **Français**
 
@@ -9,7 +9,7 @@ une interface tactile modernisée, la compatibilité NanoVNA-Saver, la compensat
 PTT compris**. La 2.0 reprend aussi les correctifs du firmware officiel EU1KY 1.04. La **2.1** supprime le scintillement de
 l'écran (double tampon LTDC) et ajoute les correctifs EU1KY 1.05. La **2.2** ajoute la mesure de la longueur électrique et du Z0 d'un câble, et deux petits correctifs (codec audio, clavier à l'écran). La **2.2-1** débloque toute seule le bus I2C quand le
 Si5351 reste figé, permet d'écouter l'écran Audio DSP depuis l'ordinateur, guide la calibration pas à pas et
-met l'heure à jour par NTP. La **2.2-2** corrige ce qu'une relecture du code a trouvé dans la 2.2-1. La **2.3** donne un nouvel aspect à tous les écrans et ajoute une aide intégrée. La **2.4.0** met à jour seule l'aide, les manuels et les certificats depuis GitHub, revoit les calculs et refait les écrans de réglage.
+met l'heure à jour par NTP. La **2.2-2** corrige ce qu'une relecture du code a trouvé dans la 2.2-1. La **2.3** donne un nouvel aspect à tous les écrans et ajoute une aide intégrée. La **2.4.0** met à jour seule l'aide, les manuels et les certificats depuis GitHub, revoit les calculs et refait les écrans de réglage. La **2.4.1** donne l'adresse du flasheur web et un QR code quand un nouveau firmware sort, et ajoute des dessins à l'aide des étalonnages.
 
 | 1.0A d'origine | 2.0 |
 |---|---|
@@ -21,15 +21,16 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
 
 - **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
 - **English** : [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
-- **Firmware** : [mini1300-2.4.0.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.0/mini1300-2.4.0.bin) · aide pour la carte SD : [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.0/help-fr.zip), [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.0/help-en.zip) (ou Settings > Update) · [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
+- **Firmware** : [mini1300-2.4.1.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/mini1300-2.4.1.bin) · aide pour la carte SD : [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-fr.zip), [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-en.zip) (ou Settings > Update) · [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
 
 ## Nouveautés
 
-### Mises à jour depuis GitHub, nouveaux écrans de réglage (2.4.0)
+### Mises à jour depuis GitHub, nouveaux écrans de réglage (2.4.0, 2.4.1)
 - **Settings > Update** télécharge sur la carte SD, en HTTPS (Ethernet), les dernières pages d'aide, images,
-  langues, manuels et certificats racines, automatiquement au branchement du câble puis une fois par jour.
+  langues et certificats racines, automatiquement au branchement du câble puis une fois par jour.
   Chaque fichier est contrôlé (SHA-256) avant d'être installé.
-- Une **pastille orange** en haut à droite du menu principal signale un firmware plus récent.
+- Une **pastille orange** en haut à droite du menu principal signale un firmware plus récent. *How to install*
+  donne l'adresse du flasheur web et un QR code à scanner au téléphone (2.4.1).
 - **Calculs revus** : réponse indicielle et point à 0 Hz du TDR, moyennage (médiane et rejet à 3 sigma au lieu de
   scans relancés), Fs et Fp du quartz interpolés, plus de blocage du TDR en revenant sur l'écran.
 - **Assistant OSL** : calibration de référence pour contrôler chaque étalon, contrôle de la valeur de la charge et
@@ -225,7 +226,8 @@ Tables de calibration et tampons de travail déplacés de la RAM interne vers la
 | 2.2-1 | déblocage du bus I2C (Si5351, codec, écran tactile) ; Audio DSP écouté depuis l'ordinateur ; calibration OSL pas à pas, calibration matérielle protégée ; heure par NTP |
 | 2.2-2 | corrections de la relecture : valeur de la charge contrôlée, pas d'enregistrement HW hors limites, NTP relancé et resynchronisé chaque jour, minuit de l'horloge interne |
 | 2.3 | nouvel aspect sur tous les écrans ; aide intégrée sur la carte SD (EN, FR) ; une seule barre du bas (Home, Back, ?) ; boutons colorés par fonction |
-| **2.4.0** | mises à jour depuis GitHub (aide, manuels, certificats, pastille de nouveau firmware) ; calculs revus (TDR, moyennage, quartz) ; assistant OSL plus sûr ; nouveaux écrans Configuration, Accu, USB Transfer et calibration S21 |
+| 2.4.0 | mises à jour depuis GitHub (aide, manuels, certificats, pastille de nouveau firmware) ; calculs revus (TDR, moyennage, quartz) ; assistant OSL plus sûr ; nouveaux écrans Configuration, Accu, USB Transfer et calibration S21 |
+| **2.4.1** | adresse du flasheur web et QR code quand un nouveau firmware sort ; dessins dans l'aide des étalonnages ; plus de manuels PDF envoyés à l'appareil |
 
 Chaque version a son tag git. Les binaires sont joints aux releases GitHub. La branche `upstream-fixes` ne
 contient que les corrections génériques, sur la 1.0A d'origine.
@@ -233,7 +235,7 @@ contient que les corrections génériques, sur la 1.0A d'origine.
 ## Flasher
 
 **Le plus simple : le [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome ou Edge sur un ordinateur, rien à installer) :
-il montre où brancher le câble, sauvegarde le firmware en place, flashe la 2.4.0 et vérifie l'écriture. Gardez le
+il montre où brancher le câble, sauvegarde le firmware en place, flashe le firmware et vérifie l'écriture. Gardez le
 Mini1300 sur son chargeur pendant toute l'opération.
 
 En ligne de commande :
@@ -241,7 +243,7 @@ En ligne de commande :
 **Sauvegardez d'abord la flash d'origine** (par exemple `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 sauvegarde.bin"`). Puis :
 
 ```bash
-pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.4.0.bin
+pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.4.1.bin
 ```
 
 La copie du `.bin` sur le disque `DIS_F746NG` (ou `ST-LINK`) du ST-Link a donné chez nous une écriture incomplète : relisez
@@ -269,6 +271,6 @@ Prérequis : ARM GCC 10.3-2021.10, par défaut dans `../outils/`, sinon indiquez
 - LwIP 2.1.3 (Adam Dunkels et contributeurs), licence BSD (`Src/net/lwip/COPYING`)
 - Correctifs SD, mémoire, BMP, captures et Touchstone repris du firmware EU1KY 1.04
 - Mbed TLS 3.6 (Arm et contributeurs), licence Apache 2.0, pour les mises à jour HTTPS
-- Modifications 1.0B–2.4.0 : TomZ
+- Modifications 1.0B–2.4.1 : TomZ
 
 Licence : GNU GPL v3 (voir `LICENSE`). Certains fichiers d'origine portent aussi la licence WTFPL de leur auteur.

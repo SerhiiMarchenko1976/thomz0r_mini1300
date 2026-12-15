@@ -7,4 +7,4 @@ Measures the 0 dB reference for S21 Gain.
 - Redo only after a HW calibration, with ANT and VNA joined by the cable.
 - Back goes back to the calibration menu.
 
-[img:S21.PNG]
+[img:S21CAL.PNG]
