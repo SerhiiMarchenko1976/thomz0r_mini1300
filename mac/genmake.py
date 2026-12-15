@@ -7,7 +7,7 @@ units=[u.replace('\\','/') for u in re.findall(r'Unit filename="([^"]+\.(?:c|S|s
 miss=[u for u in units if not os.path.exists(u)]
 if miss: print('manquants',miss); units=[u for u in units if u not in miss]
 c=[u for u in units if u.endswith('.c')]; S=[u for u in units if u.endswith('.S')]; s=[u for u in units if u.endswith('.s')]
-incs=sorted({os.path.dirname(h) for h in glob.glob('Src/**/*.h',recursive=True) if not h.startswith('Src/net/lwip/')})+['Src/net/lwip/src/include']
+incs=sorted({os.path.dirname(h) for h in glob.glob('Src/**/*.h',recursive=True) if not h.startswith('Src/net/lwip/') and not h.startswith('Src/mbedtls/')})+['Src/net/lwip/src/include','Src/mbedtls/include','Src/mbedtls']
 rules=r'''
 OBJS := $(SRC:%.c=obj/release/%.c.o)
 OBJS += $(ASRC:%.S=obj/release/%.S.o)

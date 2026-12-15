@@ -25,6 +25,12 @@ Complete manual for version 2.x (every screen, calibration, network, firmware up
 
 ## What's new
 
+### Updates from GitHub (2.4, in progress)
+- **Settings > Update** downloads the latest help pages, pictures, languages, manuals and root certificates
+  to the SD card over HTTPS (Ethernet), automatically when the cable is plugged in, then once a day.
+- An **orange dot** at the top right of the main menu tells you a newer firmware is out.
+- Details, file layout and how to add a language: [docs/UPDATE.md](docs/UPDATE.md).
+
 ### New look, built-in help (2.3)
 - **New look on every screen**: dark theme, smooth curves, large coloured SWR, gauge in Tune SWR.
 - **Built-in help**: the **?** key next to Home opens the help page of the screen. Unzip `help-en.zip` (or

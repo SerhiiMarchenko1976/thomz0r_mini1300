@@ -322,6 +322,144 @@
 		<Unit filename="Src\net\ntpclient.c">
 			<Option compilerVar="CC" />
 		</Unit>
+		<Unit filename="Src\net\tlsio.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\httpsget.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\updater.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\net\roots_builtin.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\analyzer\window\updatewnd.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\aes.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\asn1parse.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\asn1write.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\base64.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\bignum.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\bignum_core.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\chacha20.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\chachapoly.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\cipher.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\cipher_wrap.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\constant_time.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\ctr_drbg.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\ecdh.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\ecdsa.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\ecp.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\ecp_curves.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\entropy.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\gcm.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\md.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\memory_buffer_alloc.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\oid.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\pem.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\pk.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\pk_ecc.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\pk_wrap.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\pkparse.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\platform.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\platform_util.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\poly1305.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\rsa.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\rsa_alt_helpers.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\sha1.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\sha256.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\sha512.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\ssl_ciphersuites.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\ssl_client.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\ssl_msg.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\ssl_tls.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\ssl_tls12_client.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\x509.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Src\mbedtls\library\x509_crt.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="Src\net\tcpcons.c">
 			<Option compilerVar="CC" />
 		</Unit>

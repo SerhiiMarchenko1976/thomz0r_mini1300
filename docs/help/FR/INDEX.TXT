@@ -9,7 +9,7 @@ Chaque écran a une touche « ? » en bas, juste à droite de Home (ou de Back) 
 ## Où est rangée l'aide
 L'aide est sur la carte microSD, un dossier par langue :
 [img:SDCARD.PNG]
-Pour ajouter une langue, copiez son dossier dans /HELP (lecteur de carte, ou Settings > USB Transfer). Les noms de fichiers sont au format court 8.3, en majuscules.
+Settings > Update télécharge toutes les langues depuis GitHub. On peut aussi copier un dossier dans /HELP soi-même (lecteur de carte, ou Settings > USB Transfer). Les noms de fichiers sont au format court 8.3, en majuscules.
 ---
 ## Sommaire des écrans
 - Single Freq. : mesure sur une fréquence
@@ -23,4 +23,4 @@ Pour ajouter une langue, copiez son dossier dans /HELP (lecteur de carte, ou Set
 - L/C Meter : bobines et condensateurs
 - Audio DSP, Voice Keyer : audio pour la station
 - RF Gen., WSPR/FT8 : générateur et balise
-- Settings : couleurs, configuration, étalonnage, batterie, date et heure, captures
+- Settings : couleurs, configuration, étalonnage, batterie, date et heure, captures, mise à jour
