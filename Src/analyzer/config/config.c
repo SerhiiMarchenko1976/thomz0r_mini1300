@@ -401,7 +401,7 @@ void CFG_Init_additions(void){// wk 21.01.2019
     CFG_SetParam(CFG_PARAM_MULTI_F1, 3600000);
     CFG_SetParam(CFG_PARAM_MULTI_BW1, 100000);
     CFG_SetParam(CFG_PARAM_Volt_max_Display, 4200); //2.3 : 4,20 V (Li-ion chargé)
-    CFG_SetParam(CFG_PARAM_Volt_min_Display, 3100);
+    CFG_SetParam(CFG_PARAM_Volt_min_Display, 3300); //2.4 : LiPo vide vers 3,3 V (était 3,10)
     CFG_SetParam(CFG_PARAM_Daylight,0);              // Daylight (1)  Inhouse  (0)
     CFG_SetParam(CFG_PARAM_Fatlines,0);              // Fat Lines (1) Thin Lines (0)
     CFG_SetParam(CFG_PARAM_BeepOn,1);                // Beep on (1) Beep off (0)
@@ -456,7 +456,7 @@ void CFG_Init(void)
     CFG_SetParam(CFG_PARAM_SI5351_CAPS, 3);
     CFG_SetParam(CFG_PARAM_TDR_VF, 66);
     CFG_SetParam(CFG_PARAM_Volt_max_Display, 4200); //2.3 : 4,20 V (Li-ion chargé)
-    CFG_SetParam(CFG_PARAM_Volt_min_Display, 3100);
+    CFG_SetParam(CFG_PARAM_Volt_min_Display, 3300); //2.4 : LiPo vide vers 3,3 V (était 3,10)
 
     CFG_SetParam(CFG_PARAM_Daylight,0);              // Daylight (1)  Inhouse  (0)
     CFG_SetParam(CFG_PARAM_Fatlines,0);              // Fat Lines (1) Thin Lines (0)
@@ -923,36 +923,48 @@ static void cfg_center(int y, const char *s, LCDColor c)
     FONT_Write(FONT_FRAN, c, UI_CARD, CFGW_VX - w / 2, y, s);
 }
 
-static void cfg_draw_line(int i)
+//2.4 : one setting line (also used by the Accu Settings screen). btn == 0 : < > arrows, else one button
+void CFGW_Row(int i, const char *name, const char *help, const char *val, const char *def, int changed, const char *btn)
 {
-    const CFG_PAGE_t *pg = &cfg_pages[cfg_page];
-    const CFG_ITEM_t *it = &pg->items[i];
     int y = CFGW_Y0 + i * CFGW_DY;
-    uint32_t v = CFG_GetParam(it->id), d = g_cfg_def[it->id];
-    char s[24];
     LCD_FillRoundRect(LCD_MakePoint(4, y), LCD_MakePoint(475, y + CFGW_DY - 3), 6, UI_CARD);
-    FONT_Write(FONT_FRAN, UI_TEXT1, UI_CARD, 12, y, it->name);
-    int n = strlen(it->help);
-    while (n > 0 && FONT_GetStrPixelWidth(FONT_FRAN, it->help) > 0 && n > 1)
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_CARD, 12, y, name);
+    int n = strlen(help);
+    while (n > 1)
     {   //keep the help line left of the arrows
-        char t[48];
-        strncpy(t, it->help, n); t[n] = 0;
+        char t[64];
+        strncpy(t, help, n < 63 ? n : 63); t[n < 63 ? n : 63] = 0;
         if (FONT_GetStrPixelWidth(FONT_FRAN, t) <= 282) break;
         n--;
     }
-    FONT_Write_N(FONT_FRAN, UI_TEXT2, UI_CARD, 12, y + 15, it->help, n);
-    for (int k = 0; k < 2; k++)
+    FONT_Write_N(FONT_FRAN, UI_TEXT2, UI_CARD, 12, y + 15, help, n);
+    if (btn)
+        UI_ButtonSel(298, y + 2, 173, CFGW_DY - 6, btn, FONT_FRAN, UI_F_RUN, 0);
+    else
+        for (int k = 0; k < 2; k++)
+        {
+            int x = k ? 440 : 298;
+            LCD_FillRoundRect(LCD_MakePoint(x, y + 3), LCD_MakePoint(x + 30, y + CFGW_DY - 6), 5, UI_BTN);
+            FONT_Write(FONT_FRAN, UI_TEXT1, UI_BTN, x + 11, y + 6, k ? ">" : "<");
+        }
+    if (val)
+        cfg_center(y, val, changed ? UI_WARN : UI_TEXT1);
+    if (def)
     {
-        int x = k ? 440 : 298;
-        LCD_FillRoundRect(LCD_MakePoint(x, y + 3), LCD_MakePoint(x + 30, y + CFGW_DY - 6), 5, UI_BTN);
-        FONT_Write(FONT_FRAN, UI_TEXT1, UI_BTN, x + 11, y + 6, k ? ">" : "<");
+        char t[40];
+        snprintf(t, sizeof(t), "def. %s", def);
+        cfg_center(y + 15, t, changed ? UI_WARN : UI_TEXT2);
     }
-    int changed = (v != d);
+}
+
+static void cfg_draw_line(int i)
+{
+    const CFG_ITEM_t *it = &cfg_pages[cfg_page].items[i];
+    uint32_t v = CFG_GetParam(it->id), d = g_cfg_def[it->id];
+    char s[24], t[24];
     cfg_fmt(it, v, s);
-    cfg_center(y, s, changed ? UI_WARN : UI_TEXT1);
-    char t[32] = "def. ";
-    cfg_fmt(it, d, t + 5);
-    cfg_center(y + 15, t, changed ? UI_WARN : UI_TEXT2);
+    cfg_fmt(it, d, t);
+    CFGW_Row(i, it->name, it->help, s, t, v != d, 0);
 }
 
 static void cfg_bar(void)
@@ -980,8 +992,8 @@ static void cfg_draw(void)
     LCD_EndFrame();
 }
 
-//Small dialog. Returns the button pressed (1..nb), 0 for none.
-static int cfg_dialog(const char *l1, const char *l2, const char *b1, const char *b2, const char *b3)
+//2.4 : small dialog (also used by Accu Settings). Returns the button pressed (1..nb), 0 for none.
+int CFGW_Dialog(const char *l1, const char *l2, const char *b1, const char *b2, const char *b3)
 {
     const char *b[3] = { b1, b2, b3 };
     int nb = b3 ? 3 : 2;
@@ -1018,7 +1030,7 @@ static void cfg_goto(int p)
     if (p >= CFG_NPAGES) p = 0;
     if (cfg_pages[p].expert && !cfg_expert_ok)
     {
-        if (cfg_dialog("Hardware settings: change them only if you", "know why. A wrong value gives wrong measures.",
+        if (CFGW_Dialog("Hardware settings: change them only if you", "know why. A wrong value gives wrong measures.",
                        "Continue", "Cancel", 0) != 1)
         {
             cfg_draw();
@@ -1032,7 +1044,7 @@ static void cfg_goto(int p)
 
 static void cfg_reset(void)
 {
-    int r = cfg_dialog("Reset to the factory values (shown as def.).",
+    int r = CFGW_Dialog("Reset to the factory values (shown as def.).",
                        "Calibration files are kept. Save to apply.",
                        "Reset page", "Reset all", "Cancel");
     if (r == 1)

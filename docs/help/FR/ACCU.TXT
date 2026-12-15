@@ -1,9 +1,8 @@
 # Accu Settings : batterie
 Règle l'affichage de la batterie dans la barre d'état.
 
-- Volt Max Displ / Volt Min Displ : choisissez la valeur à régler.
-- Les boutons ±0.01, ±0.1 et ±1.0 changent la tension.
-- MaxV : tension de la batterie pleine ; MinV : batterie vide.
-- Set Max Value prend la tension actuelle comme pleine charge (batterie chargée).
-- Voltage Display Off masque la tension.
-- Home enregistre et revient au menu principal.
+- Show battery voltage : affichage On ou Off.
+- Full battery : tension affichée à 100 % (LiPo : 4,20 V). Empty battery : tension affichée à 0 % (LiPo : 3,30 V).
+- Les flèches < et > changent une valeur ; gardez le doigt sur une flèche pour aller plus vite. def. est la valeur d'usine, une valeur modifiée est en orange.
+- Pour calibrer : chargez complètement la batterie, puis touchez Set as full. La tension lue devient Full battery.
+- Save garde les changements, Back les oublie. Reset remet les valeurs d'usine (le facteur de calibration est gardé).

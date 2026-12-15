@@ -1009,40 +1009,158 @@ static const TEXTBOX_t volt_menu[] = {
 
 
 
+//2.4 : Accu Settings in the style of Configuration: one line per setting, factory value below,
+//orange when changed. Back forgets the changes, Save keeps them, Reset puts back the factory values.
+#define ACCU_DEF_MAX 4200
+#define ACCU_DEF_MIN 3300
+#define ACCU_DEF_FAC 614
+static int accu_on, accu_max, accu_min, accu_fac;
+static float accu_raw;
+
+static void accu_line(int i)
+{
+    char v[24], d[24];
+    switch (i)
+    {
+    case 0:
+        CFGW_Row(0, "Show battery voltage", "Voltage and % in the status bar", accu_on ? "On" : "Off", "On", !accu_on, 0);
+        break;
+    case 1:
+        sprintf(v, "%d.%02d V", accu_max / 1000, (accu_max % 1000) / 10);
+        CFGW_Row(1, "Full battery", "Voltage shown as 100 %", v, "4.20 V", accu_max != ACCU_DEF_MAX, 0);
+        break;
+    case 2:
+        sprintf(v, "%d.%02d V", accu_min / 1000, (accu_min % 1000) / 10);
+        CFGW_Row(2, "Empty battery", "Voltage shown as 0 %", v, "3.30 V", accu_min != ACCU_DEF_MIN, 0);
+        break;
+    case 3:
+        sprintf(v, "Factor %d", accu_fac);
+        sprintf(d, "%d", ACCU_DEF_FAC);
+        CFGW_Row(3, "Calibration factor", "Converts the reading into volts", v, d, accu_fac != ACCU_DEF_FAC, 0);
+        break;
+    case 4:
+        sprintf(v, "%.2f V", accu_fac ? accu_raw / accu_fac : 0.f);
+        CFGW_Row(4, "Calibrate when full", "When fully charged", 0, 0, 0, 0);
+        {   //reading now, left of the button
+            int y = 32 + 4 * 34;
+            char t[32];
+            sprintf(t, "Now %s", v);
+            FONT_Write(FONT_FRAN, UI_ACCENT, UI_CARD, 210, y + 7, t);
+            UI_ButtonSel(298, y + 2, 173, 28, "Set as full", FONT_FRAN, UI_F_RUN, 0);
+        }
+        break;
+    }
+}
+
+static void accu_draw(void)
+{
+    LCD_BeginFrame();
+    LCD_FillAll(UI_BG);
+    UI_HeaderH("Accu Settings", UI_C_SETTINGS, 479, 30);
+    for (int i = 0; i < 5; i++)
+        accu_line(i);
+    UI_ButtonSel(0, 238, 120, 34, "Back", FONT_FRAN, UI_BTN, 0);
+    UI_ButtonSel(278, 238, 90, 34, "Reset", FONT_FRAN, LCD_RED, 0);
+    UI_ButtonSel(370, 238, 110, 34, "Save", FONT_FRAN, LCD_GREEN, 0);
+    LCD_EndFrame();
+}
+
+static void accu_read(void)
+{
+    float r = 0.f;
+    for (int k = 0; k < 4; k++)
+        r += UB_ADC3_SINGLE_Read_MW(ADC_PF9);
+    accu_raw = r / 4.f;
+}
+
 static void MenuAccu(void){
     while(TOUCH_IsPressed());
-    rqExit3=0;
-    VoltCase=0;
-    LCD_FillAll(UI_BG);
-    HELP_SetTopic("ACCU"); //2.3 : touche « ? » à côté de Home
-    TEXTBOX_InitContext(&menu3_ctx);
-    TEXTBOX_Append(&menu3_ctx, (TEXTBOX_t*)volt_menu);
-    TEXTBOX_DrawContext(&menu3_ctx);
-    Volt_max_Display=CFG_GetParam(CFG_PARAM_Volt_max_Display);
-    Volt_min_Display=CFG_GetParam(CFG_PARAM_Volt_min_Display);
-    ShowVoltage();
- for(;;)
+    HELP_SetTopic("ACCU"); //2.3 : touche « ? » à côté de Back
+    int mx = CFG_GetParam(CFG_PARAM_Volt_max_Display);
+    accu_on = mx != 0;
+    accu_max = mx ? mx : ACCU_DEF_MAX;
+    accu_min = CFG_GetParam(CFG_PARAM_Volt_min_Display);
+    accu_fac = CFG_GetParam(CFG_PARAM_Volt_max_Factor);
+    if (accu_fac == 0) accu_fac = ACCU_DEF_FAC;
+    accu_read();
+    accu_draw();
+    uint32_t tread = HAL_GetTick();
+    LCDPoint pt;
+    for (;;)
     {
-        Sleep(0); //for autosleep to work
-        if (TEXTBOX_HitTest(&menu3_ctx))
-        {
-            Sleep(0);
-            ShowVoltage();
-            if (rqExit3==1)
-            {
-                rqExit3=0;
-                CFG_SetParam(CFG_PARAM_Volt_max_Display,Volt_max_Display);
-                CFG_SetParam(CFG_PARAM_Volt_min_Display,Volt_min_Display);
-                CFG_Flush();
-                InitVoltage(); //2.3 : après l'enregistrement (était fait avant, dans Exit3)
-                rqExitR=true;
-                return;
-            }
-            Sleep(50);
+        Sleep(10);
+        if (HAL_GetTick() - tread > 1000)
+        {   //live reading
+            tread = HAL_GetTick();
+            accu_read();
+            LCD_BeginFrame(); accu_line(4); LCD_EndFrame();
         }
-        Sleep(0);
+        if (!TOUCH_Poll(&pt))
+            continue;
+        if (pt.y >= 236)
+        {
+            while (TOUCH_IsPressed()) Sleep(10);
+            if (pt.x < 76)
+                break; //Back: nothing saved
+            if (pt.x >= 278 && pt.x < 368)
+            {
+                if (CFGW_Dialog("Reset to the factory values (shown as def.).", "The calibration factor is kept. Save to apply.",
+                                "Reset", "Cancel", 0) == 1)
+                {
+                    accu_on = 1; accu_max = ACCU_DEF_MAX; accu_min = ACCU_DEF_MIN;
+                }
+                accu_draw();
+            }
+            else if (pt.x >= 370)
+            {   //Save
+                CFG_SetParam(CFG_PARAM_Volt_max_Display, accu_on ? accu_max : 0);
+                CFG_SetParam(CFG_PARAM_Volt_min_Display, accu_min);
+                CFG_SetParam(CFG_PARAM_Volt_max_Factor, accu_fac);
+                CFG_Flush();
+                InitVoltage();
+                break;
+            }
+            continue;
+        }
+        int line = (pt.y - 32) / 34;
+        if (pt.y < 32 || line > 4)
+            continue;
+        int dir = (pt.x >= 290 && pt.x < 340) ? -1 : (pt.x >= 430 ? 1 : 0);
+        if (line == 4)
+        {
+            while (TOUCH_IsPressed()) Sleep(10);
+            if (pt.x >= 298)
+            {   //the battery is full now: this reading is Full battery
+                accu_read();
+                if (accu_raw > 100.f)
+                    accu_fac = (int)(accu_raw * 1000.f / accu_max + 0.5f);
+                LCD_BeginFrame(); accu_line(3); accu_line(4); LCD_EndFrame();
+            }
+            continue;
+        }
+        if (!dir)
+        {
+            while (TOUCH_IsPressed()) Sleep(10);
+            continue;
+        }
+        int rep = 0;
+        uint32_t t0 = HAL_GetTick();
+        do
+        {
+            int st = rep > 10 ? 100 : 10;
+            if (line == 0) accu_on = !accu_on;
+            else if (line == 1) { accu_max += dir * st; if (accu_max < 3000) accu_max = 3000; if (accu_max > 15000) accu_max = 15000; }
+            else if (line == 2) { accu_min += dir * st; if (accu_min < 2000) accu_min = 2000; if (accu_min > accu_max - 100) accu_min = accu_max - 100; }
+            else if (line == 3) { accu_fac += dir * (rep > 10 ? 10 : 1); if (accu_fac < 100) accu_fac = 100; if (accu_fac > 2000) accu_fac = 2000; }
+            LCD_BeginFrame(); accu_line(line); accu_line(4); LCD_EndFrame();
+            if (rep == 0)
+                while (TOUCH_IsPressed() && HAL_GetTick() - t0 < 450) Sleep(10);
+            else
+                Sleep(line == 0 ? 400 : 70);
+            rep++;
+        } while (TOUCH_IsPressed());
     }
-
+    HELP_SetTopic(0); //Back / Save : retour à l'écran Settings (un cran)
 }
 
 extern uint32_t NumKeypad(uint32_t initial, uint32_t min_value, uint32_t max_value, const char* header_text);
