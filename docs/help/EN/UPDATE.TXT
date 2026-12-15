@@ -2,7 +2,7 @@
 Downloads the latest help pages, pictures, languages, manuals and root certificates from the project on GitHub, and tells you when a new firmware is out.
 
 - Check now: connects to GitHub (Ethernet needed), installs what is new on the SD card. Stop interrupts it.
-- Firmware: an orange dot at the top right of the main menu means a newer firmware is available. Touch it to open this screen. Install the firmware with the web flasher.
+- Firmware: an orange dot at the top right of the main menu means a newer firmware is available. Touch it to open this screen. How to install shows the address of the web flasher and a QR code to scan with a phone; the firmware is installed from a computer.
 - The box: checks and installs automatically when Ethernet is connected, then once a day. Touching the screen pauses it.
 - Back goes back to the settings.
 

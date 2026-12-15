@@ -337,6 +337,9 @@
 		<Unit filename="Src\analyzer\window\updatewnd.c">
 			<Option compilerVar="CC" />
 		</Unit>
+		<Unit filename="Src\analyzer\window\qrcode.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="Src\mbedtls\library\aes.c">
 			<Option compilerVar="CC" />
 		</Unit>

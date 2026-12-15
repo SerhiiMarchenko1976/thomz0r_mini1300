@@ -17,6 +17,7 @@
 #include "httpsget.h"
 #include "updater.h"
 #include "updatewnd.h"
+#include "qrcode.h"
 
 extern void Sleep(uint32_t);
 
@@ -26,6 +27,8 @@ extern void Sleep(uint32_t);
 #define Y_STATUS  176
 #define BAR_Y     196
 #define BTN_Y     236
+#define INST_X    330 //2.4.1 : "How to install" button
+#define INST_Y    79
 
 static int running;
 
@@ -49,14 +52,28 @@ static void draw_info(const UPD_Status *s)
     row(44, "Firmware", t, s->fwNewer ? UI_WARN : (s->fwLatest[0] ? UI_GOOD : UI_TEXT1));
     if (s->fwNewer)
     {
-        row(62, "", s->fwNote[0] ? s->fwNote : "", UI_TEXT1);
-        row(80, "", "", UI_TEXT1);
-        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, X_LABEL, 80, "Install it with the web flasher: thomz0r.github.io/mini1300-firmware/flasher");
+        //2.4.1 : note on the whole width, and a button to the install screen (address, QR code)
+        row(62, "", "", UI_TEXT1);
+        {   //cut to the screen width
+            char n[sizeof(s->fwNote)];
+            strncpy(n, s->fwNote, sizeof(n) - 1);
+            n[sizeof(n) - 1] = 0;
+            int len = (int)strlen(n);
+            while (len > 3 && FONT_GetStrPixelWidth(FONT_FRAN, n) > 466 - X_LABEL)
+            {
+                len--;
+                strcpy(n + len - 3, "...");
+            }
+            FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, X_LABEL, 62, n);
+        }
+        LCD_FillRect(LCD_MakePoint(0, 80), LCD_MakePoint(479, 104), UI_BG);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, X_LABEL, 84, "Install it from a computer, with the web flasher.");
+        UI_Button(INST_X, INST_Y, 479 - INST_X, 26, "How to install", FONT_FRAN, UI_F_RUN);
     }
     else
     {
         row(62, "", "", UI_TEXT1);
-        row(80, "", "", UI_TEXT1);
+        LCD_FillRect(LCD_MakePoint(0, 80), LCD_MakePoint(479, 104), UI_BG);
     }
     /* fichiers */
     if (s->files)
@@ -121,6 +138,71 @@ static void draw_all(void)
     draw_buttons();
 }
 
+//2.4.1 : how to install a new firmware: web flasher address and a QR code for a phone
+static void install_screen(void)
+{
+    const UPD_Status *s = UPD_GetStatus();
+    char t[64];
+    static uint8_t qr[QR_MAX_SIZE * QR_MAX_SIZE];
+    const char *url = s->fwFlasher[0] ? s->fwFlasher : UPD_FLASHER_URL;
+    LCD_BeginFrame();
+    LCD_FillAll(UI_BG);
+    snprintf(t, sizeof(t), "Install firmware %s", s->fwLatest);
+    UI_Header(t, UC_HEAD, 479);
+    int n = QR_Encode(url, qr);
+    if (n)
+    {   //white square with a quiet zone of 4 modules
+        int sc = 196 / (n + 8);
+        if (sc > 5) sc = 5;
+        int w = (n + 8) * sc, x0 = 474 - w, y0 = 36;
+        LCD_FillRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x0 + w - 1, y0 + w - 1), LCD_WHITE);
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+                if (qr[y * QR_MAX_SIZE + x])
+                    LCD_FillRect(LCD_MakePoint(x0 + (x + 4) * sc, y0 + (y + 4) * sc),
+                                 LCD_MakePoint(x0 + (x + 5) * sc - 1, y0 + (y + 5) * sc - 1), LCD_BLACK);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x0, y0 + w + 4, "Scan for the address");
+    }
+    //address, cut after a '/' so that it fits the left column
+    const char *a = strncmp(url, "https://", 8) ? url : url + 8;
+    int y = 44;
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, X_LABEL, y, "1. On a computer, open in Chrome or Edge:");
+    y += 22;
+    while (*a && y < 130)
+    {
+        int len = (int)strlen(a), cut = len;
+        if (len > 30)
+        {
+            cut = 30;
+            while (cut > 8 && a[cut - 1] != '/')
+                cut--;
+        }
+        snprintf(t, sizeof(t), "%.*s", cut, a);
+        FONT_Write(FONT_FRAN, UI_ACCENT, UI_BG, X_LABEL + 16, y, t);
+        a += cut;
+        y += 18;
+    }
+    y += 6;
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, X_LABEL, y, "2. Plug the USB cable into the");
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, X_LABEL + 16, y + 18, "ST-Link port of the Mini1300.");
+    snprintf(t, sizeof(t), "3. Choose %s, touch Flash.", s->fwLatest);
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, X_LABEL, y + 44, t);
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, X_LABEL, y + 70, "Settings and calibration are kept.");
+    UI_ButtonSel(0, BTN_Y, 120, 34, "Back", FONT_FRAN, UI_BTN, 0);
+    LCD_EndFrame();
+    LCDPoint pt;
+    for (;;)
+    {
+        Sleep(20);
+        if (!TOUCH_Poll(&pt))
+            continue;
+        while (TOUCH_IsPressed())
+            Sleep(10);
+        if (pt.y >= BTN_Y && pt.x < 76)
+            return;
+    }
+}
+
 /* rappel pendant la mise à jour : affichage, et Stop */
 static int progress(const UPD_Status *s)
 {
@@ -173,6 +255,12 @@ void UPDWND_Proc(void)
             while (TOUCH_IsPressed())
                 Sleep(10);
             running = 0;
+            draw_all();
+            continue;
+        }
+        if (UPD_GetStatus()->fwNewer && pt.x >= INST_X && pt.y >= INST_Y - 4 && pt.y < INST_Y + 30)
+        {
+            install_screen();
             draw_all();
             continue;
         }

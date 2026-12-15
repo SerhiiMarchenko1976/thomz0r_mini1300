@@ -2,7 +2,7 @@
 Télécharge depuis le projet sur GitHub les dernières pages d'aide, images, langues, manuels et certificats racines, et signale la sortie d'un nouveau firmware.
 
 - Check now : se connecte à GitHub (Ethernet nécessaire) et installe ce qui est nouveau sur la carte SD. Stop l'interrompt.
-- Firmware : une pastille orange en haut à droite du menu principal signale un firmware plus récent. La toucher ouvre cet écran. Le firmware s'installe avec le flasheur web.
+- Firmware : une pastille orange en haut à droite du menu principal signale un firmware plus récent. La toucher ouvre cet écran. How to install affiche l'adresse du flasheur web et un QR code à scanner au téléphone ; le firmware s'installe depuis un ordinateur.
 - La case : vérifie et installe automatiquement au branchement de l'Ethernet, puis une fois par jour. Toucher l'écran la met en pause.
 - Back revient aux réglages.
 

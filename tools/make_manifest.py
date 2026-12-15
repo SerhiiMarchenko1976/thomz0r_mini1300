@@ -30,10 +30,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--firmware', nargs=2, metavar=('VERSION', 'BIN'))
     ap.add_argument('--note', default=None)
+    ap.add_argument('--flasher', default=None, help='web flasher address shown by the device (2.4.1 and later)')
     a = ap.parse_args()
     old = open(MAN).read().splitlines() if os.path.exists(MAN) else []
     fw = next((l for l in old if l.startswith('firmware ')), None)
     note = next((l for l in old if l.startswith('note ')), None)
+    flasher = next((l for l in old if l.startswith('flasher ')), 'flasher https://thomz0r.github.io/mini1300-firmware/flasher/')
+    if a.flasher:
+        flasher = 'flasher ' + a.flasher
     if a.firmware:
         v, b = a.firmware
         fw = 'firmware %s %s %d %s' % (v, b, os.path.getsize(b), sha(b))
@@ -68,6 +72,7 @@ def main():
         out.append(fw)
     if note:
         out.append(note)
+    out.append(flasher)
     out += files
     open(MAN, 'w').write('\n'.join(out) + '\n')
     print('%s: %d files%s' % (MAN, len(files), ', ' + fw.split()[1] if fw else ''))

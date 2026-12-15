@@ -539,9 +539,9 @@ static char *next_line(char **p)
 
 static void save_latest(void)
 {
-    char b[200];
-    int n = snprintf(b, sizeof(b), "%s\n%s\n%s\n", st.fwLatest, st.fwNote, st.fwPath);
-    char old[200];
+    char b[360];
+    int n = snprintf(b, sizeof(b), "%s\n%s\n%s\n%s\n", st.fwLatest, st.fwNote, st.fwPath, st.fwFlasher);
+    char old[360];
     if (read_small(LATEST_FILE, old, sizeof(old)) == n && !memcmp(old, b, (size_t)n))
         return;
     write_small(LATEST_FILE, b, n);
@@ -549,8 +549,9 @@ static void save_latest(void)
 
 void UPD_Init(void)
 {
-    char b[260];
+    char b[360];
     memset(&st, 0, sizeof(st));
+    strcpy(st.fwFlasher, UPD_FLASHER_URL);
     if (read_small(LATEST_FILE, b, sizeof(b)) > 0)
     {
         char *p = b, *l;
@@ -560,6 +561,8 @@ void UPD_Init(void)
             strncpy(st.fwNote, l, sizeof(st.fwNote) - 1);
         if ((l = next_line(&p)))
             strncpy(st.fwPath, l, sizeof(st.fwPath) - 1);
+        if ((l = next_line(&p)) && !strncmp(l, "https://", 8) && strlen(l) < sizeof(st.fwFlasher))
+            strcpy(st.fwFlasher, l);
         st.fwNewer = st.fwLatest[0] && UPD_VersionCmp(st.fwLatest, FW_VERSION) > 0;
     }
 }
@@ -649,6 +652,7 @@ int UPD_Run(UPD_ProgressFn fn, int stopOnTouch)
             goto fail;
         }
         st.fwLatest[0] = st.fwNote[0] = st.fwPath[0] = 0;
+        strcpy(st.fwFlasher, UPD_FLASHER_URL); /* 2.4.1 : sauf ligne « flasher » */
         state_load();
         int dirty = 0;
         /* premier passage : firmware, note, nombre de fichiers */
@@ -665,6 +669,8 @@ int UPD_Run(UPD_ProgressFn fn, int stopOnTouch)
             }
             else if (!strncmp(l, "note ", 5))
                 strncpy(st.fwNote, l + 5, sizeof(st.fwNote) - 1);
+            else if (!strncmp(l, "flasher https://", 16) && strlen(l + 8) < sizeof(st.fwFlasher) && !strchr(l + 8, ' '))
+                strcpy(st.fwFlasher, l + 8); /* 2.4.1 */
             else if (!strncmp(l, "file ", 5))
                 st.files++;
         }

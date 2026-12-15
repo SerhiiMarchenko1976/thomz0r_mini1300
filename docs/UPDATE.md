@@ -9,7 +9,9 @@ There is no server to run: the device reads files from `raw.githubusercontent.co
 - **Settings > Update**: *Check now* downloads what changed; a box turns on the automatic check
   (when Ethernet comes up, then once a day; touching the screen pauses it).
 - An orange dot at the top right of the main menu means a newer firmware is out. Touch it to open
-  Settings > Update. The firmware itself is installed with the [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/).
+  Settings > Update, then *How to install*: the screen shows the address of the
+  [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/) and a QR code to scan with a phone.
+  The firmware itself is installed with the web flasher, from a computer (Chrome or Edge).
 - Files are written only under `/HELP`, `/MANUAL` and `/UPDATE` on the SD card, never in `/aa`
   (settings, calibrations).
 
@@ -53,6 +55,7 @@ mini1300-manifest 1
 date 2026-12-15
 firmware <version> <repository path of the .bin> <size> <sha256>
 note <one line, what the latest firmware brings>
+flasher <https address of the web flasher, shown with a QR code when a newer firmware is out>
 file <sha256> <size> <repository path> <SD path>
 ```
 
