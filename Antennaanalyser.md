@@ -11,6 +11,9 @@ Dernière mise à jour : 2026-12-14 (2.3).
 - « Save to SD » → `/INFO1300.TXT` (texte). Carte RF : `/aa/rfboard.txt` (20 caractères ASCII), lue au démarrage
   (`INFO_LoadRfBoard` après `CFG_Init`), saisie dans Info > RF board (résumé à l'écran, aide `RFBOARD`).
 - `/api/info` : + `build`, `commit`, `rfboard`, `xtal`. Aide : `INFO.TXT`, `RFBOARD.TXT` (EN, FR).
+- `/api/rf?f=Hz&mode=off|on` (menu principal) : off = seule CLK1 (LO) active, bruit des voies I/V (RMS, pic FFT, niveau FI
+  bins 105–109) ; on = Z brute (avant correction HW) et corrigée sur la même acquisition (`DSP_DiagnosticZ`,
+  `GEN_TuneDiagnostic`). Testé 2026-12-16 : Z corrigée = /api/measure. Appli Mac (onglet RF) confiée à une autre session.
 - Curseur du balayage sur le ROS minimum (`AutoCursor`, `MinSwrIndex` dans panvswr2.c, réglage `CFG_PARAM_AUTO_CURSOR`
   en fin de config, Configuration > Screen and sound, On par défaut) : après Scan, M1–M3 et chaque passe du mode Auto ;
   < > le gardent en mode Auto jusqu'au Scan suivant. Avant : le dessin (DrawVSWR/DrawS11) remettait le curseur au pixel
