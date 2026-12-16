@@ -518,3 +518,9 @@ Test navigateur mis à jour, à lancer. Aucun essai sur appareil.
 - USB (M08 à M10) réinitialise les files lors des changements de session DTR. Après une seconde de saturation, la commande cesse d’émettre.
 - Profils (G04, G05, M11, M12, m06, m08) utilisent TMPBAK avant publication et contrôlent les écritures. La restauration vérifie la lecture puis remplace tous les fichiers directement dans /aa/osl, sans toucher aux sous-dossiers. En cas d’échec partiel, rechargement et indication de la sauvegarde préalable. La lecture ne prouve pas qu’une ancienne sauvegarde contient tous les fichiers d’origine.
 - Compilation ARM réussie, trois avertissements LTO des pilotes audio et caméra. Simulations locales réussies pour les seuils et limites Tune SWR, le gain S21, la saturation USB et les erreurs de lecture, de parcours et de fermeture des sauvegardes. Reste à tester sur appareil, avec une copie de la carte SD. Version inchangée, aucun flash.
+
+### Correctifs, série 2 — 16 décembre 2026
+
+- Bande configurée appliquée à l’API et aux corrections OSL. Indices et dimensions contrôlés au chargement SD. Moyennes communes à l’écran et à l’API (1, 3, 5, 7, 9, 11, 15).
+- Profil incompatible selon fmin, fmax ou n dans X.inf utilisable comme emplacement à recalibrer. Compatibilité conservée sans X.inf. Minimum de ROS recherché sur les mesures brutes affichées. Erreurs SD signalées pour la carte RF et INFO1300.TXT.
+- Compilation ARM et tests locaux DSP, indices OSL, moyennes, profils et écritures SD réussis. Trois avertissements LTO existants. Essais sur appareil à faire avec une copie de la SD. Version inchangée, aucun flash.
