@@ -748,7 +748,7 @@ static const CFG_PAGE_t cfg_pages[] =
 static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_extra_descr[] =
 {
     { .id = CFG_PARAM_BeepOn,   .nvalues = 2, .values = CFG_IARR(0, 1), .strvalues = CFG_SARR("Off", "On"),  .type = CFG_PARAM_T_U32 },
-    { .id = CFG_PARAM_AUTO_CURSOR, .nvalues = 2, .values = CFG_IARR(0, 1), .strvalues = CFG_SARR("Off", "After each sweep"), .type = CFG_PARAM_T_U32 },
+    { .id = CFG_PARAM_AUTO_CURSOR, .nvalues = 2, .values = CFG_IARR(0, 1), .strvalues = CFG_SARR("Off", "On"), .type = CFG_PARAM_T_U32 },
 };
 
 static const CFG_CHANGEABLE_PARAM_DESCR_t *cfg_descr(CFG_PARAM_t id)
