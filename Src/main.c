@@ -1,3 +1,4 @@
+#include "usbd_cdcser.h"
 #include "main.h"
 #include <stdio.h>
 #include <string.h>
@@ -106,6 +107,7 @@ int main(void)
         CRASH("f_mount failed");
     CFG_Init(); //Load configuration
     INFO_LoadRfBoard(); //2.4.2 : RF board revision entered by the user (/aa/rfboard.txt)
+    CDCSER_Init(); //2.4.2 : port série USB natif sur la prise USB FS (CN13)
 
     GEN_Init(); //Initialize frequency synthesizer (only after CFG_Init())
 

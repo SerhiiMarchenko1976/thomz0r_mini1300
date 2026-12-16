@@ -206,6 +206,13 @@ void OTG_HS_IRQHandler(void)
     HAL_PCD_IRQHandler(&hpcd);
 }
 
+//2.4.2 : prise USB FS (CN13), port série CDC
+extern PCD_HandleTypeDef hpcd_fs;
+void OTG_FS_IRQHandler(void)
+{
+    HAL_PCD_IRQHandler(&hpcd_fs);
+}
+
 /**
   * @brief  This function handles USART1 interrupt request.
   * @param  None

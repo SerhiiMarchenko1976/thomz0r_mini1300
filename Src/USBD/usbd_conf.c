@@ -53,6 +53,7 @@
 /* Private macro -------------------------------------------------------------*/
 /* Private variables ---------------------------------------------------------*/
 PCD_HandleTypeDef hpcd;
+PCD_HandleTypeDef hpcd_fs; //2.4.2 : prise USB FS (CN13), port série CDC (usbd_cdcser.c)
 
 /* Private function prototypes -----------------------------------------------*/
 /* Private functions ---------------------------------------------------------*/
@@ -330,6 +331,28 @@ void HAL_PCD_DisconnectCallback(PCD_HandleTypeDef *hpcd)
   */
 USBD_StatusTypeDef USBD_LL_Init(USBD_HandleTypeDef *pdev)
 {
+  if (pdev->id == 1)
+  { //2.4.2 : id 1 = prise USB FS (CN13), port série CDC ; id 0 = prise HS (CN12, USB Transfer)
+    hpcd_fs.Instance = USB_OTG_FS;
+    hpcd_fs.Init.dev_endpoints = 4;
+    hpcd_fs.Init.use_dedicated_ep1 = 0;
+    hpcd_fs.Init.ep0_mps = 0x40;
+    hpcd_fs.Init.dma_enable = 0;
+    hpcd_fs.Init.low_power_enable = 0;
+    hpcd_fs.Init.phy_itface = PCD_PHY_EMBEDDED;
+    hpcd_fs.Init.Sof_enable = 0;
+    hpcd_fs.Init.speed = PCD_SPEED_FULL;
+    hpcd_fs.Init.vbus_sensing_enable = 0;
+    hpcd_fs.Init.lpm_enable = 0;
+    hpcd_fs.pData = pdev;
+    pdev->pData = &hpcd_fs;
+    HAL_PCD_Init(&hpcd_fs);
+    HAL_PCDEx_SetRxFiFo(&hpcd_fs, 0x80);    //mots de 32 bits ; total FS <= 320
+    HAL_PCDEx_SetTxFiFo(&hpcd_fs, 0, 0x20); //EP0
+    HAL_PCDEx_SetTxFiFo(&hpcd_fs, 1, 0x80); //EP1 IN, données
+    HAL_PCDEx_SetTxFiFo(&hpcd_fs, 2, 0x10); //EP2 IN, notifications
+    return USBD_OK;
+  }
 #ifdef USE_USB_FS
   /* Set LL Driver parameters */
   hpcd.Instance = USB_OTG_FS;

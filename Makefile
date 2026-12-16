@@ -219,7 +219,7 @@ SRC :=   Src/analyzer/config/config.c \
         Src/USBD/usbd_ctlreq.c \
         Src/USBD/usbd_desc.c \
         Src/USBD/usbd_ioreq.c \
-        Src/USBD/usbd_msc.c \
+        Src/USBD/usbd_msc.c Src/USBD/usbd_cdcser.c \
         Src/USBD/usbd_msc_bot.c \
         Src/USBD/usbd_msc_data.c \
         Src/USBD/usbd_msc_scsi.c \

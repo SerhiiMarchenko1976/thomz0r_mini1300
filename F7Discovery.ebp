@@ -1246,6 +1246,9 @@
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="Src\USBD\usbd_ioreq.h" />
+		<Unit filename="Src\USBD\usbd_cdcser.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="Src\USBD\usbd_msc.c">
 			<Option compilerVar="CC" />
 		</Unit>

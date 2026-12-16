@@ -6,6 +6,7 @@
  *   This code can be used on terms of WTFPL Version 2 (http://www.wtfpl.net/).
  */
 
+#include "usbd_cdcser.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
@@ -43,6 +44,7 @@ typedef struct
 
 static PROTO_CHAN chanUart = { AAUART_Getchar, AAUART_PutString, AAUART_IsBusy, {0}, 0, 0, 0 };
 static PROTO_CHAN chanTcp = { TCPCONS_Getchar, TCPCONS_PutString, TCPCONS_IsBusy, {0}, 0, 0, 0 };
+static PROTO_CHAN chanUsb = { CDCSER_Getchar, CDCSER_PutString, CDCSER_IsBusy, {0}, 0, 0, 0 }; //2.4.2 : USB FS (CN13)
 static PROTO_CHAN *io = &chanUart;
 #define rxstr (io->rxstr)
 #define rx_ctr (io->rx_ctr)
@@ -368,6 +370,21 @@ void PROTOCOL_Handler(void)
         for (int i = 0; i < 256 && TCPCONS_Available(); i++)
             PROTOCOL_HandleChan();
         TCPCONS_Flush();
+    }
+    //2.4.2 : port série USB natif (prise FS, CN13), même protocole ; un port ouvert repart en mode AA-600
+    if (CDCSER_TakeNewClient())
+    {
+        io = &chanUsb;
+        rx_ctr = 0;
+        rxstr[0] = '\0';
+        nvMode = 0;
+        io->lastWasCR = 0;
+    }
+    if (CDCSER_IsConnected())
+    {
+        io = &chanUsb;
+        for (int i = 0; i < 256 && CDCSER_Available(); i++)
+            PROTOCOL_HandleChan();
     }
     io = &chanUart;
 }
