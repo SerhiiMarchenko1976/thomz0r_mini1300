@@ -1,7 +1,13 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-16 (2.4.2).
+Dernière mise à jour : 2026-12-16 (2.4.3).
+
+**2.4.3 · publication (2026-12-16, tag `v2.4.3`, binaire SHA-256 `ebdfb121…2080`)** : corrections de la relecture
+du code de la 2.4.2 (Tune SWR « No clear dip », S21 au-dessus de 100 MHz et « S21 calibration required », port série USB
+qui repart, sauvegardes / restaurations OSL sûres, réglages SD bornés, tables OSL protégées, API nscans 1 à 15) et
+nettoyage du code mort. Flasheur web : 2.4.3 à la place de la 2.4.2. Essai sur l'appareil OK (API, USB, S21, Tune SWR,
+Info, profils OSL, sauvegarde).
 
 **2.4.2 · publication (2026-12-16, tag `v2.4.2`, binaire SHA-256 `b24427fa…3cc1`)** : Tune SWR (raccourcir / rallonger),
 curseur sur le ROS minimum, atténuateur S21 (touche Att), fichiers OSL nommés, Settings > Info, port série USB (USB FS),
