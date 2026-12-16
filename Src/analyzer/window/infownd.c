@@ -214,9 +214,11 @@ static void collect(void)
     /* ---- page 1 : firmware et matériel ---- */
     pageStart[npages++] = nlines;
     sect("Firmware");
-    LINE(K_TEXT, "Version", "%s", AAVERSION_CECV);
-    LINE(K_TEXT, "Built", "%s", BUILD_TIMESTAMP);
-    LINE(K_TEXT, "Commit", "%s", HGREV_STR);
+    {   //one line: version, build date (without the time), commit
+        char bd[11];
+        snprintf(bd, sizeof(bd), "%s", BUILD_TIMESTAMP);
+        LINE(K_TEXT, "Version", "%s  (%s, %s)", AAVERSION_CECV, bd, HGREV_STR);
+    }
 
     sect("Hardware");
     {
