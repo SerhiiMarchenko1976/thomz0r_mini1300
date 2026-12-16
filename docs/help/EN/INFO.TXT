@@ -6,7 +6,7 @@ Everything people ask for when you post a question on the forum or open an issue
 - Hardware: processor board (STM32F746 Discovery), RF board revision (typed by you, see RF board), Si5351 crystal set in Configuration, frequency band, clock module.
 - SD card: size, free space, /aa folder (settings and calibrations), help pages.
 - Calibration: hardware calibration and its two copies (previous, first), OSL file in use with its name and date, S21.
-- Status: Ethernet and address, time source, battery voltage, processor temperature, I2C recoveries.
+- Status: Ethernet and address, USB serial port, time source, battery voltage, processor temperature, I2C recoveries.
 
 ## Save to SD
 Writes everything to INFO1300.TXT at the root of the card. Take the card out (or use USB Transfer) and attach the file to your message. With Ethernet, the same data is in http://mini1300.local/api/info.
@@ -19,3 +19,12 @@ Writes everything to INFO1300.TXT at the root of the card. Take the card out (or
 
 ## RF board
 The analyzer cannot read the revision of its RF board: touch RF board to see how to find it and type it once. It is kept in /aa/rfboard.txt.
+
+## USB serial port (remote control)
+Plug a micro-USB cable into the USB FS socket of the Discovery board (CN13, next to the
+USB HS socket used by USB Transfer). The computer sees a serial port, with no driver to install:
+/dev/cu.usbmodem... on a Mac, /dev/ttyACM0 on Linux, COMx on Windows. Any speed works.
+- It speaks the same commands as the serial port and as TCP port 5025: AA-600 (ver, fq, sw, frx...)
+  and NanoVNA (info, sweep, scan, data...), so NanoVNA-Saver can use it.
+- Commands are answered when the main menu is shown.
+- The Status page shows "USB serial: connected" when the computer has the port open.

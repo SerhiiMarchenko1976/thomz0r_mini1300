@@ -6,6 +6,7 @@
  * « Save to SD » écrit le tout dans /INFO1300.TXT, à joindre à un message ou à une issue.
  * Licence GPL v3.
  */
+#include "usbd_cdcser.h"
 #include <stdio.h>
 #include <string.h>
 #include "stm32f7xx_hal.h"
@@ -302,6 +303,8 @@ static void collect(void)
             LINE(K_TEXT, "Ethernet", "no cable");
         else
             LINE(K_WARN, "Ethernet", "cable, waiting for DHCP");
+        LINE(CDCSER_IsConnected() ? K_GOOD : K_TEXT, "USB serial", "%s", //2.4.2 : prise USB FS (CN13)
+             CDCSER_IsConnected() ? "connected (USB FS socket)" : "not connected (USB FS socket)");
         LINE(K_TEXT, "Time", "%s", HG_TimeKnown() ? "set by NTP" : (RTCpresent ? "DS3231" : "internal clock"));
 
         uint32_t fac = CFG_GetParam(CFG_PARAM_Volt_max_Factor);

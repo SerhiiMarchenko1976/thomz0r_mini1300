@@ -6,7 +6,7 @@ Tout ce qu'on vous demande quand vous posez une question sur le forum ou ouvrez 
 - Hardware : carte processeur (Discovery STM32F746), révision de la carte RF (saisie par vous, voir RF board), quartz du Si5351 réglé dans Configuration, bande de fréquences, module d'horloge.
 - SD card : taille, place libre, dossier /aa (réglages et étalonnages), pages d'aide.
 - Calibration : étalonnage matériel et ses deux copies (précédent, premier), fichier OSL utilisé avec son nom et sa date, S21.
-- Status : Ethernet et adresse, source de l'heure, tension de la batterie, température du processeur, déblocages I2C.
+- Status : Ethernet et adresse, port série USB, source de l'heure, tension de la batterie, température du processeur, déblocages I2C.
 
 ## Save to SD
 Écrit le tout dans INFO1300.TXT à la racine de la carte. Retirez la carte (ou passez par USB Transfer) et joignez le fichier à votre message. Avec Ethernet, les mêmes données sont dans http://mini1300.local/api/info.
@@ -19,3 +19,12 @@ Tout ce qu'on vous demande quand vous posez une question sur le forum ou ouvrez 
 
 ## RF board
 L'analyseur ne peut pas lire la révision de sa carte RF : touchez RF board pour savoir comment la trouver et saisissez-la une fois. Elle est gardée dans /aa/rfboard.txt.
+
+## Port série USB (pilotage à distance)
+Branchez un câble micro-USB sur la prise USB FS de la carte Discovery (CN13, à côté de la
+prise USB HS de USB Transfer). L'ordinateur voit un port série, sans pilote à installer :
+/dev/cu.usbmodem... sur Mac, /dev/ttyACM0 sous Linux, COMx sous Windows. Toute vitesse convient.
+- Il comprend les mêmes commandes que le port série et le port TCP 5025 : AA-600 (ver, fq, sw, frx...)
+  et NanoVNA (info, sweep, scan, data...), donc NanoVNA-Saver peut s'en servir.
+- Les commandes sont traitées quand le menu principal est affiché.
+- La page Status affiche « USB serial: connected » quand l'ordinateur a ouvert le port.

@@ -23,3 +23,4 @@ Settings > Update downloads every language from GitHub. You can also copy a fold
 - Audio DSP, Voice Keyer: audio for the station
 - RF Gen., WSPR/FT8: generator and beacon
 - Settings: configuration, calibration, battery, date and time, snapshots, USB transfer, update
+- Remote control (USB serial port, Ethernet): see the help of Settings > Info

@@ -24,3 +24,4 @@ Settings > Update télécharge toutes les langues depuis GitHub. On peut aussi c
 - Audio DSP, Voice Keyer : audio pour la station
 - RF Gen., WSPR/FT8 : générateur et balise
 - Settings : configuration, étalonnage, batterie, date et heure, captures, transfert USB, mise à jour
+- Pilotage à distance (port série USB, Ethernet) : voir l'aide de Settings > Info
