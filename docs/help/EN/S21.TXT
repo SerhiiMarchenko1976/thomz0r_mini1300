@@ -9,5 +9,11 @@ Measures the gain or loss between the ANT socket (output) and the VNA socket (in
 - Freq sets the range, Scan measures, Auto repeats the measurement.
 - The magnifiers zoom, Snap saves the screen.
 
-## Caution
-An amplifier must not send more than a few milliwatts into the VNA socket: add an attenuator.
+## Measuring an amplifier: the attenuator setting
+An amplifier must not send more than a few milliwatts into the VNA socket: add an attenuator
+(6 to 60 dB) between the amplifier output and the VNA socket.
+- Enter its value in Settings > Configuration > Tools and files > S21 attenuator.
+- The analyser adds it back: the screen shows the real gain of the amplifier.
+- "Att xx dB" appears at the top of the S21 screen, and the dB scale moves up to match.
+- Set it back to 0 dB when there is no attenuator, or the readings will be too high.
+- Do the S21 calibration without the attenuator (ANT and VNA joined by a short cable).

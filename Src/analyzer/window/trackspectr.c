@@ -107,6 +107,11 @@ static const int trackMenus[trackMenu_Length][4] = {{0, S21_BOTTOM_MENU_TOP, 79,
     {353, S21_BOTTOM_MENU_TOP, 435, 271}, //CAPTURE
 };
 
+//2.4.2 : atténuateur dans le chemin S21 (réglage Configuration), rajouté au gain affiché.
+//Le haut du graphique suit l'atténuateur, arrondi à 10 dB : 0 dB d'atténuateur = 0..-60 dB comme avant.
+static float S21Atten(void) { return (float)CFG_GetParam(CFG_PARAM_S21_ATTEN); }
+static int S21Top(void) { return ((int)CFG_GetParam(CFG_PARAM_S21_ATTEN) + 5) / 10 * 10; }
+
 void TRACK_Beep(int duration)
 {
     if (BeepOn1==0)
@@ -257,21 +262,15 @@ static void Track_DrawGrid(int justGraphDraw)  //
     {
         LCD_FillAll(BackGrColor);
 
-        //Vertical Numbers
-        FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, " 0dB");
-        verticalPos += VerticalStep;
-        FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, "-10");
-        verticalPos += VerticalStep;
-        FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, "-20");
-        verticalPos += VerticalStep;
-        FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, "-30");
-        verticalPos += VerticalStep;
-        FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, "-40");
-        verticalPos += VerticalStep;
-        FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, "-50");
-        verticalPos += VerticalStep;
-        FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, "-60");
-        //verticalPos += VerticalStep;
+        //Vertical Numbers (2.4.2 : décalés par l'atténuateur S21)
+        for (i = 0; i < 7; i++)
+        {
+            int v = S21Top() - 10 * i;
+            if (i == 0) sprintf(buf, "%3ddB", v);
+            else sprintf(buf, "%3d", v);
+            FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, buf);
+            verticalPos += VerticalStep;
+        }
         //FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, "-70");
 
         FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(255, 152, 0), 50, 0, modstr); //2.3 (maquette)
@@ -279,6 +278,11 @@ static void Track_DrawGrid(int justGraphDraw)  //
         FONT_Write(FONT_FRANBIG, TextColor, 0, 460, 107, ">");
 
         FONT_Write(FONT_FRAN, CurvColor, BackGrColor, 200, 0, "VNA |S21|Gain");
+        if (CFG_GetParam(CFG_PARAM_S21_ATTEN)) //2.4.2
+        {
+            sprintf(buf, "Att %u dB", (unsigned)CFG_GetParam(CFG_PARAM_S21_ATTEN));
+            FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(255, 152, 0), 130, 0, buf);
+        }
         FONT_Write(FONT_FRAN, TextColor, BackGrColor, 320, 0, buf);//LCD_BLUE
     }
 
@@ -371,7 +375,7 @@ static void Scan21(int selector)
 
     for(i = 0; i <= WWIDTH; i++)
     {
-        valuesdBI[i] = OSL_TXTodB(valuesdBI[i], valuesmI[i]);
+        valuesdBI[i] = OSL_TXTodB(valuesdBI[i], valuesmI[i]) + S21Atten(); //2.4.2
     }
 
     FONT_Write(FONT_FRAN, UI_BAD, BackGrColor, 420, 0, "     ");
@@ -638,7 +642,7 @@ static void Scan21Fast()
 
         //OSL_CorrectTX(freq1, &inputMI);
         valuesmI[i] = DSP_MeasuredTrackValue();
-        valuesdBI[i] = OSL_TXTodB(freq1, valuesmI[i]);
+        valuesdBI[i] = OSL_TXTodB(freq1, valuesmI[i]) + S21Atten(); //2.4.2
 
 
         //Break by Touch
@@ -717,7 +721,7 @@ static void Track_DrawRX(int SelQu, int SelEqu)// SelQu=1, if quartz measurement
     {
         x = RXX0 + i;
 
-        yofs = valuesdBI[i] * displayRate + displayOffset;
+        yofs = (valuesdBI[i] - S21Top()) * displayRate + displayOffset; //2.4.2 : échelle décalée par l'atténuateur
 
         if (yofs > 193)
         {

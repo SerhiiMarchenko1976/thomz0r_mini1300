@@ -335,6 +335,13 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
         .dstring = "Screenshot file format",
     },
     {
+        .id = CFG_PARAM_S21_ATTEN,
+        .idstring = "S21 attenuator",
+        .dstring = "Attenuator in the S21 path, dB (0..60), added back to the gain",
+        .type = CFG_PARAM_T_U8,
+        .repeatdelay = 100,
+    },
+    {
         .id = CFG_PARAM_TDR_VF,
         .idstring = "TDR Vf",
         .dstring = "Velocity factor for TDR, percent (1..100)",
@@ -464,6 +471,7 @@ void CFG_Init(void)
     CFG_SetParam(CFG_PARAM_HELP_LANG, 0);
     CFG_SetParam(CFG_PARAM_UPD_AUTO, 1);
     CFG_SetParam(CFG_PARAM_AUTO_CURSOR, 1);
+    CFG_SetParam(CFG_PARAM_S21_ATTEN, 0);
     memcpy(g_cfg_def, g_cfg_array, sizeof(g_cfg_def)); //2.4 : valeurs d'usine, affichées dans l'écran Configuration
 
     //Load parameters from file on SD card
@@ -541,6 +549,8 @@ void CFG_Init(void)
 
     if (CFG_GetParam(CFG_PARAM_S21_AUTOSPEED) < 4 || CFG_GetParam(CFG_PARAM_S21_AUTOSPEED) > 20)
         CFG_SetParam(CFG_PARAM_S21_AUTOSPEED, 8);
+    if (CFG_GetParam(CFG_PARAM_S21_ATTEN) > 60)
+        CFG_SetParam(CFG_PARAM_S21_ATTEN, 0);
 }
 
 uint32_t CFG_GetParam(CFG_PARAM_t param)
@@ -719,8 +729,9 @@ static const CFG_PAGE_t cfg_pages[] =
         { CFG_PARAM_OSL_NSCANS,    "Averaging, calib.",   "Measures per point when calibrating", CU_NONE },
         { CFG_PARAM_CABLE_LEN_CM,  "Cable length",        "Cable removed from the measures", CU_CM },
     ) },
-    { "Tools and files", 0, 4, CFG_ITEMS(
+    { "Tools and files", 0, 5, CFG_ITEMS(
         { CFG_PARAM_S21_AUTOSPEED, "Auto speed, S21",     "Speed of the Auto mode in S21 Gain", CU_NONE },
+        { CFG_PARAM_S21_ATTEN,     "S21 attenuator",      "Pad in the S21 path, added back", CU_DB, 1, 0, 60 },
         { CFG_PARAM_TDR_VF,        "TDR velocity factor", "Velocity factor of the cable", CU_PCT, 1, 1, 100 },
         { CFG_PARAM_S1P_TYPE,      "Touchstone format",   "Format of the saved .s1p files", CU_NONE },
         { CFG_PARAM_SCREENSHOT_FORMAT, "Snapshot format", "Format of the screen snapshots", CU_NONE },
