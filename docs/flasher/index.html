@@ -43,7 +43,8 @@ img.photo{width:100%;height:auto;display:block;margin:10px 0 4px;border-radius:8
 .h2row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 10px}.h2row h2{margin:0}
 .counter{font-size:14px;color:var(--mut);background:#eef4fd;border:1px solid #c9dcf7;border-radius:20px;padding:3px 12px}
 .changes{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
-.changes h3{margin:0 0 6px;font-size:16px}
+.changes summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:16px}
+.changes[open] summary{margin-bottom:6px}
 .changes ul{margin:0;padding-left:20px;font-size:14px;line-height:1.45}
 .changes li{margin:3px 0}
 .changes h4{margin:10px 0 2px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
@@ -72,8 +73,8 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
   <div class="h2row"><h2>1. Choose a firmware</h2><div class="counter"><b id="count">–</b> successful flashes</div></div>
   <div class="fws" id="fws"></div>
   <div class="meta" id="meta"></div>
-  <div class="changes">
-    <h3>What 2.4.2 adds over 1.0A and 1.05</h3>
+  <details class="changes">
+    <summary>What 2.4.2 adds over 1.0A and 1.05</summary>
     <h4>Asked for by users</h4>
     <ul>
       <li>Sweep: after each sweep, the cursor and its point on the curve go to the minimum SWR.</li>
@@ -119,7 +120,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
       <li>Other: Si5351 outputs off at start-up, no division by zero in matching, codec loopback off, network slots freed, requests from other websites refused.</li>
       <li>EU1KY 1.04 and 1.05 fixes included.</li>
     </ul>
-  </div>
+  </details>
 </div>
 
 <div class="card">
