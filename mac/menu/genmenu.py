@@ -31,7 +31,8 @@ ENTETE = (17, 23, 31)
 SECTIONS = [("Measurement", None), ("Tools", None), ("Setup / Signal Generator", None)]
 
 # zones tactiles (guicontrol.h) et tuiles dessinées
-COLS = [(13, 93), (105, 187), (198, 280), (291, 371), (384, 464)]
+# 2.4.2 : tuiles de 88 px, espacées de 5 px partout (marges 10 px)
+COLS = [(13, 94), (106, 187), (199, 280), (292, 373), (385, 466)]
 LIGNES = [(46, 106), (122, 182), (198, 251)]
 # rangées de l'ancien menu (icône, libellé) pour reprendre les icônes
 ANCIEN = [(47, 81), (123, 157), (199, 232)]

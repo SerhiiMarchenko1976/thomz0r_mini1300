@@ -24,15 +24,15 @@
 #define LINE3_BOTTOM   260
 
 #define COL1_LEFT      13
-#define COL1_RIGHT     93
-#define COL2_LEFT      105
+#define COL1_RIGHT     94
+#define COL2_LEFT      106
 #define COL2_RIGHT     187
-#define COL3_LEFT      198
+#define COL3_LEFT      199
 #define COL3_RIGHT     280
-#define COL4_LEFT      291
-#define COL4_RIGHT     371
-#define COL5_LEFT      384
-#define COL5_RIGHT     464
+#define COL4_LEFT      292
+#define COL4_RIGHT     373
+#define COL5_LEFT      385
+#define COL5_RIGHT     466
 
 
 #define LINE1_BOTTOM   105
