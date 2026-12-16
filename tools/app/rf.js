@@ -7,6 +7,94 @@
     on: ['rawR','rawX','r','x','hw','osl']
   };
   let runs = [], cancelled = false;
+  // Courbes : clé, libellé, couleur. Les graphiques utilisent les couleurs de l'appli.
+  const series = {
+    off: [['rmsI','I · RMS','#2196f3'],['rmsV','V · RMS','#ff9800'],['ifI','I · FI','#00a896'],['ifV','V · FI','#e91e63']],
+    on: [['r','R corrigé','#2196f3'],['x','X corrigé','#ff9800'],['rawR','R brut','#00a896'],['rawX','X brut','#e91e63']]
+  };
+  const legend = (id, items) => {
+    ui(id).replaceChildren(...items.map(([, t, c]) => {
+      const span = document.createElement('span'), i = document.createElement('i');
+      i.style.background = c; span.append(i, t); return span;
+    }));
+  };
+  function frame(ctx, W, H) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = '12px system-ui'; ctx.lineWidth = 1;
+  }
+  const nice = v => { const e = 10**Math.floor(Math.log10(v || 1)), m = v/e; return (m<=1?1:m<=2?2:m<=5?5:10)*e; };
+  // Mesures en cours : chaque point de la campagne, fréquence par fréquence.
+  function drawLive(run) {
+    const c = ui('Live'), ctx = c.getContext('2d'), W = c.width, H = c.height;
+    frame(ctx, W, H);
+    const list = series[run.mode], rows = run.rows, total = run.count * run.setup.freqs.length;
+    legend('LiveLegend', list);
+    const vals = rows.flatMap(p => list.map(([k]) => p[k]));
+    let lo = Math.min(0, ...vals), hi = Math.max(1e-9, ...vals);
+    const step = nice((hi - lo) / 4); hi = Math.ceil(hi/step)*step; lo = Math.floor(lo/step)*step;
+    const L = 52, R = 10, T = 10, B = 24, x = i => L + (W-L-R) * i / Math.max(1, total-1), y = v => T + (H-T-B) * (hi-v) / (hi-lo || 1);
+    ctx.strokeStyle = '#343a48'; ctx.fillStyle = '#aab0be'; ctx.textAlign = 'right';
+    for (let v = lo; v <= hi + step/2; v += step) {
+      ctx.beginPath(); ctx.moveTo(L, y(v)); ctx.lineTo(W-R, y(v)); ctx.stroke();
+      ctx.fillText(+v.toPrecision(3), L-6, y(v)+4);
+    }
+    ctx.textAlign = 'left';
+    run.setup.freqs.forEach((f, n) => {
+      const x0 = x(n * run.count);
+      if (n) { ctx.strokeStyle = '#6b7385'; ctx.beginPath(); ctx.moveTo(x0, T); ctx.lineTo(x0, H-B); ctx.stroke(); }
+      ctx.fillText(f/1e6 + ' MHz', x0 + 4, H-6);
+    });
+    for (const [k, , col] of list) {
+      ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 2;
+      run.setup.freqs.forEach((f, n) => {
+        const pts = rows.filter(p => p.f === f);
+        ctx.beginPath();
+        pts.forEach((p, i) => { const X = x(n*run.count + i), Y = y(p[k]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+        ctx.stroke();
+        if (pts.length === 1) ctx.fillRect(x(n*run.count)-2, y(pts[0][k])-2, 4, 4);
+      });
+    }
+  }
+  // Comparaison : un petit graphique par grandeur, barres avant / après par fréquence, trait = ± σ.
+  function drawCompare(a, b) {
+    const c = ui('Chart'), ctx = c.getContext('2d'), W = c.width, H = c.height;
+    c.hidden = false; frame(ctx, W, H);
+    const list = series[b.mode], freqs = b.setup.freqs, gap = 16, pw = (W - gap*(list.length-1)) / list.length;
+    const stat = (run, f, k) => {
+      const v = run.rows.filter(p => p.f === f).map(p => p[k]), m = v.reduce((s,t) => s+t, 0)/v.length;
+      return [m, Math.sqrt(v.reduce((s,t) => s+(t-m)**2, 0)/v.length)];
+    };
+    const items = [['', 'Après' + (a ? '' : ' (campagne)'), '#aab0be']];
+    if (a) items.unshift(['', 'Avant (référence)', '#4b5263']);
+    legend('ChartLegend', items);
+    list.forEach(([k, title, col], n) => {
+      const X0 = n * (pw + gap), T = 22, B = 22, L = 40;
+      const data = freqs.map(f => [a && stat(a, f, k), stat(b, f, k)]);
+      const all = data.flat().filter(Boolean).flatMap(([m, s]) => [m+s, m-s]);
+      let lo = Math.min(0, ...all), hi = Math.max(1e-9, ...all);
+      const step = nice((hi - lo) / 3); hi = Math.ceil(hi/step)*step; lo = Math.floor(lo/step)*step;
+      const y = v => T + (H-T-B) * (hi-v) / (hi-lo || 1);
+      ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.font = '600 12px system-ui'; ctx.fillText(title, X0 + L, 14);
+      ctx.font = '11px system-ui'; ctx.textAlign = 'right';
+      for (let v = lo; v <= hi + step/2; v += step) {
+        ctx.strokeStyle = '#343a48'; ctx.beginPath(); ctx.moveTo(X0+L, y(v)); ctx.lineTo(X0+pw, y(v)); ctx.stroke();
+        ctx.fillStyle = '#aab0be'; ctx.fillText(+v.toPrecision(3), X0+L-4, y(v)+4);
+      }
+      const gw = (pw - L) / freqs.length, bw = Math.min(28, gw / 3);
+      data.forEach(([pa, pb], i) => {
+        const cx = X0 + L + gw * (i + .5);
+        ctx.textAlign = 'center'; ctx.fillStyle = '#aab0be'; ctx.fillText(freqs[i]/1e6 + ' MHz', cx, H-6);
+        [[pa, '#4b5263', a ? cx - bw*0.55 : cx], [pb, col, a ? cx + bw*0.55 : cx]].forEach(([d, fill, bx]) => {
+          if (!d) return;
+          const [m, sd] = d, y0 = y(Math.max(lo, 0)), y1 = y(m);
+          ctx.fillStyle = fill; ctx.fillRect(bx - bw/2, Math.min(y0, y1), bw, Math.abs(y1 - y0) || 1);
+          ctx.strokeStyle = '#eef0f4'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(bx, y(m-sd)); ctx.lineTo(bx, y(m+sd));
+          ctx.moveTo(bx-4, y(m-sd)); ctx.lineTo(bx+4, y(m-sd)); ctx.moveTo(bx-4, y(m+sd)); ctx.lineTo(bx+4, y(m+sd)); ctx.stroke();
+        });
+      });
+    });
+  }
   const status = text => ui('Status').textContent = text;
   const selected = id => runs.find(r => r.date === ui(id).value);
   const label = r => [r.name, r.mode === 'on' ? 'Z' : 'Bruit',
@@ -51,12 +139,15 @@
     box.replaceChildren();
     ui('Csv').disabled = ui('Delete').disabled = !b;
     ui('Meta').textContent = '';
+    ui('Chart').hidden = true; ui('ChartLegend').replaceChildren();
     if (!b) return;
+    if (!busy) drawLive(b);
     if (a && JSON.stringify(a.setup) !== JSON.stringify(b.setup)) {
       ui('Meta').textContent = 'Comparaison impossible · vérifier mode, fréquences, gain, appareil et calibration.';
       return;
     }
     const s = b.setup;
+    drawCompare(a, b);
     ui('Meta').textContent = s.ip+' · '+s.version+' · '+ (a ? a.count+' → ' : '')+b.count+' points/fréquence · '+
       (b.mode === 'on' ? 'Correction matérielle '+(s.hw?'chargée':'absente')+' · OSL '+(s.osl?s.profile:'invalide ou absent')+' · câble '+s.cable+' cm'
         : 'Atténuation '+s.att+' · niveaux FFT relatifs · Δ dB négatif = baisse');
@@ -76,15 +167,23 @@
         cells.push(v.toFixed(4));
         if (a) {
           let diff = (v-prior[k]).toFixed(4);
-          if (b.mode === 'off' && !k.includes('Hz') && prior[k]>0 && v>0)
-            diff += ' ('+(20*Math.log10(v/prior[k])).toFixed(2)+' dB)';
+          let trend = '';
+          if (b.mode === 'off' && !k.includes('Hz') && prior[k]>0 && v>0) {
+            const db = 20*Math.log10(v/prior[k]);
+            diff += ' ('+db.toFixed(2)+' dB)';
+            if (Math.abs(db) >= 1) trend = db < 0 ? 'down' : 'up';
+          }
           cells.push(diff);
+          row(cells);
+          if (trend) table.rows[table.rows.length-1].lastChild.className = trend;
+          continue;
         }
         row(cells);
       }
     }
   }
 
+  ui('HelpBtn').onclick = () => ui('Help').hidden = !ui('Help').hidden;
   ui('Band').onchange = () => ui('MHz').hidden = ui('Band').value !== 'custom';
   ui('A').onchange = ui('B').onchange = render;
   ui('Stop').onclick = () => { cancelled = true; };
@@ -116,6 +215,8 @@
         Object.assign(setup,{profile:cal.osl, cable:dev.cable_cm, vf:dev.vf, r0:dev.r0});
       }
       const run = {date:new Date().toISOString(), name, mode, count, setup, rows:[]};
+      const total = count * freqs.length;
+      ui('Prog').style.width = '0';
       for (const f of freqs) {
         for (let i=1; i<=count; i++) {
           if (cancelled) throw Error('Campagne annulée.');
@@ -133,6 +234,8 @@
           setup[harmonic] = p.div;
           $('gmsg').textContent = 'générateur éteint';
           run.rows.push({...p, point:i, utc:new Date().toISOString()});
+          ui('Prog').style.width = (100 * run.rows.length / total) + '%';
+          drawLive(run);
         }
       }
       const previous = selected('B');

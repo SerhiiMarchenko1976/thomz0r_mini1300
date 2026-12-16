@@ -47,6 +47,18 @@ small{color:var(--txt2)}
 #rf td:first-child,#rf th:first-child{text-align:left}
 #rf h3{margin:4px 0 12px}
 #rf label{max-width:100%}
+#rf .head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#rf .head h3{margin:0}
+.qm{margin-left:auto;border:1px solid var(--line);background:var(--bg);color:var(--txt);border-radius:50%;width:28px;height:28px;font-weight:700;cursor:pointer}
+.help{background:var(--bg);border-left:3px solid #9c4a24;border-radius:6px;padding:10px 14px;margin:10px 0;color:var(--txt2);line-height:1.5}
+.help h4{color:var(--txt);margin:10px 0 4px}.help h4:first-child{margin-top:0}
+.help ol,.help ul{margin:4px 0;padding-left:20px}
+.help b{color:var(--txt)}
+#rf td.up{color:var(--red)}#rf td.down{color:var(--green)}
+#rf .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--txt2);font-size:12px;margin:6px 0}
+#rf .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.prog{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:8px}
+.prog div{height:100%;width:0;background:var(--teal);transition:width .2s}
 </style>
 </head>
 <body>
@@ -109,10 +121,44 @@ small{color:var(--txt2)}
 
 <section id="rf">
   <div class="card">
-    <h3>Nouvelle campagne</h3>
+    <div class="head"><h3>Nouvelle campagne</h3><button class="qm" id="rfHelpBtn" title="Aide de l’onglet RF">?</button></div>
+    <div class="help" id="rfHelp" hidden>
+      <h4>À quoi sert cet onglet</h4>
+      Il mesure ce que reçoit la carte RF, pour comparer deux montages : par exemple avant et après un blindage,
+      un autre câble, une autre alimentation. Chaque série de mesures s’appelle une <b>campagne</b>. Elle reste
+      enregistrée dans ce navigateur et on la compare à une autre.
+      <h4>Les deux tests</h4>
+      <ul>
+        <li><b>Bruit · RF coupée</b> : le générateur reste éteint, seul l’oscillateur local tourne. Tout ce qui
+          arrive sur les voies I et V est du bruit ou un parasite (alimentation à découpage, Wi-Fi, écran, USB…).
+          Plus c’est bas, mieux c’est.</li>
+        <li><b>Impédance · RF active</b> : mesure normale sur la charge branchée. On obtient R et X <b>bruts</b>
+          (avant toute calibration) et <b>corrigés</b> (calibration matérielle + OSL), avec leur dispersion.</li>
+      </ul>
+      <h4>Les valeurs</h4>
+      <ul>
+        <li><b>RMS AC</b> : niveau de bruit global de la voie, en points du convertisseur.</li>
+        <li><b>Niveau FI</b> : énergie autour de la fréquence intermédiaire (10 kHz), là où l’appareil mesure.
+          C’est la valeur qui compte le plus : un parasite à cet endroit fausse les mesures.</li>
+        <li><b>Pic maximal</b> et sa <b>fréquence</b> (audio, 0 à 24 kHz) : le plus fort signal parasite vu par la voie.</li>
+        <li><b>σ</b> : la dispersion d’une mesure à l’autre. Petite = mesure stable et répétable.</li>
+        <li><b>Δ dB</b> : après comparé à avant. <span style="color:var(--green)">Vert = baisse</span> (mieux),
+          <span style="color:var(--red)">rouge = hausse</span>. −6 dB veut dire un niveau divisé par deux.</li>
+      </ul>
+      <h4>Tester un blindage</h4>
+      <ol>
+        <li>Mettre l’analyseur au menu principal, une charge 50 Ω au connecteur, ne rien toucher d’autre pendant les mesures.</li>
+        <li>Nommer la campagne « Avant », choisir <b>Bruit · RF coupée</b>, 450 et 868 MHz, 20 à 50 points, et lancer.</li>
+        <li>Refaire une campagne « Avant » en <b>Impédance · RF active</b> si on veut aussi voir l’effet sur la mesure.</li>
+        <li>Poser le blindage sans rien changer d’autre (câbles, alimentation, position), puis refaire les mêmes campagnes « Après ».</li>
+        <li>En bas, choisir la campagne « Avant » comme référence et « Après » comme campagne : le graphique et le tableau montrent l’écart.</li>
+      </ol>
+      Pour savoir ce qui est un vrai effet, refaire une fois les mesures sans rien changer : l’écart obtenu donne la
+      dérive normale. Un pic isolé ne prouve pas une fuite. Les niveaux sont relatifs, pas en dBm.
+    </div>
     <div class="row">
-      <label>Blindage / montage<input id="rfName" maxlength="60" placeholder="Avant · 50 Ω"></label>
-      <label>Test<select id="rfMode">
+      <label title="Nom libre pour retrouver la campagne, par exemple Avant · capot alu">Blindage / montage<input id="rfName" maxlength="60" placeholder="Avant · 50 Ω"></label>
+      <label title="RF coupée : bruit reçu sans signal. RF active : impédance de la charge">Test<select id="rfMode">
         <option value="off">Bruit · RF coupée</option>
         <option value="on">Impédance · RF active</option>
       </select></label>
@@ -121,12 +167,15 @@ small{color:var(--txt2)}
         <option>450</option><option>868</option><option value="custom">Autre (MHz)</option>
       </select></label>
       <input id="rfMHz" aria-label="MHz" type="number" step="any" value="145" hidden>
-      <label>Points par fréquence<input id="rfCount" type="number" min="2" max="200" value="20"></label>
+      <label title="Nombre de mesures répétées par fréquence (2 à 200). Plus il y en a, plus la moyenne est fiable">Points par fréquence<input id="rfCount" type="number" min="2" max="200" value="20"></label>
       <button class="btn t" id="rfStart">Lancer</button>
       <button class="btn o" id="rfStop" disabled>Annuler</button>
     </div>
     <p><small>Menu principal requis. Chaque point arrête le générateur. Pour le blindage, garder la même charge et le même gain.</small></p>
     <div id="rfStatus" role="status"></div>
+    <div class="prog"><div id="rfProg"></div></div>
+    <div class="legend" id="rfLiveLegend"></div>
+    <canvas id="rfLive" width="840" height="240"></canvas>
   </div>
   <div class="card">
     <h3>Campagnes enregistrées sur ce navigateur</h3>
@@ -137,6 +186,8 @@ small{color:var(--txt2)}
       <button class="btn g" id="rfDelete">Supprimer la campagne</button>
     </div>
     <p id="rfMeta"></p>
+    <div class="legend" id="rfChartLegend"></div>
+    <canvas id="rfChart" width="840" height="300" hidden></canvas>
     <div id="rfResults" style="overflow:auto"></div>
   </div>
 </section>
