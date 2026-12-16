@@ -15,6 +15,7 @@ Based on EU1KY AA v3, DH1AKF and KD8CEC 1.0A, the version shipped on the commerc
 - **Help for the SD card**: [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/help-en.zip) · [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/help-fr.zip), or Settings > Update
 - **[Web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge): installs 2.4.2, or goes back to 1.05 or 1.0A.
 - **Manual** (2.4.2, PDF): [English](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/mini1300-2.4.2-manual-en.pdf) · [Français](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/manuel-mini1300-2.4.2-fr.pdf). The built-in help covers every screen.
+- **Desktop app** (Mac, Linux, Windows): [mini1300-app](https://github.com/thomz0r/mini1300-app), sweeps, Smith chart, live screen, network or USB.
 
 A **microSD card is required**: settings and calibrations are kept in `/aa`, the help in `HELP/EN` or `HELP/FR`.
 
@@ -182,7 +183,7 @@ The `/aa` folder (settings, calibrations, snapshots) is created at start-up: don
   (TCP mode, analyzer address, port 5025). 101 points in 1.75 s.
 - **Light JSON API** over HTTP (no web page inside the firmware): sweep, single-frequency measurement, generator,
   settings, **live screen** and **remote touch**.
-- **Desktop app** `tools/mini1300_app.py` (Python 3, no extra module): SWR, R/X/|Z|, Smith chart and return-loss
+- **Desktop app** ([mini1300-app](https://github.com/thomz0r/mini1300-app), Python 3, no extra module): SWR, R/X/|Z|, Smith chart and return-loss
   plots, ham-band presets, CSV and Touchstone `.s1p` export, single-frequency measurement with equivalent L or C,
   generator control, and the **Mini1300 screen live**: a click on it is a touch on the analyzer, so every function,
   sub-menus included, can be used from the computer.
@@ -191,13 +192,8 @@ The `/aa` folder (settings, calibrations, snapshots) is created at start-up: don
 |---|---|
 | ![Sweep in the app](docs/img/app_sweep.jpg) | ![Live screen in the app](docs/img/app_screen.jpg) |
 
-```bash
-python3 tools/mini1300_app.py                    # finds mini1300.local, opens http://127.0.0.1:8130
-python3 tools/mini1300_app.py --ip 192.168.1.50  # or give the address shown on the analyzer
-```
-
 Measurements over the network (like over the serial port) run only while the main menu is displayed;
-the remote screen and touch work everywhere. The API is documented at the top of `tools/mini1300_app.py`.
+the remote screen and touch work everywhere. The API is documented at the top of `Src/net/httpd_mini.c`.
 
 </details>
 

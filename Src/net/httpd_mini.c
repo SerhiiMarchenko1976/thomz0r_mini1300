@@ -1,6 +1,6 @@
 /*
  * Mini1300 : API réseau JSON sur HTTP (LwIP raw, port 80), une requête par connexion.
- * Pas de page web dans le firmware : l'interface est l'application Mac/PC tools/mini1300_app.py.
+ * Pas de page web dans le firmware : l'interface est l'application Mac/PC mini1300-app (github.com/thomz0r/mini1300-app).
  *
  * Réponses immédiates (servies depuis NET_Poll, dans n'importe quel écran) :
  *   /api/info            état de l'appareil (JSON)

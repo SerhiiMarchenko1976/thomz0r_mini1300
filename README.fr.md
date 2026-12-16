@@ -15,6 +15,7 @@ Basé sur EU1KY AA v3, DH1AKF et la 1.0A de KD8CEC, installée d'usine sur les a
 - **Aide pour la carte SD** : [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/help-fr.zip) · [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/help-en.zip), ou Settings > Update
 - **[Flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome ou Edge) : installe la 2.4.2, ou revient à la 1.05 ou à la 1.0A.
 - **Manuel** (2.4.2, PDF) : [Français](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/manuel-mini1300-2.4.2-fr.pdf) · [English](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/mini1300-2.4.2-manual-en.pdf). L'aide intégrée couvre chaque écran.
+- **Appli pour l'ordinateur** (Mac, Linux, Windows) : [mini1300-app](https://github.com/thomz0r/mini1300-app), balayages, abaque de Smith, écran en direct, réseau ou USB.
 
 Une **carte microSD est obligatoire** : réglages et calibrations sont dans `/aa`, l'aide dans `HELP/FR` ou `HELP/EN`.
 
@@ -186,7 +187,7 @@ Le dossier `/aa` (réglages, calibrations, captures) est créé au démarrage : 
   directement** (mode TCP, adresse de l'analyseur, port 5025). 101 points en 1,75 s.
 - **API JSON légère** sur HTTP (pas de page web dans le firmware) : balayage, mesure sur une fréquence, générateur,
   réglages, **écran en direct** et **appui tactile à distance**.
-- **Appli pour l'ordinateur** `tools/mini1300_app.py` (Python 3, sans module à installer) : courbes de ROS, R/X/|Z|,
+- **Appli pour l'ordinateur** ([mini1300-app](https://github.com/thomz0r/mini1300-app), Python 3, sans module à installer) : courbes de ROS, R/X/|Z|,
   abaque de Smith et pertes de retour, boutons par bande radioamateur, export CSV et Touchstone `.s1p`, mesure sur
   une fréquence avec L ou C équivalente, pilotage du générateur, et **l'écran du Mini1300 en direct** : un clic sur
   l'image appuie sur l'écran tactile, donc toutes les fonctions, sous-menus compris, s'utilisent depuis l'ordinateur.
@@ -195,13 +196,8 @@ Le dossier `/aa` (réglages, calibrations, captures) est créé au démarrage : 
 |---|---|
 | ![Balayage dans l'appli](docs/img/app_sweep.jpg) | ![Écran en direct dans l'appli](docs/img/app_screen.jpg) |
 
-```bash
-python3 tools/mini1300_app.py                    # cherche mini1300.local, ouvre http://127.0.0.1:8130
-python3 tools/mini1300_app.py --ip 192.168.1.50  # ou l'adresse affichée sur l'analyseur
-```
-
 Les mesures par le réseau (comme par le port série) ne se font que lorsque le menu principal est affiché ;
-l'écran et l'appui à distance marchent partout. L'API est décrite en tête de `tools/mini1300_app.py`.
+l'écran et l'appui à distance marchent partout. L'API est décrite en tête de `Src/net/httpd_mini.c`.
 
 </details>
 
