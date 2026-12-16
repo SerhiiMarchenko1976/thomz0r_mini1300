@@ -344,7 +344,7 @@ static int prof_confirm(const char *title, const char *l1, const char *l2, const
     if (l2)
         cal_text(92, UI_TEXT2, l2);
     cal_btn(0, 140, "Cancel", UI_EXIT, 0);
-    cal_btn(320, 160, yes, UI_OK, 1);
+    cal_btn(320, 160, yes, strcmp(yes, "Delete") == 0 ? KIT_ODD : UI_OK, 1);
     return cal_wait() == 1;
 }
 

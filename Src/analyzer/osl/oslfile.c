@@ -242,6 +242,9 @@ static int OSL_CopyFile(const char *src, const char *dst)
     }
     f_close(&fs);
     f_close(&fd);
+    FILINFO fi; //2.4.2 : the copy keeps the date of the calibration
+    if (ok && f_stat(src, &fi) == FR_OK)
+        f_utime(dst, &fi);
     return ok;
 }
 

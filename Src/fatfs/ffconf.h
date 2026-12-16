@@ -245,7 +245,7 @@
 /  These options have no effect at read-only configuration (_FS_READONLY == 1). */
 
 
-#define _FS_LOCK                1
+#define _FS_LOCK                4    //2.4.2 : was 1, so two files could never be open together (copies of calibration files always failed)
 /* The _FS_LOCK option switches file lock feature to control duplicated file open
 /  and illegal operation to open objects. This option must be 0 when _FS_READONLY
 /  is 1.
