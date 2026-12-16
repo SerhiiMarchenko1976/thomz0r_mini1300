@@ -435,7 +435,7 @@ static void DrawSavedText(void)
 }
 
 //2.4.2 : curseur sur le ROS minimum après chaque balayage (réglage « Cursor on min. SWR »),
-//d'après l'Auto Cursor de DH1AKF, mais sur les valeurs (lissées) et non sur les pixels du graphique.
+// Auto Cursor : minimum des mesures brutes.
 //Un déplacement à la main (< >) garde le curseur pendant le mode Auto ; Scan ou une mémoire le replace.
 static int manualCursor = 0;
 
@@ -443,10 +443,10 @@ static uint32_t MinSwrIndex(void)
 {
     uint32_t best = 0;
     float bestSwr = 1e30f;
-    int hs = f1 > CFG_GetParam(CFG_PARAM_BAND_FMAX) ? 1 : 0;
+    // Comme le curseur et la valeur du minimum, utiliser les mesures brutes.
     for (uint32_t i = 0; i <= WWIDTH; i++)
     {
-        float s = DSP_CalcVSWR(SmoothRX(i, hs));
+        float s = DSP_CalcVSWR(values[i]);
         if (!isnan(s) && s < bestSwr)
         {
             bestSwr = s;
