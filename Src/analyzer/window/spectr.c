@@ -189,6 +189,22 @@ void SetUpperLower(void){
     }
 }
 
+//2.4.2 : plage de One Band / Spectrum et ligne d'indication, toujours visibles
+static void DrawRange(void)
+{
+    char str[64];
+    unsigned long lo = lower, hi = upper;
+    SetUpperLower();
+    sprintf(str, "One Band / Spectrum: %.3f - %.3f MHz", lower / 1e6f, upper / 1e6f);
+    lower = lo; upper = hi;
+    LCD_FillRect(LCD_MakePoint(132, 60), LCD_MakePoint(479, 92), BackGrColor);
+    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 132, 62, str);
+    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 132, 78, "Signal on the RF socket, > -40 dBm (attenuator!)");
+    LCD_FillRect(LCD_MakePoint(0, 202), LCD_MakePoint(479, 230), BackGrColor);
+    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 6, 206,
+               "Full Scale: 0.5-30 MHz   Ham Bands: 8 HF bands   One Band: range above");
+}
+
 int OneBandExec(void){
 int res;
     found=0;
@@ -398,6 +414,7 @@ int band;
        // OneBandExec();
 
     AreaSelected=1;
+    sRepaint=1; //2.4.2 : redessine l'écran (le choix de fréquence l'a recouvert) avec la nouvelle plage
 }
 static int test;
 
@@ -891,6 +908,7 @@ Repaint:
     TEXTBOX_Append(&fctx, (TEXTBOX_t*)tb_Scan); //Append the very first element of the list in the flash.
                                                       //It is enough since all the .next fields are filled at compile time.
     TEXTBOX_DrawContext(&fctx);
+    DrawRange(); //2.4.2
     //PanFreqWindow(&f1, &span);
     while(TOUCH_IsPressed());
 
