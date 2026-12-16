@@ -31,7 +31,7 @@ The `/aa` folder (settings, calibrations, snapshots) is created at start-up: don
 ## New in 2.4.2
 
 - **Tune SWR**: finds the resonance (minimum SWR within ±10 %) and tells you to shorten or lengthen the antenna, in %.
-- **Sweep**: the cursor goes to the minimum SWR after each sweep (Configuration, *Cursor on min. SWR*).
+- **Sweep**: the cursor goes to the minimum SWR after each sweep (Configuration, *Cursor on min. SWR*), as asked for by users.
 - **S21 Gain**: attenuator setting (*Att* key, 0 to 60 dB) added to the displayed gain.
 - **Named OSL files**: give each calibration a name, with backups.
 - **Settings > Info**: firmware, boards, SD card, calibrations and state, report saved on the SD card.

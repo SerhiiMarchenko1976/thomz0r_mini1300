@@ -46,6 +46,7 @@ img.photo{width:100%;height:auto;display:block;margin:10px 0 4px;border-radius:8
 .changes h3{margin:0 0 6px;font-size:16px}
 .changes ul{margin:0;padding-left:20px;font-size:14px;line-height:1.45}
 .changes li{margin:3px 0}
+.changes h4{margin:10px 0 2px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 .counter b{font-size:18px;color:var(--blue)}
 a{color:var(--blue)}
 footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
@@ -73,28 +74,50 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
   <div class="meta" id="meta"></div>
   <div class="changes">
     <h3>What 2.4.2 adds over 1.0A and 1.05</h3>
+    <h4>Asked for by users</h4>
+    <ul>
+      <li>Sweep: after each sweep, the cursor and its point on the curve go to the minimum SWR.</li>
+    </ul>
+    <h4>Screen and help</h4>
     <ul>
       <li>New look on every screen: dark theme, smooth fonts and curves, large coloured SWR, no flicker.</li>
       <li>Same bottom bar everywhere (Home, Back, ?), buttons coloured by function, aligned menu tiles.</li>
       <li>Built-in help in English and French: the <b>?</b> key opens the page of the current screen.</li>
-      <li>Configuration on pages, with explanations and factory values.</li>
-      <li>Sweep: the cursor goes to the minimum SWR after each sweep.</li>
+      <li>New settings screens: Configuration on pages with factory values, Accu, USB Transfer, Settings &gt; Info.</li>
+    </ul>
+    <h4>Measurements</h4>
+    <ul>
       <li>Tune SWR: finds the resonance and tells you to shorten or lengthen, in %.</li>
       <li>S21 Gain: attenuator setting (Att key, 0 to 60 dB) added to the gain.</li>
       <li>Find Freq.: uses the One Band / Spectrum range, with hints on screen.</li>
       <li>Cables: port extension, electrical length, Line Z0.</li>
-      <li>Calculations reviewed: TDR, averaging (median), crystal Fs and Fp.</li>
+      <li>Calculations reviewed: TDR step response, median averaging, crystal Fs and Fp.</li>
+    </ul>
+    <h4>Calibration</h4>
+    <ul>
       <li>Step-by-step OSL assistant with pictures, checks each standard.</li>
       <li>Named OSL files, Calibration menu with the state of each calibration, warning when not calibrated.</li>
       <li>HW calibration with backups.</li>
-      <li>Settings &gt; Info: firmware, boards, SD card, calibrations, report on the SD card.</li>
+    </ul>
+    <h4>Connections</h4>
+    <ul>
       <li>Ethernet: <code>mini1300.local</code>, live screen and remote touch, JSON API, RF diagnostics.</li>
       <li>NanoVNA-Saver and AA-600 protocol over the network (TCP 5025), ST-Link serial and the native USB port.</li>
-      <li>Audio and PTT over the network.</li>
-      <li>Clock set by NTP (UTC offset, summer time).</li>
-      <li>Updates from GitHub: help and pictures over Ethernet, notice when a new firmware is out, QR code to the web flasher.</li>
-      <li>Desktop app (Mac / PC): sweeps, Smith chart, CSV and .s1p, live screen, RF diagnostics, network or USB.</li>
-      <li>Reliability: EU1KY 1.04 and 1.05 fixes, I2C recovery, SD card and memory fixes, calibration fixes.</li>
+      <li>Audio and PTT over the network. Clock set by NTP.</li>
+      <li>Updates from GitHub: help and pictures over Ethernet, notice when a new firmware is out, QR code to this page.</li>
+      <li>Desktop app for Mac and PC, in its own repository <a href="https://github.com/thomz0r/mini1300-app">mini1300-app</a>: sweeps, Smith chart, CSV and .s1p, live screen, RF diagnostics, network or USB.</li>
+    </ul>
+    <h4>Fixes</h4>
+    <ul>
+      <li>Crashes: drawings outside the screen no longer overwrite network memory; I2C bus recovery (Si5351, codec, touch).</li>
+      <li>SD card: no lock-up in DMA callbacks, file copies repaired, no stop without a card.</li>
+      <li>Measurements: phase averaging around ±180°, calibration interpolation inside its table (top of band too), bounded re-measure loop, no TDR hang.</li>
+      <li>Serial protocols: AA-600 CR+LF without false ERROR, limits on fq and frx, miniVNA amplitude and phase clamped, TCP 5025 timeout.</li>
+      <li>Memory: screen buffers in the SDRAM heap, settings copied safely, audio status flags, debug output overflow.</li>
+      <li>Display: drawing kept inside the screen, snapshots and BMP fixed, cursor frequency in MHz, labels too wide, keyboard backspace, kHz below 1 MHz.</li>
+      <li>Date and battery: 29 February accepted, battery limits saved, defaults 4.20 V / 3.30 V.</li>
+      <li>Other: Si5351 outputs off at start-up, no division by zero in matching, codec loopback off, network slots freed, requests from other websites refused.</li>
+      <li>EU1KY 1.04 and 1.05 fixes included.</li>
     </ul>
   </div>
 </div>
@@ -146,7 +169,7 @@ import * as libstlink from './webstlink/lib/package.js';
 // Firmwares proposés : fichier, empreinte attendue, sources (GPL v3)
 const FIRMWARES = [
   {id:'2.4.2', file:'mini1300-2.4.2.bin', name:'2.4.2', by:'TomZ', tested:true,
-   sha:'0b5bbd6cd65a12b9ddaea52f11f479fbd3ca6278026cbefe9106b39614bb6206',
+   sha:'b24427fa588a2d80c2a8ec1ee75a49dca8b0602bd1d9dc544385516418a23cc1',
    desc:'Latest. Recommended for every Mini1300. Your settings and calibration are kept.',
    src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.2'},
   {id:'1.05', file:'eu1ky-1.05.bin', name:'1.05', by:'EU1KY', tested:true,

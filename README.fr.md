@@ -31,7 +31,7 @@ Le dossier `/aa` (réglages, calibrations, captures) est créé au démarrage : 
 ## Nouveautés de la 2.4.2
 
 - **Tune SWR** : trouve la résonance (ROS minimum sur ±10 %) et dit de raccourcir ou de rallonger l'antenne, en %.
-- **Balayage** : le curseur se place sur le ROS minimum après chaque balayage (Configuration, *Cursor on min. SWR*).
+- **Balayage** : le curseur se place sur le ROS minimum après chaque balayage (Configuration, *Cursor on min. SWR*), une demande des utilisateurs.
 - **S21 Gain** : réglage de l'atténuateur (touche *Att*, 0 à 60 dB) ajouté au gain affiché.
 - **Fichiers OSL nommés** : un nom pour chaque calibration, avec sauvegardes.
 - **Settings > Info** : firmware, cartes, carte SD, calibrations et état, rapport enregistré sur la carte SD.
