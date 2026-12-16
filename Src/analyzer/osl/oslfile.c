@@ -227,7 +227,7 @@ static int OSL_CopyFile(const char *src, const char *dst)
     UINT br, bw;
     if (f_open(&fs, src, FA_READ | FA_OPEN_EXISTING) != FR_OK)
         return 0;
-    if (f_open(&fd, dst, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+    if (dst && f_open(&fd, dst, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
     {
         f_close(&fs);
         return 0;
@@ -237,11 +237,15 @@ static int OSL_CopyFile(const char *src, const char *dst)
     {
         if (f_read(&fs, buf, sizeof(buf), &br) != FR_OK) { ok = 0; break; }
         if (br == 0)
+        {
+            ok = f_tell(&fs) == f_size(&fs);
             break;
-        if (f_write(&fd, buf, br, &bw) != FR_OK || bw != br) { ok = 0; break; }
+        }
+        if (dst && (f_write(&fd, buf, br, &bw) != FR_OK || bw != br)) { ok = 0; break; }
     }
-    f_close(&fs);
-    f_close(&fd);
+    if (f_close(&fs) != FR_OK) ok = 0;
+    if (!dst) return ok;
+    if (f_close(&fd) != FR_OK) ok = 0;
     FILINFO fi; //2.4.2 : the copy keeps the date of the calibration
     if (ok && f_stat(src, &fi) == FR_OK)
         f_utime(dst, &fi);
@@ -1207,17 +1211,15 @@ void OSL_CorrectTX(uint32_t fhz, float *magdif)
 
 float OSL_TXTodB(uint32_t fhz, float magdif)
 {
-    if (!osl_tx_loaded)
-        return 0;
-
-    if (WorkBuffMode != 2)
-        return 0;
-
+    if (!OSL_IsTXCorrLoaded() || !isfinite(magdif) || magdif <= 0.f)
+        return NAN;
     int idx = GetIndexForFreq(fhz);
-    if (-1 == idx)
-        return 0;
-
-    return (20 * log10(magdif / osl_txCorr[idx].mag0));
+    if (idx < 0 || (uint32_t)idx >= OSL_NUM_VALID_ENTRIES || idx >= OSL_ENTRIES)
+        return NAN;
+    float mag0 = osl_txCorr[idx].mag0;
+    if (!isfinite(mag0) || mag0 <= 0.f)
+        return NAN;
+    return 20.0 * log10((double)magdif / mag0);
 }
 //-----------------------------------------------------------------------------
 
@@ -1595,6 +1597,12 @@ static void OSL_NameClean(char *dst, const char *src)
     dst[n] = 0;
 }
 
+static int OSL_RemoveFile(const char *path)
+{
+    FRESULT res = f_unlink(path);
+    return res == FR_OK || res == FR_NO_FILE;
+}
+
 static void OSL_NamesLoad(void)
 {
     static char buf[1024];
@@ -1602,12 +1610,15 @@ static void OSL_NamesLoad(void)
     FIL fp;
     UINT br = 0;
     memset(osl_names, 0, sizeof(osl_names));
-    osl_names_loaded = 1;
     sprintf(path, "%s/names.txt", g_cfg_osldir);
-    if (f_open(&fp, path, FA_READ | FA_OPEN_EXISTING) != FR_OK)
+    FRESULT res = f_open(&fp, path, FA_READ | FA_OPEN_EXISTING);
+    osl_names_loaded = res == FR_NO_FILE || res == FR_NO_PATH;
+    if (res != FR_OK)
         return;
-    f_read(&fp, buf, sizeof(buf) - 1, &br);
-    f_close(&fp);
+    res = f_read(&fp, buf, sizeof(buf) - 1, &br);
+    if (f_close(&fp) != FR_OK || res != FR_OK)
+        return;
+    osl_names_loaded = 1;
     buf[br] = 0;
     char *p = buf;
     while (*p)
@@ -1647,20 +1658,43 @@ static int OSL_NamesStore(void)
     UINT bw;
     f_mkdir("/aa");
     f_mkdir(g_cfg_osldir);
+    TCHAR tmp[64], old[64];
     sprintf(path, "%s/names.txt", g_cfg_osldir);
-    if (f_open(&fp, path, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+    sprintf(tmp, "%s/names.tmp", g_cfg_osldir);
+    sprintf(old, "%s/names.old", g_cfg_osldir);
+    if (f_open(&fp, tmp, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
         return 0;
     static const char hdr[] = "# Names of the OSL calibration files A to P (A.osl ...), one per line: A=NAME\r\n";
-    f_write(&fp, hdr, sizeof(hdr) - 1, &bw);
+    int ok = f_write(&fp, hdr, sizeof(hdr) - 1, &bw) == FR_OK && bw == sizeof(hdr) - 1;
     for (int i = 0; i < MAX_OSLFILES; i++)
     {
         if (!osl_names[i][0])
             continue;
         sprintf(line, "%c=%s\r\n", 'A' + i, osl_names[i]);
-        f_write(&fp, line, strlen(line), &bw);
+        if (f_write(&fp, line, strlen(line), &bw) != FR_OK || bw != strlen(line))
+        {
+            ok = 0;
+            break;
+        }
     }
-    f_close(&fp);
-    return 1;
+    if (f_close(&fp) != FR_OK || !ok)
+    {
+        f_unlink(tmp);
+        return 0;
+    }
+    //FatFs ne remplace pas un fichier existant.
+    FRESULT res = f_stat(path, NULL);
+    if (res != FR_OK && res != FR_NO_FILE)
+        return 0;
+    int exists = res == FR_OK;
+    if (exists && (!OSL_RemoveFile(old) || f_rename(path, old) != FR_OK))
+        return 0;
+    if (f_rename(tmp, path) != FR_OK)
+    {
+        if (exists) f_rename(old, path);
+        return 0;
+    }
+    return !exists || OSL_RemoveFile(old);
 }
 
 int OSL_SetSlotName(int i, const char *name)
@@ -1669,8 +1703,13 @@ int OSL_SetSlotName(int i, const char *name)
         return 0;
     if (!osl_names_loaded)
         OSL_NamesLoad();
+    if (!osl_names_loaded)
+        return 0;
     OSL_NameClean(osl_names[i], name);
-    return OSL_NamesStore();
+    if (OSL_NamesStore())
+        return 1;
+    OSL_NamesInvalidate();
+    return 0;
 }
 
 //X.inf : what the calibration was made with
@@ -1732,13 +1771,13 @@ int OSL_SlotDelete(int i)
     if (i < 0 || i >= MAX_OSLFILES)
         return 0;
     sprintf(path, "%s/%c.osl", g_cfg_osldir, 'A' + i);
-    f_unlink(path);
+    if (!OSL_RemoveFile(path))
+        return 0;
     sprintf(path, "%s/%c.inf", g_cfg_osldir, 'A' + i);
-    f_unlink(path);
-    OSL_SetSlotName(i, "");
+    int ok = OSL_RemoveFile(path) && OSL_SetSlotName(i, "");
     if (i == OSL_GetSelected())
-        OSL_Select(i); //reload: now empty
-    return 1;
+        OSL_LoadFromFile();
+    return ok;
 }
 
 int OSL_SlotCopy(int src, int dst)
@@ -1748,45 +1787,71 @@ int OSL_SlotCopy(int src, int dst)
         return 0;
     sprintf(s, "%s/%c.osl", g_cfg_osldir, 'A' + src);
     sprintf(d, "%s/%c.osl", g_cfg_osldir, 'A' + dst);
-    if (!OSL_CopyFile(s, d))
-        return 0;
-    sprintf(s, "%s/%c.inf", g_cfg_osldir, 'A' + src);
-    sprintf(d, "%s/%c.inf", g_cfg_osldir, 'A' + dst);
-    f_unlink(d);
-    if (OSL_FileExists(s))
-        OSL_CopyFile(s, d);
     char name[OSL_NAME_LEN + 1];
     strcpy(name, OSL_GetSlotName(src));
-    OSL_SetSlotName(dst, name);
+    if (!osl_names_loaded)
+        return 0;
+    int ok = OSL_CopyFile(s, d);
+    if (ok)
+    {
+        sprintf(s, "%s/%c.inf", g_cfg_osldir, 'A' + src);
+        sprintf(d, "%s/%c.inf", g_cfg_osldir, 'A' + dst);
+        FRESULT res = f_stat(s, NULL);
+        ok = res == FR_NO_FILE ? OSL_RemoveFile(d) : res == FR_OK && OSL_CopyFile(s, d);
+    }
     if (dst == OSL_GetSelected())
-        OSL_Select(dst);
-    return 1;
+        OSL_LoadFromFile();
+    return ok && OSL_SetSlotName(dst, name);
 }
 
-//Copies every file of folder src to folder dst (no sub-folders). Returns the number of files, -1 on error
+//Sans destination, lire chaque fichier jusqu'au bout avant restauration.
 static int OSL_CopyDir(const char *src, const char *dst)
 {
     DIR dir;
     FILINFO fno;
     TCHAR s[64], d[64];
     int n = 0;
+    FRESULT res;
     if (f_opendir(&dir, src) != FR_OK)
         return -1;
-    while (f_readdir(&dir, &fno) == FR_OK && fno.fname[0])
+    while ((res = f_readdir(&dir, &fno)) == FR_OK && fno.fname[0])
     {
         if (fno.fattrib & AM_DIR)
             continue;
         sprintf(s, "%s/%s", src, fno.fname);
-        sprintf(d, "%s/%s", dst, fno.fname);
-        if (!OSL_CopyFile(s, d))
+        if (dst) sprintf(d, "%s/%s", dst, fno.fname);
+        if (!OSL_CopyFile(s, dst ? d : NULL))
         {
-            f_closedir(&dir);
-            return -1;
+            n = -1;
+            break;
         }
-        n++;
+        if (fno.fsize) n++;
     }
-    f_closedir(&dir);
-    return n;
+    return f_closedir(&dir) == FR_OK && res == FR_OK ? n : -1;
+}
+
+//Les sauvegardes couvrent tous les fichiers, sans les sous-dossiers.
+static int OSL_ClearDir(const char *path)
+{
+    DIR dir;
+    FILINFO fi;
+    TCHAR file[64];
+    FRESULT res = f_opendir(&dir, path);
+    if (res != FR_OK)
+        return 0;
+    while ((res = f_readdir(&dir, &fi)) == FR_OK && fi.fname[0])
+    {
+        if (fi.fattrib & AM_DIR)
+            continue;
+        //la copie d'usine de la calibration matérielle n'est jamais effacée
+        if (strcasecmp(fi.fname, "errfact.osl") == 0)
+            continue;
+        sprintf(file, "%s/%s", path, fi.fname);
+        res = f_unlink(file);
+        if (res != FR_OK)
+            break;
+    }
+    return f_closedir(&dir) == FR_OK && res == FR_OK;
 }
 
 //Saves the whole calibration folder to /aa/oslbak/BAKnn. Returns nn (1..99), 0 on error, -1 if full
@@ -1804,9 +1869,12 @@ int OSL_BackupAll(void)
     }
     if (num >= 100)
         return -1;
-    if (f_mkdir(path) != FR_OK)
+    TCHAR tmp[64];
+    sprintf(tmp, "%s/TMPBAK", osl_bakdir);
+    FRESULT res = f_mkdir(tmp);
+    if (res != FR_OK && (res != FR_EXIST || !OSL_ClearDir(tmp)))
         return 0;
-    if (OSL_CopyDir(g_cfg_osldir, path) < 0)
+    if (OSL_CopyDir(g_cfg_osldir, tmp) <= 0 || f_rename(tmp, path) != FR_OK)
         return 0;
     return num;
 }
@@ -1849,30 +1917,17 @@ int OSL_BackupList(int *nums, char (*dates)[20], int max)
     return n;
 }
 
-//Copies the backup BAKnn back to /aa/osl (same names are replaced) and reloads everything
+//0 : sauvegarde inutilisable, -1 : dossier potentiellement incomplet.
 int OSL_BackupRestore(int num)
 {
     TCHAR path[64];
-    sprintf(path, "%s/BAK%02d", osl_bakdir, num);
-    if (!OSL_FileExists(path))
+    if (num < 1 || num > 99)
         return 0;
-    f_mkdir("/aa");
-    f_mkdir(g_cfg_osldir);
-    //exact state of the backup: slots that were empty then become empty again
-    for (int i = 0; i < MAX_OSLFILES; i++)
-    {
-        TCHAR f[64];
-        sprintf(f, "%s/%c.osl", g_cfg_osldir, 'A' + i);
-        f_unlink(f);
-        sprintf(f, "%s/%c.inf", g_cfg_osldir, 'A' + i);
-        f_unlink(f);
-    }
-    sprintf(path, "%s/names.txt", g_cfg_osldir);
-    f_unlink(path);
     sprintf(path, "%s/BAK%02d", osl_bakdir, num);
-    if (OSL_CopyDir(path, g_cfg_osldir) < 0)
+    int n = OSL_CopyDir(path, NULL);
+    if (n <= 0)
         return 0;
-    osl_names_loaded = 0;
+    int ok = OSL_ClearDir(g_cfg_osldir) && OSL_CopyDir(path, g_cfg_osldir) == n;
     OSL_ReloadAll();
-    return 1;
+    return ok ? 1 : -1;
 }

@@ -63,6 +63,6 @@ int OSL_SlotDelete(int i);
 int OSL_SlotCopy(int src, int dst);
 int OSL_BackupAll(void);
 int OSL_BackupList(int *nums, char (*dates)[20], int max);
-int OSL_BackupRestore(int num);
+int OSL_BackupRestore(int num); //1 : OK, 0 : refus, -1 : restauration partielle
 #endif
 

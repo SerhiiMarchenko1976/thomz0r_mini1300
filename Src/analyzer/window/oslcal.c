@@ -324,6 +324,8 @@ static void prof_row(int i, int focus)
         btns[nbtns++] = (CALBTN){ x, y, PR_W, PR_H, 100 + i };
 }
 
+static void prof_message(LCDColor c, const char *l1, const char *l2);
+
 //Keyboard for the name of file i. Returns 1 if changed
 static int prof_rename(int i)
 {
@@ -332,8 +334,10 @@ static int prof_rename(int i)
     sprintf(hdr, "Name of file %c", 'A' + i);
     if (!KeyboardWindowEx(buf, OSL_NAME_LEN, hdr))
         return 0;
-    OSL_SetSlotName(i, buf);
-    return 1;
+    if (OSL_SetSlotName(i, buf))
+        return 1;
+    prof_message(CAL_BAD, "Name not saved", "Check the SD card.");
+    return 0;
 }
 
 //Yes / No question, returns 1 for yes
@@ -403,13 +407,19 @@ static void prof_backups(void)
                 prof_message(CAL_BAD, "Not restored", "The current state could not be saved first.");
                 continue;
             }
-            if (OSL_BackupRestore(num))
+            int result = OSL_BackupRestore(num);
+            if (result > 0)
             {
                 sprintf(s, "Previous state saved as BAK%02d.", b);
                 prof_message(CAL_GOOD, "Backup restored", s);
             }
+            else if (result < 0)
+            {
+                sprintf(s, "State reloaded. Previous state in BAK%02d.", b);
+                prof_message(CAL_BAD, "Restore incomplete", s);
+            }
             else
-                prof_message(CAL_BAD, "Restore failed", "Check the SD card.");
+                prof_message(CAL_BAD, "Not restored", "Backup empty or unreadable.");
         }
     }
 }
@@ -499,7 +509,10 @@ void OSL_ProfilesWnd(int pick)
                 break;
             sprintf(s, "Delete file %c %s?", 'A' + focus, OSL_GetSlotName(focus));
             if (prof_confirm("OSL profiles  -  Delete", s, "Its calibration and its name are removed from the SD card.", "Delete"))
-                OSL_SlotDelete(focus);
+            {
+                if (!OSL_SlotDelete(focus))
+                    prof_message(CAL_BAD, "Delete failed", "Check the SD card.");
+            }
             break;
         case 6:
             prof_backups();
