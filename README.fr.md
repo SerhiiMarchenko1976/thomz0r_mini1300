@@ -1,36 +1,49 @@
-# Firmware Mini1300 2.4.1 — EU1KY AA v3 · DH1AKF · KD8CEC, édition TomZ
+# Firmware Mini1300 2.4.1
 
 [English](README.md) · **Français**
 
-Firmware de l'analyseur d'antenne **Mini1300** (0,1–1300 MHz, carte STM32F746G-Discovery, générateur Si5351).
-Il part de la **1.0A** de KD8CEC, installée d'usine sur les appareils du commerce, et ajoute des corrections de bugs,
-une interface tactile modernisée, la compatibilité NanoVNA-Saver, la compensation de câble et, avec la
-**version 2.0**, l'**Ethernet** : l'analyseur se pilote entièrement depuis un ordinateur, par le réseau, **audio et
-PTT compris**. La 2.0 reprend aussi les correctifs du firmware officiel EU1KY 1.04. La **2.1** supprime le scintillement de
-l'écran (double tampon LTDC) et ajoute les correctifs EU1KY 1.05. La **2.2** ajoute la mesure de la longueur électrique et du Z0 d'un câble, et deux petits correctifs (codec audio, clavier à l'écran). La **2.2-1** débloque toute seule le bus I2C quand le
-Si5351 reste figé, permet d'écouter l'écran Audio DSP depuis l'ordinateur, guide la calibration pas à pas et
-met l'heure à jour par NTP. La **2.2-2** corrige ce qu'une relecture du code a trouvé dans la 2.2-1. La **2.3** donne un nouvel aspect à tous les écrans et ajoute une aide intégrée. La **2.4.0** met à jour seule l'aide, les manuels et les certificats depuis GitHub, revoit les calculs et refait les écrans de réglage. La **2.4.1** donne l'adresse du flasheur web et un QR code quand un nouveau firmware sort, et ajoute des dessins à l'aide des étalonnages.
+Firmware de l'analyseur d'antenne **Mini1300** (0,1–1300 MHz, STM32F746G-Discovery, Si5351).
+Basé sur EU1KY AA v3, DH1AKF et la 1.0A de KD8CEC, installée d'usine sur les appareils du commerce. Édition TomZ.
 
-| 1.0A d'origine | 2.0 |
+| 1.0A d'origine | 2.x |
 |---|---|
-| ![Menu d'origine](docs/img/menu_original.png) | ![Menu 2.0](docs/img/menu_v2.png) |
+| ![Menu d'origine](docs/img/menu_original.png) | ![Menu 2.x](docs/img/menu_v2.png) |
 
-## Manuel d'utilisation
+## Téléchargement
 
-Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise à jour, limites de l'appareil) :
+- **Firmware 2.4.1** : [mini1300-2.4.1.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/mini1300-2.4.1.bin) · [notes de version](https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.1)
+- **Aide pour la carte SD** : [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-fr.zip) · [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-en.zip), ou Settings > Update
+- **[Flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome ou Edge) : installe la 2.4.0 pour l'instant. La 2.4.1 se flashe [en ligne de commande](#flasher).
+- **Manuel** (2.0, PDF) : [Français](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [English](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf). L'aide intégrée couvre chaque écran.
 
-- **Français** : [télécharger le PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [dans le dépôt](docs/manual/manuel-mini1300-2.0-fr.pdf)
-- **English** : [download the PDF](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [in the repository](docs/manual/mini1300-2.0-manual-en.pdf)
-- **Firmware** : [mini1300-2.4.1.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/mini1300-2.4.1.bin) · aide pour la carte SD : [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-fr.zip), [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-en.zip) (ou Settings > Update) · [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/) (Chrome / Edge)
+Une **carte microSD est obligatoire** : réglages et calibrations sont dans `/aa`, l'aide dans `HELP/FR` ou `HELP/EN`.
 
-## Nouveautés
+## Nouveautés de la 2.4.1
 
-### Mises à jour depuis GitHub, nouveaux écrans de réglage (2.4.0, 2.4.1)
+- **Menu Calibration** : quatre tuiles avec leur état, *Not calibrated* en rouge. La calibration HW vient en dernier (première mise en service ou experts).
+- **Avertissement « non calibré »** avant de mesurer : *Go calibrate* ou *OK, got it*.
+- **Assistant OSL** : chaque étape montre le Mini1300 avec l'étalon à visser (SHORT, OPEN, LOAD). Plus de fausse alerte « signal jumped » en bas de bande.
+- **Settings > Update** : quand un firmware plus récent sort, *How to install* affiche l'adresse du flasheur web et un QR code.
+- **Aide** : dessins pour les calibrations, en français et en anglais. Les manuels PDF ne sont plus copiés sur la carte SD.
+
+## Points forts
+
+- **Mises à jour depuis GitHub** en HTTPS : aide, images, langues, certificats. Une pastille orange signale un nouveau firmware.
+- **Aide intégrée** : la touche **?** ouvre la page de l'écran, en français ou en anglais.
+- **Calculs revus** : réponse indicielle du TDR (somme cumulée), moyennage par médiane avec rejet à 3σ, Fs et Fp du quartz interpolés.
+- **Calibration OSL pas à pas** qui contrôle chaque étalon.
+- **Ethernet** : `mini1300.local`, écran à distance et toucher, appli de bureau, API JSON, audio et PTT.
+- **NanoVNA-Saver** par le réseau (TCP 5025) ou en USB.
+- **Câbles** : extension de port, longueur électrique, Z0 d'une ligne.
+
+## Historique
+
+<details><summary><b>Mises à jour depuis GitHub, nouveaux écrans de réglage (2.4.0)</b></summary>
+
 - **Settings > Update** télécharge sur la carte SD, en HTTPS (Ethernet), les dernières pages d'aide, images,
   langues et certificats racines, automatiquement au branchement du câble puis une fois par jour.
   Chaque fichier est contrôlé (SHA-256) avant d'être installé.
-- Une **pastille orange** en haut à droite du menu principal signale un firmware plus récent. *How to install*
-  donne l'adresse du flasheur web et un QR code à scanner au téléphone (2.4.1).
+- Une **pastille orange** en haut à droite du menu principal signale un firmware plus récent.
 - **Calculs revus** : réponse indicielle et point à 0 Hz du TDR, moyennage (médiane et rejet à 3 sigma au lieu de
   scans relancés), Fs et Fp du quartz interpolés, plus de blocage du TDR en revenant sur l'écran.
 - **Assistant OSL** : calibration de référence pour contrôler chaque étalon, contrôle de la valeur de la charge et
@@ -43,7 +56,10 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
 - **Valeurs par défaut** : limite haute de bande 1300 MHz. Le thème Daylight et les courbes épaisses sont retirés.
 - Détails, organisation des fichiers et ajout d'une langue : [docs/UPDATE.md](docs/UPDATE.md).
 
-### Nouvel aspect, aide intégrée (2.3)
+</details>
+
+<details><summary><b>Nouvel aspect, aide intégrée (2.3)</b></summary>
+
 - **Nouvel aspect sur tous les écrans** : thème sombre, courbes lissées, gros ROS en couleur, jauge dans Tune SWR.
 - **Aide intégrée** : la touche **?** à côté de Home ouvre la page d'aide de l'écran. Décompressez `help-fr.zip`
   (ou `help-en.zip`) à la racine de la carte SD : cela crée `HELP/FR`. Choisissez la langue dans Settings > Help.
@@ -55,7 +71,10 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
 - **Single Freq.** : la barre de progression ne scintille plus ; un gros changement d'impédance s'affiche tout de suite.
 - **Tension batterie** : les réglages Accu sont enregistrés en sortant par Home ; rien n'est affiché quand l'affichage est coupé.
 
-### Corrections de la relecture (2.2-2)
+</details>
+
+<details><summary><b>Corrections de la relecture (2.2-2)</b></summary>
+
 - **Assistant OSL** : la charge est aussi contrôlée sur sa valeur. Si elle lit à plus de 20 % de la valeur choisie
   à l'étape 1 (avec la calibration précédente), un avertissement le dit, avec Refaire ou Garder.
 - **Assistant OSL** : après « Redo all », chaque étalon est contrôlé avec la calibration enregistrée sur la carte SD.
@@ -64,7 +83,10 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
   toutes les 24 heures (le passage à l'heure d'été est suivi même si l'analyseur reste branché).
 - **Horloge interne** (sans module RTC) : le jour change à minuit, plus de 24:00:00.
 
-### Assistant de calibration, heure par NTP, plus robuste (2.2-1)
+</details>
+
+<details><summary><b>Assistant de calibration, heure par NTP, plus robuste (2.2-1)</b></summary>
+
 - **Calibration OSL pas à pas** : un premier écran montre le fichier de calibration et les valeurs du kit
   (modifiables d'un appui) ; puis un écran par étalon (court-circuit, ouvert, charge) dit quoi brancher, avec une
   barre de progression, le temps restant et un bouton Stop. Chaque étalon est contrôlé avec la calibration
@@ -86,7 +108,10 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
 - **Audio DSP depuis l'ordinateur** : quand l'écran Audio DSP est ouvert, lancer l'audio dans l'appli envoie le son
   filtré de l'écran (celui du casque) vers l'ordinateur. Le réseau reste aussi actif dans cet écran (il était muet).
 
-### Longueur et Z0 d'un câble (2.2)
+</details>
+
+<details><summary><b>Longueur et Z0 d'un câble (2.2)</b></summary>
+
 - **Single Freq.** : avec une ligne ouverte au bout, la longueur électrique s'affiche en degrés (« Line: 83.0 deg »)
   à côté de MCL et |Z|, quand la réflexion est assez forte pour que ça ait un sens (|Γ| > 0,9). Repris du firmware
   EU1KY d'origine.
@@ -97,14 +122,20 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
   la ligne est trop courte. D'après une fonction expérimentale d'EU1KY ; la recherche est réécrite (pas de 2 %, puis
   dichotomie au kHz).
 
-### Petits correctifs (2.2)
+</details>
+
+<details><summary><b>Petits correctifs (2.2)</b></summary>
+
 - Codec audio : la sortie audio n'est plus réinjectée dans l'entrée de mesure (correctif du firmware EU1KY
   d'origine). Les mesures sont identiques au bruit près.
 - Clavier à l'écran (noms des captures, champs WSPR/FT8) : le retour arrière efface le caractère avant le curseur
   (le texte affiché et le texte enregistré pouvaient différer), et taper après la fin allonge proprement le texte
   (correctif de RA4ASN).
 
-### Plus de scintillement (2.1)
+</details>
+
+<details><summary><b>Plus de scintillement (2.1)</b></summary>
+
 - Les écrans de mesure effaçaient et redessinaient directement dans l'image affichée : chaque rafraîchissement
   clignotait (le page flipping du firmware EU1KY d'origine avait été mis en commentaire dans la branche
   DH1AKF/KD8CEC). Chaque mise à jour est maintenant dessinée dans la couche LTDC cachée, puis affichée au retour
@@ -115,11 +146,17 @@ Manuel complet de la version 2.x (tous les écrans, étalonnage, réseau, mise �
 - Sweep : la fréquence du curseur s'affiche en MHz (elle était en kHz, sans unité).
 - Les libellés trop larges pour leur bouton s'affichent en plus petit au lieu de disparaître (« Ham Bands » dans Find Freq.).
 
-### Correctifs du firmware officiel EU1KY 1.05 (2.1)
+</details>
+
+<details><summary><b>Correctifs du firmware officiel EU1KY 1.05 (2.1)</b></summary>
+
 - **Single Freq.** : réactance fausse quand elle est proche de zéro (X série affichée à plus de 5 k, X parallèle indéfinie).
 - Deux chaînes trop courtes (état du Voice Keyer, liste des captures), et une de plus dans l'écran S21 (AUTO SPEED).
 
-### Réseau (2.0)
+</details>
+
+<details><summary><b>Réseau (2.0)</b></summary>
+
 - Ethernet sur la prise RJ45 de la carte Discovery : **DHCP**, l'adresse s'affiche en bas du menu principal, et
   l'analyseur répond aussi au nom **`mini1300.local`** (mDNS).
 - **Protocole série sur TCP, port 5025** : commandes AA-600 et NanoVNA, donc **NanoVNA-Saver se connecte
@@ -143,7 +180,10 @@ python3 tools/mini1300_app.py --ip 192.168.1.50  # ou l'adresse affichée sur l'
 Les mesures par le réseau (comme par le port série) ne se font que lorsque le menu principal est affiché ;
 l'écran et l'appui à distance marchent partout. L'API est décrite en tête de `tools/mini1300_app.py`.
 
-### Audio et PTT par le réseau (2.0)
+</details>
+
+<details><summary><b>Audio et PTT par le réseau (2.0)</b></summary>
+
 - Onglet **Audio / PTT** dans l'appli : le son capté par le Mini1300 sort sur l'ordinateur, et le micro de
   l'ordinateur sort sur la prise casque pendant l'émission (même câblage que les fonctions Audio DSP et Voice Keyer).
   Le PTT est la sortie PB4, commandée à la souris ou à la barre d'espace, maintenu ou à bascule.
@@ -152,7 +192,10 @@ l'écran et l'appui à distance marchent partout. L'API est décrite en tête de
 - **PTT seul** (`/api/ptt`), utilisable dans tous les écrans, à renouveler avant son délai (2 s par défaut) sinon il retombe.
 - Protocole : UDP port 5026, voir `Src/net/netaudio.c`.
 
-### Correctifs du firmware officiel EU1KY 1.04 (2.0)
+</details>
+
+<details><summary><b>Correctifs du firmware officiel EU1KY 1.04 (2.0)</b></summary>
+
 - **Carte SD** : plus de blocage dans les rappels DMA de la carte SD pendant l'enregistrement ou la lecture.
 - **Mémoire** : les tampons de travail des écrans TDR, Track spectrum, FFT, Spectrum, mesure LC et balayage, ainsi que
   ceux du décodeur BMP, viennent du tas SDRAM de 2 Mo au lieu du petit tas interne (plus de débordement silencieux).
@@ -160,14 +203,20 @@ l'écran et l'appui à distance marchent partout. L'API est décrite en tête de
 - **Captures d'écran** : effacement avec la couleur de fond du thème au lieu du noir.
 - **Touchstone** : nouveau format `Z RI R 50` pour les fichiers `.s1p` enregistrés avec une capture de balayage (réglage `S1P FILE TYPE`).
 
-### NanoVNA-Saver et compensation de câble (1.0C)
+</details>
+
+<details><summary><b>NanoVNA-Saver et compensation de câble (1.0C)</b></summary>
+
 - **Shell compatible NanoVNA** sur le port série USB (et sur TCP 5025 depuis la 2.0) : `info`, `version`, `sweep`,
   `scan` avec masque de sortie, `frequencies`, `data`, `bandwidth`, `pause`, `resume`, `cable`.
   Par l'USB, `tools/nanovna_pont.py` relaie le port série en TCP pour NanoVNA-Saver.
 - **Extension de port** : une longueur de coax (0–3000 cm, réglage `CABLE_LEN` ou commande `cable N`) est soustraite
   de chaque mesure, avec le coefficient de vélocité du TDR. On lit l'antenne elle-même, pas l'antenne plus son câble.
 
-### Interface modernisée (1.0D–1.0F)
+</details>
+
+<details><summary><b>Interface modernisée (1.0D–1.0F)</b></summary>
+
 - Polices **Roboto** lissées (anti-aliasing 4 bits) à la place des anciennes polices bitmap.
 - Nouveau menu principal : une couleur vive par fonction, icônes vectorielles blanches, tuiles arrondies,
   barre d'état épurée.
@@ -178,7 +227,10 @@ l'écran et l'appui à distance marchent partout. L'API est décrite en tête de
 
 ![Écran de démarrage](docs/img/boot.png)
 
-### Corrections de bugs (1.0B)
+</details>
+
+<details><summary><b>Corrections de bugs (1.0B)</b></summary>
+
 Trouvées en relisant les sources de la 1.0A ; proposées aussi au dépôt d'origine
 ([maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf PR 4](https://github.com/maker99/antennaanalyzer-eu1ky-kd8cec---dh1akf/pull/4)).
 - **Moyenne de phase** : les phases proches de ±180° étaient moyennées comme de simples nombres et donnaient ~0°,
@@ -197,7 +249,10 @@ Trouvées en relisant les sources de la 1.0A ; proposées aussi au dépôt d'ori
   place de sa valeur (`adf4350.c`) et autres petites corrections. FFT initialisée une seule fois et puissance
   calculée sans `sqrt`/`powf`.
 
-### Stabilité et écrans restants (mise à jour de la 2.0)
+</details>
+
+<details><summary><b>Stabilité et écrans restants (mise à jour de la 2.0)</b></summary>
+
 - **Plantages corrigés** : certains écrans d'origine (Single Freq., Find Freq.) dessinaient hors de l'écran ; un
   rectangle vide donnait une taille négative, donc un remplissage géant qui écrasait la mémoire réseau. Les fonctions
   de dessin sont maintenant bornées à l'écran, et une zone de garde sépare l'écran des tampons Ethernet.
@@ -207,8 +262,13 @@ Trouvées en relisant les sources de la 1.0A ; proposées aussi au dépôt d'ori
   bloquer), plus d'arrêt « SYSTEM HALTED » si on règle le câble à distance sans carte SD, requêtes lancées par
   d'autres sites web refusées (firmware et appli), débordement corrigé à l'affichage de la batterie.
 
-### Mémoire (2.0)
+</details>
+
+<details><summary><b>Mémoire (2.0)</b></summary>
+
 Tables de calibration et tampons de travail déplacés de la RAM interne vers la SDRAM : 263 Ko libérés pour le réseau.
+
+</details>
 
 ## Versions
 
@@ -227,7 +287,7 @@ Tables de calibration et tampons de travail déplacés de la RAM interne vers la
 | 2.2-2 | corrections de la relecture : valeur de la charge contrôlée, pas d'enregistrement HW hors limites, NTP relancé et resynchronisé chaque jour, minuit de l'horloge interne |
 | 2.3 | nouvel aspect sur tous les écrans ; aide intégrée sur la carte SD (EN, FR) ; une seule barre du bas (Home, Back, ?) ; boutons colorés par fonction |
 | 2.4.0 | mises à jour depuis GitHub (aide, manuels, certificats, pastille de nouveau firmware) ; calculs revus (TDR, moyennage, quartz) ; assistant OSL plus sûr ; nouveaux écrans Configuration, Accu, USB Transfer et calibration S21 |
-| **2.4.1** | adresse du flasheur web et QR code quand un nouveau firmware sort ; dessins dans l'aide des étalonnages ; plus de manuels PDF envoyés à l'appareil |
+| **2.4.1** | menu Calibration en quatre tuiles avec leur état ; avertissement « non calibré » avant de mesurer ; dessins dans l'assistant OSL, plus de fausse alerte de saut ; adresse du flasheur web et QR code quand un nouveau firmware sort ; dessins des calibrations dans l'aide |
 
 Chaque version a son tag git. Les binaires sont joints aux releases GitHub. La branche `upstream-fixes` ne
 contient que les corrections génériques, sur la 1.0A d'origine.
@@ -235,7 +295,8 @@ contient que les corrections génériques, sur la 1.0A d'origine.
 ## Flasher
 
 **Le plus simple : le [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome ou Edge sur un ordinateur, rien à installer) :
-il montre où brancher le câble, sauvegarde le firmware en place, flashe le firmware et vérifie l'écriture. Gardez le
+il montre où brancher le câble, sauvegarde le firmware en place, flashe le firmware et vérifie l'écriture. Il propose
+la 2.4.0 pour l'instant : la 2.4.1 se flashe en ligne de commande. Gardez le
 Mini1300 sur son chargeur pendant toute l'opération.
 
 En ligne de commande :
