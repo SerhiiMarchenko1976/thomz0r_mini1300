@@ -214,11 +214,7 @@ static void collect(void)
     /* ---- page 1 : firmware et matériel ---- */
     pageStart[npages++] = nlines;
     sect("Firmware");
-    {   //one line: version, build date (without the time), commit
-        char bd[11];
-        snprintf(bd, sizeof(bd), "%s", BUILD_TIMESTAMP);
-        LINE(K_TEXT, "Version", "%s  (%s, %s)", AAVERSION_CECV, bd, HGREV_STR);
-    }
+    LINE(K_TEXT, "Version", "%s (%s)", AAVERSION_CECV, HGREV_STR); //version and commit: precise enough
 
     sect("Hardware");
     {
@@ -395,6 +391,7 @@ static int save_report(void)
     int n = snprintf(b, sizeof(b), "Mini1300 info, %04lu-%02lu-%02lu %02lu:%02lu\r\n",
                      (unsigned long)((ft >> 25) + 1980), (unsigned long)((ft >> 21) & 15), (unsigned long)((ft >> 16) & 31),
                      (unsigned long)((ft >> 11) & 31), (unsigned long)((ft >> 5) & 63));
+    n += snprintf(b + n, sizeof(b) - n, "Firmware built %s\r\n", BUILD_TIMESTAMP);
     int ok = f_write(&fp, b, n, &bw) == FR_OK;
     for (int i = 0; i < nlines && ok; i++)
     {

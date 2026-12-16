@@ -2,7 +2,7 @@
 Everything people ask for when you post a question on the forum or open an issue. Nothing here changes a setting.
 
 ## Pages (Next page)
-- Firmware: version, build date, commit (the exact source it was built from).
+- Firmware: version and commit (the exact source it was built from). The build date is in the saved report.
 - Hardware: processor board (STM32F746 Discovery), RF board revision (typed by you, see RF board), Si5351 crystal set in Configuration, frequency band, clock module.
 - SD card: size, free space, /aa folder (settings and calibrations), help pages.
 - Calibration: hardware calibration and its two copies (previous, first), OSL file in use with its name and date, S21.

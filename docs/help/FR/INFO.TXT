@@ -2,7 +2,7 @@
 Tout ce qu'on vous demande quand vous posez une question sur le forum ou ouvrez une issue. Rien ici ne change un réglage.
 
 ## Pages (Next page)
-- Firmware : version, date de compilation, commit (la source exacte du firmware).
+- Firmware : version et commit (la source exacte du firmware). La date de compilation est dans le rapport enregistré.
 - Hardware : carte processeur (Discovery STM32F746), révision de la carte RF (saisie par vous, voir RF board), quartz du Si5351 réglé dans Configuration, bande de fréquences, module d'horloge.
 - SD card : taille, place libre, dossier /aa (réglages et étalonnages), pages d'aide.
 - Calibration : étalonnage matériel et ses deux copies (précédent, premier), fichier OSL utilisé avec son nom et sa date, S21.
