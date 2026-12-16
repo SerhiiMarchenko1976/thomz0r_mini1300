@@ -3,6 +3,18 @@
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
 Dernière mise à jour : 2026-12-14 (2.3).
 
+**2.4.2 · Déconnexion et firmware · appli-ui (16 décembre 2026)**
+
+- `/app/disconnect` bloque les requêtes vers l’appareil (409). Le navigateur mémorise la déconnexion.
+- `/app/latest` consulte GitHub (cache 1 h). Comparaison numérique en réseau, lien seul en USB. Mise à jour manuelle.
+- Tests locaux du relais et des versions réussis. Essai navigateur et appareil à faire.
+
+**2.4.2 · Application Mac / PC · branche `appli-ui` (16 décembre 2026)**
+
+- Les six onglets partagent le bouton d’aide, les bulles et la présentation des états. Une réponse 503 invite à revenir au menu principal.
+- Mesure conserve en mémoire les 60 derniers points à la même fréquence. R, X et ROS ont chacun leur échelle. Changer d’onglet arrête les répétitions. Les réglages saisis restent en place pendant la lecture périodique des informations.
+- Le relais existant suffit, aucun changement de protocole. Tests : `tools/test_rf_dsp.py` et `tools/test_rf.cjs` (aides, bulles, historique, 503) réussis ; essai réel sur l'appareil (balayage 20 m, 3 mesures à 14,2 MHz avec historique, écran en direct) réussi.
+
 **2.4.2 (suite), branche `info-diag` (2026-12-16, partie de `profils-osl`) : Settings > Info.**
 - `Src/analyzer/window/infownd.c` : 3 pages (firmware : version, date de compilation, commit `HGREV_STR` de
   `mac/gen_timestamp.sh`, « + » si Src modifié ; matériel : STM32 rev/flash/UID, carte RF saisie, quartz Si5351, bande,
@@ -470,3 +482,22 @@ Lecture de `Src/net/*` (Ethernet, LwIP, TCP 5025, API HTTP), shell NanoVNA, int�
 7. **Cosmétique** : réponse 400 « GET seulement » tronquée (longueur 13 au lieu de 14) ; commentaire « 2.0.1 » dans le script de lien ; câble accepté jusqu'à 100 000 cm par l'API et `cable` contre 3000 dans l'éditeur et le manuel.
 
 Vérifié sans problème : descripteurs Ethernet en SDRAM non cachée, zone de garde, primitives de dessin bornées, tailles des tampons écran/réponses, réentrance de NET_Poll, aucune interruption n'appelle Sleep ni le réseau.
+
+## 16 décembre 2026 — Appli, onglet RF Diagnostics
+
+Nom facultatif avec date et heure automatiques. Cases par bande, 433,5 et 868 MHz par défaut.
+Le champ libre complète les cases (point-virgule ou espace entre fréquences, décimales avec virgule ou point).
+Stockage inchangé pour relire les séries 450/868. Voir [le guide RF](docs/RF-Diagnostics.md).
+Test navigateur mis à jour, à lancer. Aucun essai sur appareil.
+
+## 16 décembre 2026 — Connexion réseau ou USB (appli-ui)
+
+- Même relais et même interface. Choix mémorisé, options --ip et --usb, routes locales
+  /app/ports, /app/state et /app/connect. Voir docs/APPLI.md.
+- USB FS 2.4.2, macOS et Linux. Détection par identité USB, échanges AA-600 sérialisés.
+  Mesure avec sw0 et frx1 (deux réponses lues). Référence 50 Ω. Les autres onglets
+  nécessitent le réseau. La commande on reprend la dernière fréquence du générateur.
+- Tests sur pseudo-terminal et DSP réussis. Sur Mac, détection du Mini1300 confirmée.
+  Ouverture série et accès réseau bloqués dans l’environnement de test.
+  Reste à lancer le test navigateur étendu et à vérifier les échanges sur appareil et sous Linux.
+- Branche info-diag consultée pour le protocole. Intégration en attente.

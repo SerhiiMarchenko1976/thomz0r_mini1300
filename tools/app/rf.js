@@ -25,7 +25,11 @@
   const nice = v => { const e = 10**Math.floor(Math.log10(v || 1)), m = v/e; return (m<=1?1:m<=2?2:m<=5?5:10)*e; };
   // Mesures en cours : chaque point de la campagne, fréquence par fréquence.
   function drawLive(run) {
-    const c = ui('Live'), ctx = c.getContext('2d'), W = c.width, H = c.height;
+    const c = ui('Live');
+    const width = Math.max(840, 240 + 120 * run.setup.freqs.length);
+    if (c.width !== width) c.width = width;
+    c.style.minWidth = width > 840 ? width+'px' : '';
+    const ctx = c.getContext('2d'), W = c.width, H = c.height;
     frame(ctx, W, H);
     const list = series[run.mode], rows = run.rows, total = run.count * run.setup.freqs.length;
     legend('LiveLegend', list);
@@ -57,7 +61,11 @@
   }
   // Comparaison : un petit graphique par grandeur, barres avant / après par fréquence, trait = ± σ.
   function drawCompare(a, b) {
-    const c = ui('Chart'), ctx = c.getContext('2d'), W = c.width, H = c.height;
+    const c = ui('Chart');
+    const width = Math.max(840, 240 + 120 * b.setup.freqs.length * series[b.mode].length);
+    if (c.width !== width) c.width = width;
+    c.style.minWidth = width > 840 ? width+'px' : '';
+    const ctx = c.getContext('2d'), W = c.width, H = c.height;
     c.hidden = false; frame(ctx, W, H);
     const list = series[b.mode], freqs = b.setup.freqs, gap = 16, pw = (W - gap*(list.length-1)) / list.length;
     const stat = (run, f, k) => {
@@ -183,8 +191,20 @@
     }
   }
 
-  ui('HelpBtn').onclick = () => ui('Help').hidden = !ui('Help').hidden;
-  ui('Band').onchange = () => ui('MHz').hidden = ui('Band').value !== 'custom';
+  const bands = ui('Band').querySelectorAll('input[type=checkbox]');
+  ui('All').onclick = () => bands.forEach(box => box.checked = true);
+  ui('None').onclick = () => bands.forEach(box => box.checked = false);
+
+  function frequencies() {
+    const values = [...bands].filter(box => box.checked).map(box => box.value);
+    const extra = ui('MHz').value.trim();
+    // Séparateurs : espace, point-virgule ou « , » suivi d'un espace ; décimales avec point ou virgule (7,05 ou 7.05).
+    if (extra) values.push(...extra.split(/\s*;\s*|,\s+|\s+/).filter(Boolean).map(v => v.replace(',', '.')));
+    if (values.some(v => !/^\d+(?:\.\d+)?$/.test(v) || +v < 0.1 || +v > 1300))
+      throw Error('Fréquence invalide ou hors bande (0,1 à 1300 MHz). Exemple : 7,05 ; 144,3');
+    if (!values.length) throw Error('Choisir au moins une fréquence.');
+    return [...new Set(values.map(v => Math.round(+v * 1e6)))].sort((a,b) => a-b);
+  }
   ui('A').onchange = ui('B').onchange = render;
   ui('Stop').onclick = () => { cancelled = true; };
   function save(list) {
@@ -194,11 +214,15 @@
   ui('Start').onclick = async () => {
     if (busy || ws) return status('Arrêter l’audio ou attendre la fin du balayage.');
     const mode = ui('Mode').value, count = +ui('Count').value;
-    const name = ui('Name').value.trim();
-    const freqs = (ui('Band').value === 'custom' ? ui('MHz').value : ui('Band').value)
-      .split(',').map(x => Math.round(Number(x)*1e6));
-    if (!name || !Number.isInteger(count) || count<2 || count>200)
-      return status('Donner un nom et choisir de 2 à 200 points.');
+    if (!Number.isInteger(count) || count<2 || count>200)
+      return status('Choisir de 2 à 200 points.');
+    let freqs;
+    try { freqs = frequencies(); }
+    catch (e) { return status(e.message); }
+    const now = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    const name = ui('Name').value.trim() ||
+      `Campagne ${pad(now.getDate())}/${pad(now.getMonth()+1)} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
     busy = true;
     cancelled = false;
     const controls = document.querySelectorAll('nav button, #rf input, #rf select, #rf button');

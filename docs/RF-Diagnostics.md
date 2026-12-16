@@ -5,12 +5,24 @@ Firmware 2.4.2 et suivants. Lancer depuis la racine avec
 Conserver ensemble le relais et le dossier `tools/app`. L'onglet nécessite le
 firmware 2.4.2 ou plus récent. Le relais utilise le même port local 8130.
 
+## Préparer une campagne
+
+Le nom est facultatif. Sans saisie, le navigateur utilise la date et l’heure locales
+du lancement, par exemple « Campagne 16/12 20:15 ».
+
+Cocher une ou plusieurs fréquences. **Tout** et **Aucune** agissent uniquement sur les cases.
+**Autres (MHz)** ajoute des valeurs de 0,1 à 1300 MHz dans la bande de l’appareil.
+Séparer les valeurs par un point-virgule ou un espace ; décimales avec une virgule ou un point
+(exemple `7,05 ; 144,3 145`). Les fréquences sont triées et les doublons retirés.
+Pour reprendre une ancienne série à 450 et 868 MHz, garder seulement 868 cochée et saisir `450`.
+Les anciennes campagnes restent consultables sans modification.
+
 ## Protocole avant et après blindage
 
 1. Placer l'appareil au menu principal. Utiliser une charge 50 Ω identique pour les deux séries.
    Conserver alimentation, câbles, position, température stabilisée, gain, calibration et environnement.
    Arrêter le générateur et l'audio. Ne pas piloter simultanément depuis un autre client.
-2. Choisir **Bruit · RF coupée**, puis **450 et 868 MHz**. Nommer la campagne
+2. Choisir **Bruit · RF coupée**, puis **433,5 et 868 MHz** (déjà cochées). Nommer la campagne
    « Avant · capot initial » et acquérir par exemple 50 points par fréquence.
    Examiner séparément I et V, notamment le niveau FI et sa dispersion. Exporter le CSV.
 3. Répéter en **Impédance · RF active** pour relever R et X et leur répétabilité.
@@ -26,7 +38,7 @@ firmware 2.4.2 ou plus récent. Le relais utilise le même port local 8130.
 
 ## Acquisition
 
-Le relais Python existant transmet `GET /api/rf?f=450000000&mode=off` ou
+Le relais Python existant transmet `GET /api/rf?f=433500000&mode=off` ou
 `GET /api/rf?f=868000000&mode=on`. Une requête par point, dans la file du menu
 principal, avec contrôle de bande. Les deux modes coupent d'abord les sorties,
 accordent le synthétiseur, écartent une trame de stabilisation et arrêtent le
