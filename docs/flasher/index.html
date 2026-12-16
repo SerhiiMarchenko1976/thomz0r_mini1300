@@ -74,7 +74,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
   <div class="fws" id="fws"></div>
   <div class="meta" id="meta"></div>
   <details class="changes">
-    <summary>What 2.4.2 adds over 1.0A and 1.05</summary>
+    <summary>What 2.4.3 adds over 1.0A and 1.05</summary>
     <h4>Asked for by users</h4>
     <ul>
       <li>Sweep: after each sweep, the cursor and its point on the curve go to the minimum SWR.</li>
@@ -88,7 +88,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
     </ul>
     <h4>Measurements</h4>
     <ul>
-      <li>Tune SWR: finds the resonance and tells you to shorten or lengthen, in %.</li>
+      <li>Tune SWR: finds the resonance and tells you to shorten or lengthen, in %. Says <i>No clear dip</i> when there is no resonance (antenna unplugged).</li>
       <li>S21 Gain: attenuator setting (Att key, 0 to 60 dB) added to the gain.</li>
       <li>Find Freq.: uses the One Band / Spectrum range, with hints on screen.</li>
       <li>Cables: port extension, electrical length, Line Z0.</li>
@@ -118,6 +118,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
       <li>Display: drawing kept inside the screen, snapshots and BMP fixed, cursor frequency in MHz, labels too wide, keyboard backspace, kHz below 1 MHz.</li>
       <li>Date and battery: 29 February accepted, battery limits saved, defaults 4.20 V / 3.30 V.</li>
       <li>Other: Si5351 outputs off at start-up, no division by zero in matching, codec loopback off, network slots freed, requests from other websites refused.</li>
+      <li>2.4.3 code review: S21 keeps frequencies above 100 MHz and asks for its calibration instead of showing a made-up gain; USB serial port recovers at each connection; OSL backups and restores all-or-nothing, factory HW copy never erased; damaged settings on the SD card brought back within limits; OSL tables read within bounds.</li>
       <li>Includes the fixes from EU1KY (1.04 and 1.05) and from KD8CEC / DH1AKF (1.0A).</li>
     </ul>
   </details>
@@ -169,10 +170,10 @@ import * as libstlink from './webstlink/lib/package.js';
 
 // Firmwares proposés : fichier, empreinte attendue, sources (GPL v3)
 const FIRMWARES = [
-  {id:'2.4.2', file:'mini1300-2.4.2.bin', name:'2.4.2', by:'TomZ', tested:true,
-   sha:'b24427fa588a2d80c2a8ec1ee75a49dca8b0602bd1d9dc544385516418a23cc1',
+  {id:'2.4.3', file:'mini1300-2.4.3.bin', name:'2.4.3', by:'TomZ', tested:true,
+   sha:'ebdfb1212239a9711dde96bb67fb25a7abdcc787ebf10959adbb2ce172622080',
    desc:'Latest. Recommended for every Mini1300. Your settings and calibration are kept.',
-   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.2'},
+   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.3'},
   {id:'1.05', file:'eu1ky-1.05.bin', name:'1.05', by:'EU1KY', tested:true,
    sha:'52231ca6c6e12d660878c51850e0e89e01a2a1620a01fe8423d9700a4352870f',
    desc:'Official EU1KY firmware (DH1AKF/KD8CEC base), latest upstream version. NanoVNA protocol, Bluetooth, no network. Choose it to compare with the upstream line.',
