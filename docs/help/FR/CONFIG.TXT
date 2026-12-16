@@ -4,7 +4,7 @@ Tous les réglages, rangés par pages.
 ## Utilisation
 - Chaque ligne dit à quoi sert le réglage. Les flèches < et > changent la valeur. Gardez le doigt sur une flèche pour aller plus vite.
 - Sous la valeur, def. est la valeur d'usine. Une valeur modifiée s'affiche en orange.
-- < Page et Page > passent d'une page à l'autre : Measurement, Calibration, Tools and files, Screen and sound.
+- < Page et Page > passent d'une page à l'autre : Screen and sound (Beep en premier), Measurement, Calibration, Tools and files.
 - Les pages Expert contiennent les valeurs matérielles (Si5351, pont, limites de bande, port série). Elles s'ouvrent après une confirmation : ne les changez que si vous savez pourquoi.
 ---
 ## Boutons

@@ -698,6 +698,11 @@ typedef struct
 
 static const CFG_PAGE_t cfg_pages[] =
 {
+    { "Screen and sound", 0, 3, CFG_ITEMS( //2.4.2 : page en premier, Beep en tête (demande de Tom)
+        { CFG_PARAM_BeepOn,        "Beep",                "Sound on each touch", CU_NONE },
+        { CFG_PARAM_AUTO_CURSOR,   "Cursor on min. SWR",  "Sweep: cursor to the lowest SWR", CU_NONE },
+        { CFG_PARAM_LOWPWR_TIME,   "Sleep after",         "Screen off when not used", CU_NONE },
+    ) },
     { "Measurement", 0, 6, CFG_ITEMS(
         { CFG_PARAM_R0,            "Reference Z0",        "SWR and Smith chart use this Z0", CU_OHM },
         { CFG_PARAM_MEAS_NSCANS,   "Averaging, Single F", "More: steadier, but slower", CU_NONE },
@@ -719,11 +724,6 @@ static const CFG_PAGE_t cfg_pages[] =
         { CFG_PARAM_TDR_VF,        "TDR velocity factor", "Velocity factor of the cable", CU_PCT, 1, 1, 100 },
         { CFG_PARAM_S1P_TYPE,      "Touchstone format",   "Format of the saved .s1p files", CU_NONE },
         { CFG_PARAM_SCREENSHOT_FORMAT, "Snapshot format", "Format of the screen snapshots", CU_NONE },
-    ) },
-    { "Screen and sound", 0, 3, CFG_ITEMS(
-        { CFG_PARAM_AUTO_CURSOR,   "Cursor on min. SWR",  "Sweep: cursor to the lowest SWR", CU_NONE },
-        { CFG_PARAM_LOWPWR_TIME,   "Sleep after",         "Screen off when not used", CU_NONE },
-        { CFG_PARAM_BeepOn,        "Beep",                "Sound on each touch", CU_NONE },
     ) },
     { "Expert: Si5351", 1, 6, CFG_ITEMS(
         { CFG_PARAM_SI5351_XTAL_FREQ,     "Si5351 crystal",    "Must match the crystal on the board", CU_HZ },

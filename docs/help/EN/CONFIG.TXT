@@ -4,7 +4,7 @@ All the settings, grouped in pages.
 ## How to use it
 - Each line says what the setting does. The < and > arrows change the value. Keep a finger on an arrow to go faster.
 - Under the value, def. is the factory value. A changed value is shown in orange.
-- < Page and Page > go through the pages: Measurement, Calibration, Tools and files, Screen and sound.
+- < Page and Page > go through the pages: Screen and sound (Beep first), Measurement, Calibration, Tools and files.
 - The Expert pages hold hardware values (Si5351, bridge, band limits, serial port). They open after a confirmation: change them only if you know why.
 ---
 ## Buttons
