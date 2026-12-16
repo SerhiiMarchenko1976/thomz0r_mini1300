@@ -1,0 +1,104 @@
+// Run from the repository root with playwright-core and Chrome installed.
+const {chromium} = require('playwright-core');
+const {spawn} = require('node:child_process');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {once} = require('node:events');
+
+const mock = String.raw`
+import sys, threading, json, urllib.parse
+sys.path.insert(0,'tools')
+import mini1300_app as app
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+class Mock(BaseHTTPRequestHandler):
+    def log_message(self,*args): pass
+    def do_GET(self):
+        path,_,query = self.path.partition('?')
+        q = dict(urllib.parse.parse_qsl(query))
+        f = int(q.get('f',0))
+        data = {
+          '/api/info':dict(main=True, version='test',ip='localhost',fmin=100000,fmax=1300000000,r0=50,cable_cm=0,vf=66),
+          '/api/cal':dict(osl='A'),
+          '/api/measure':dict(f=f,r=50,x=1,r0=50),
+          '/api/sweep':dict(f=[1000000,2000000],r=[50,51],x=[1,2],r0=50)
+        }.get(path)
+        if path=='/api/rf' and f in (450000000,868000000):
+            data=dict(f=f,att=0,div=3 if f==450000000 else 5)
+            if q['mode']=='off':
+                self.server.i+=1
+                level=(10 if self.server.i<=4 else 5)
+                data.update(rmsI=level,rmsV=2,peakI=4,peakV=3,hzI=750,hzV=1500,ifI=2,ifV=1)
+            elif q['mode']=='on':
+                self.server.i+=1
+                data.update(rawR=49,rawX=-2,r=49+2*(self.server.i%2),x=0,hw=1,osl=1)
+        self.send_response(200 if data else 400)
+        self.end_headers()
+        self.wfile.write(json.dumps(data or dict(error='invalid')).encode())
+device=ThreadingHTTPServer(('127.0.0.1',0),Mock)
+device.i=0
+threading.Thread(target=device.serve_forever,daemon=True).start()
+app.appareil='127.0.0.1:%d'%device.server_port
+relay=ThreadingHTTPServer(('127.0.0.1',0),app.Relais)
+host='127.0.0.1:%d'%relay.server_port
+app.hotes_autorises.add(host)
+print('http://'+host,flush=True)
+relay.serve_forever()
+`;
+
+(async()=>{
+  const server = spawn('python3',['-B','-c',mock],{stdio:['ignore','pipe','inherit']});
+  let browser;
+  try {
+    const [url] = await once(server.stdout,'data');
+    browser = await chromium.launch({channel:'chrome',headless:true});
+    const p = await browser.newPage({acceptDownloads:true});
+    p.setDefaultTimeout(5000);
+    const errors=[];
+    p.on('pageerror', e=>errors.push(e.message));
+    await p.goto(url.toString().trim());
+    const tab = id=>p.click('[data-s="'+id+'"]');
+    await p.click('#go');
+    await p.waitForFunction(()=>document.querySelector('#smsg').textContent.includes('points en'));
+    await tab('meas');
+    await p.click('#mgo');
+    await p.waitForSelector('#mres .kv');
+    await tab('rf');
+    await p.fill('#rfCount','2');
+    async function run(name) {
+      await p.fill('#rfName',name);
+      await p.click('#rfStart');
+      await p.waitForSelector('#rfStart:enabled');
+      return p.innerText('#rfStatus');
+    }
+    assert.match(await run('Avant'),/4 points/);
+    assert.match(await run('Après, "B"'),/4 points/);
+    const comparison = await p.innerText('#rfResults');
+    for (const t of ['450 MHz','868 MHz','-6.02 dB','750.0000']) assert(comparison.includes(t),t);
+    const download = p.waitForEvent('download');
+    await p.click('#rfCsv');
+    const csv=fs.readFileSync(await (await download).path(),'utf8');
+    assert.equal(csv.trim().split('\n').length,9);
+    assert(csv.includes('"Après, ""B"""'));
+    await p.selectOption('#rfMode','on');
+    assert.match(await run('Z'),/4 points/);
+    assert.match(await p.innerText('#rfResults'),/R corrigé \(Ω\) · σ\s+1\.0000/);
+    await p.selectOption('#rfA',{index:2});
+    assert.match(await p.innerText('#rfMeta'),/impossible/);
+    await p.selectOption('#rfBand','custom');
+    await p.fill('#rfMHz','2000');
+    assert.match(await run('test'),/hors bande/);
+    await p.fill('#rfMHz','145');
+    assert.match(await run('test'),/invalid/);
+    await p.selectOption('#rfBand','450');
+    await p.fill('#rfCount','200');
+    await p.click('#rfStart');
+    await p.click('#rfStop');
+    await p.waitForSelector('#rfStart:enabled');
+    assert.match(await p.innerText('#rfStatus'),/annulée/);
+    await p.reload();
+    await tab('rf');
+    assert.equal(await p.locator('#rfB option').count(),3);
+    assert.deepEqual(errors,[]);
+    console.log('OK · relay, sweep, measure, RF off/on 450/868, comparison, CSV, errors, cancel, storage');
+  } finally {server.kill(); if(browser) await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

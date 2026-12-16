@@ -14,6 +14,7 @@ API de l'analyseur (GET, réponses JSON) :
     /api/info                       version, IP, bande, câble, état (menu principal ou non)
     /api/sweep?f1=Hz&f2=Hz&n=points balayage : f, r, x (n <= 801)
     /api/measure?f=Hz               mesure en un point : r, x
+    /api/rf?f=Hz&mode=off|on       bruit sans excitation ou impédances brute et corrigée
     /api/gen?f=Hz                   générateur (f=0 : arrêt)
     /api/config?cable=cm&nscans=n   réglages enregistrés sur la carte SD
     /api/screen                     écran 480x272 : uint16 largeur, hauteur, puis paires (répétitions, couleur RGB565)
@@ -113,6 +114,10 @@ class Relais(http.server.BaseHTTPRequestHandler):
         if self.path in ('/', '/index.html'):
             with open(PAGE, 'rb') as f:
                 self.envoyer(200, 'text/html; charset=utf-8', f.read())
+            return
+        if self.path == '/rf.js':
+            with open(os.path.join(ICI, 'app', 'rf.js'), 'rb') as f:
+                self.envoyer(200, 'text/javascript; charset=utf-8', f.read())
             return
         if not self.path.startswith('/api/'):
             self.envoyer(404, 'text/plain', b'introuvable')

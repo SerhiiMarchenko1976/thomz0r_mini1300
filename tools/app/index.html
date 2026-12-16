@@ -41,6 +41,12 @@ canvas{width:100%;display:block;background:#0d0f14;border-radius:8px}
 #scr{max-width:960px;image-rendering:pixelated;cursor:pointer;border:2px solid var(--line)}
 .msg{color:var(--amber);min-height:20px;margin-top:8px}
 small{color:var(--txt2)}
+#rf select{width:auto;max-width:100%}
+#rf table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#rf td,#rf th{padding:7px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+#rf td:first-child,#rf th:first-child{text-align:left}
+#rf h3{margin:4px 0 12px}
+#rf label{max-width:100%}
 </style>
 </head>
 <body>
@@ -51,6 +57,7 @@ small{color:var(--txt2)}
 <nav>
   <button data-s="sweep" class="on" style="background:var(--blue)">Balayage</button>
   <button data-s="meas" style="background:var(--teal)">Mesure</button>
+  <button data-s="rf" style="background:#9c4a24">RF Diagnostics</button>
   <button data-s="screen" style="background:var(--purple)">Écran</button>
   <button data-s="audio" style="background:var(--pink)">Audio / PTT</button>
   <button data-s="cfg" style="background:#546e7a">Réglages</button>
@@ -97,6 +104,40 @@ small{color:var(--txt2)}
       <button class="btn g" id="goff">Éteindre</button>
     </div>
     <div class="msg" id="gmsg"></div>
+  </div>
+</section>
+
+<section id="rf">
+  <div class="card">
+    <h3>Nouvelle campagne</h3>
+    <div class="row">
+      <label>Blindage / montage<input id="rfName" maxlength="60" placeholder="Avant · 50 Ω"></label>
+      <label>Test<select id="rfMode">
+        <option value="off">Bruit · RF coupée</option>
+        <option value="on">Impédance · RF active</option>
+      </select></label>
+      <label>Fréquence<select id="rfBand">
+        <option value="450,868">450 et 868 MHz</option>
+        <option>450</option><option>868</option><option value="custom">Autre (MHz)</option>
+      </select></label>
+      <input id="rfMHz" aria-label="MHz" type="number" step="any" value="145" hidden>
+      <label>Points par fréquence<input id="rfCount" type="number" min="2" max="200" value="20"></label>
+      <button class="btn t" id="rfStart">Lancer</button>
+      <button class="btn o" id="rfStop" disabled>Annuler</button>
+    </div>
+    <p><small>Menu principal requis. Chaque point arrête le générateur. Pour le blindage, garder la même charge et le même gain.</small></p>
+    <div id="rfStatus" role="status"></div>
+  </div>
+  <div class="card">
+    <h3>Campagnes enregistrées sur ce navigateur</h3>
+    <div class="row">
+      <label>Référence (avant)<select id="rfA"></select></label>
+      <label>Campagne (après)<select id="rfB"></select></label>
+      <button class="btn" id="rfCsv">Exporter CSV</button>
+      <button class="btn g" id="rfDelete">Supprimer la campagne</button>
+    </div>
+    <p id="rfMeta"></p>
+    <div id="rfResults" style="overflow:auto"></div>
   </div>
 </section>
 
@@ -235,7 +276,7 @@ async function meas(){const f=Math.round(parseFloat($('mf').value)*1e6);
     const w=2*Math.PI*d.f;const eq=p.X>=0?(p.X/w*1e6).toFixed(3)+' µH':(-1/(w*p.X)*1e12).toFixed(1)+' pF';
     $('mres').innerHTML=kv(p.swr.toFixed(2),'ROS')+kv(p.R.toFixed(1),'R (Ω)')+kv(p.X.toFixed(1),'X (Ω)')+kv(p.Z.toFixed(1),'|Z| (Ω)')+kv(p.rl.toFixed(1)+' dB','pertes de retour')+kv(eq,p.X>=0?'L équivalente':'C équivalente')}
   catch(e){$('mmsg').textContent=e.message}
-  if($('mloop').checked&&$('meas').classList.contains('on'))setTimeout(meas,300)}
+  if($('mloop').checked&&$('meas').classList.contains('on'))setTimeout(()=>{if($('mloop').checked&&$('meas').classList.contains('on'))meas()},300)}
 $('mgo').onclick=meas;$('mloop').onchange=()=>{if($('mloop').checked)meas()};
 $('gon').onclick=async()=>{try{const d=await api('/api/gen?f='+Math.round(parseFloat($('gf').value)*1e6));$('gmsg').textContent='générateur sur '+fmtF(d.gen)}catch(e){$('gmsg').textContent=e.message}};
 $('goff').onclick=async()=>{try{await api('/api/gen?f=0');$('gmsg').textContent='générateur éteint'}catch(e){$('gmsg').textContent=e.message}};
@@ -301,5 +342,6 @@ function pttOnly(v){clearInterval(pttTimer);if(v){api('/api/ptt?on=1&ms=1500').c
   else{api('/api/ptt?on=0').catch(()=>{});po.style.background=''}}
 po.onmousedown=()=>pttOnly(true);po.onmouseup=po.onmouseleave=()=>{if(pttTimer)pttOnly(false)};
 </script>
+<script src="/rf.js"></script>
 </body>
 </html>
