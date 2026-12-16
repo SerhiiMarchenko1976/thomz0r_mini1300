@@ -39,45 +39,6 @@ void GEN_Init(void)
     gen.SetLO = si5351_SetLO;
     gen.SetTX = si5351_SetF2;
 
-    //below comment by EU1KY
-    //Set pointers to generator driver functions
-    //Todo: add other variants using CFG_PARAM_SYNTH_TYPE
-    /*
-    if (CFG_SYNTH_SI5351 == CFG_GetParam(CFG_PARAM_SYNTH_TYPE))
-    {
-        gen.Init = si5351_Init;
-        gen.Off = si5351_Off;
-        gen.SetF0 = si5351_SetF0;
-        gen.SetLO = si5351_SetLO;
-        gen.SetTX = si5351_SetF2;
-    }
-    else if (CFG_SYNTH_ADF4350 == CFG_GetParam(CFG_PARAM_SYNTH_TYPE))
-    {
-        gen.Init = adf4350_Init;
-        gen.Off = adf4350_Off;
-        gen.SetF0 = adf4350_SetF0;
-        gen.SetLO = adf4350_SetLO;
-    }
-    else if (CFG_SYNTH_ADF4351 == CFG_GetParam(CFG_PARAM_SYNTH_TYPE))
-    {
-        gen.Init = ADF4351_Init;
-        gen.Off = ADF4351_Off;
-        gen.SetF0 = ADF4351_SetF0;
-        gen.SetLO = ADF4351_SetLO;
-    }
-    else if (CFG_SYNTH_SI5338A == CFG_GetParam(CFG_PARAM_SYNTH_TYPE))
-    {
-        gen.Init = SI5338A_Init;
-        gen.Off = SI5338A_Off;
-        gen.SetF0 = SI5338A_SetF0;
-        gen.SetLO = SI5338A_SetLO;
-    }
-    else
-    {
-        CRASH("Unexpected frequency synthesizer type in configuration");
-    }
-    */
-
     //Initialize generator
     gen.Init();
 }

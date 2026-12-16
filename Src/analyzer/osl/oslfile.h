@@ -43,7 +43,6 @@ int OSL_ErrCorrFiles(void);
 int OSL_GetErrCorrAt(uint32_t fhz, float *db, float *deg);
 void OSL_LoadErrCorr(void);
 void OSL_ReloadAll(void); //2.4 : relit les fichiers de calibration (après USB Transfer)
-void OSL_ScanErrCorr(void(*progresscb)(uint32_t));
 void OSL_CorrectErr(uint32_t fhz, float *magdif, float *phdif);
 int32_t OSL_IsErrCorrLoaded(void);
 
@@ -51,7 +50,6 @@ int32_t OSL_IsErrCorrLoaded(void);
 void OSL_LoadTXCorr(void);
 int OSL_TXCorrDate(char *s); //2.4 : 1 et date du fichier txcorr.osl s'il existe
 void OSL_ScanTXCorr(void(*progresscb)(uint32_t));
-void OSL_CorrectTX(uint32_t fhz, float *magdif);
 int32_t OSL_IsTXCorrLoaded(void);
 float OSL_TXTodB(uint32_t fhz, float magdif);
 //2.4.2 : named OSL profiles (names.txt, X.inf, backups in /aa/oslbak)

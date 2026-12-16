@@ -423,21 +423,6 @@ static void set_multisynth_alt(uint32_t freq, enum si5351_clock clk)
         si5351_set_ms(a, b, c, rdiv, clk);
         si5351_set_pll(ap, bp, cp, SI5351_PLLA);
     }
-    #if 0
-    {
-        //Calculate and print actual frequency
-        double fpll_actual;
-        double f_actual;
-        double divms;
-        double diff;
-        fpll_actual = si5351_XTAL_FREQ * ((double)ap + (double)bp / (double)cp);
-        divms = ((double)a + (double)b / (double)c);
-        f_actual = (fpll_actual / divms) / (1 << rdiv);
-        diff = f_actual - freq;
-        if (abs(diff) > 0.5)
-            DBGPRINT("CLK%d actual freq: %.1f Hz, desired %u, diff %.1f\n", clk, f_actual, (unsigned int)freq, f_actual - freq);
-    }
-    #endif
 }
 
 static uint8_t si5351_write_bulk(uint8_t addr, uint8_t bytes, uint8_t *data)

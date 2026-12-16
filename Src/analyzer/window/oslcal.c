@@ -234,15 +234,6 @@ static void fmt_ms(char *s, uint32_t ms)
 
 static int renewRef; //dev : this calibration will replace the reference
 
-static void fmt_z(char *s, const char *pre, float complex z)
-{
-    float r = crealf(z), x = cimagf(z);
-    if (fabsf(r) > 9999.f || fabsf(x) > 9999.f || isnan(r) || isnan(x))
-        sprintf(s, "%sZ very high (open)", pre);
-    else
-        sprintf(s, "%sZ = %.1f %c j%.1f Ohm", pre, r, x < 0.f ? '-' : '+', fabsf(x));
-}
-
 //=====================================================================
 // OSL calibration assistant
 //---------------------------------------------------------------------

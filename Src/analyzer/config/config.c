@@ -74,26 +74,6 @@ typedef struct
 //Float array macro
 #define CFG_FARR(...) (const float[]){__VA_ARGS__}
 
-/*
-//Callback that returns nonzero if Si5351 frequency synthesizer is selected
-static uint32_t isSi5351(void)
-{
-    return (uint32_t)(CFG_SYNTH_SI5351 == CFG_GetParam(CFG_PARAM_SYNTH_TYPE));
-}
-
-//Callback that returns nonzero if ADF4350 frequency synthesizer is selected
-static uint32_t isADF4350(void)
-{
-    return (uint32_t)(CFG_SYNTH_ADF4350 == CFG_GetParam(CFG_PARAM_SYNTH_TYPE));
-}
-
-//Callback that returns nonzero if ADF4351 frequency synthesizer is selected
-static uint32_t isADF4351(void)
-{
-    return (uint32_t)(CFG_SYNTH_ADF4351 == CFG_GetParam(CFG_PARAM_SYNTH_TYPE));
-}
-*/
-
 
 //Array of user changeable parameters descriptors
 static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
@@ -374,26 +354,6 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
 };
 
 static const uint32_t cfg_ch_descr_table_num = sizeof(cfg_ch_descr_table) / sizeof(CFG_CHANGEABLE_PARAM_DESCR_t);
-
-//changed by wk
-/*
-void CFG_Init_additions(void){// wk 21.01.2019
-    CFG_SetParam(CFG_PARAM_BAND_FMIN, 100000ul);
-    CFG_SetParam(CFG_PARAM_BAND_FMAX, 1300000000ul); //2.4 : le Mini1300 monte à 1300 MHz (était 600)
-    CFG_SetParam(CFG_PARAM_SI5351_MAX_FREQ, 200000000ul);
-    CFG_SetParam(CFG_PARAM_SI5351_CAPS, 3);
-    CFG_SetParam(CFG_PARAM_TDR_VF, 66);
-    CFG_SetParam(CFG_PARAM_MULTI_F1, 3600000);
-    CFG_SetParam(CFG_PARAM_MULTI_BW1, BS100);
-    CFG_SetParam(CFG_PARAM_Volt_max_Display, 4200); //2.3 : 4,20 V (Li-ion chargé)
-    CFG_SetParam(CFG_PARAM_Volt_min_Display, 3300); //2.4 : LiPo vide vers 3,3 V (était 3,10)
-    CFG_SetParam(CFG_PARAM_Daylight,0);              // Daylight (1)  Inhouse  (0)
-    CFG_SetParam(CFG_PARAM_Fatlines,0);              // Fat Lines (1) Thin Lines (0)
-    CFG_SetParam(CFG_PARAM_BeepOn,1);                // Beep on (1) Beep off (0)
-    CFG_SetParam(CFG_PARAM_Date,20180919);           // Date yyyymmdd
-    CFG_SetParam(CFG_PARAM_Time,1930);
-}
-*/
 
 
 //CFG module initialization

@@ -438,7 +438,6 @@ static void lcMenuDraw(void){
 
 
 extern void DSP_MeasureLC(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeasurements);
-extern int32_t OSL_ChangeCurrentOSL(int oslIndex);
 extern void TRACK_Beep(int duration);
 extern int32_t LC_OSL_GetSelected(void);
 

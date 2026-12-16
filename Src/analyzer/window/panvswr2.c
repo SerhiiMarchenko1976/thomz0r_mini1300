@@ -418,13 +418,6 @@ static void DrawCursorTextWithS11()
 
 }
 
-static void DrawSavingText(void)
-{
-    static const char* txt = "  Saving snapshot...  ";
-    FONT_Write(FONT_FRAN, LCD_WHITE, LCD_BLUE, 165, 100, txt); //2.3 : au milieu du graphique (la barre du bas est plus haute)
-    Sleep(20);
-}
-
 static void DrawSavedText(void)
 {
     static const char* txt = "  Snapshot saved  ";
@@ -911,7 +904,6 @@ static float complex SmoothRX(int idx, int useHighSmooth)
     resx /= smoothwindow;
     return resr + resx * I;
 }
-static uint32_t MinSWR;
 static uint32_t MinIndex;
 
 static void DrawVSWR(void)
@@ -920,8 +912,6 @@ static void DrawVSWR(void)
 
     if (!isMeasured)
         return;
-    MinSWR=0;
-    MinIndex=9999;
     float MaxZ, MinZ, factorA, factorB;
     int lastoffset = 0;
     int lastoffset_sm = 0;
@@ -944,10 +934,6 @@ static void DrawVSWR(void)
             offset_sm=swroffset(swr_float_sm);
         }
         int x = X0 + i;
-        if(WY(offset_sm)>MinSWR) {//offset
-            MinSWR=WY(offset_sm);
-            MinIndex=i;
-        }
         if(i == 0)
         {
             LCD_SetPixel(LCD_MakePoint(x, WY(offset_sm)), CurvColor);
@@ -2630,19 +2616,6 @@ void ZoomPlus(void){
 
 void SWR_Exit0(void){//                     Button 0
     rqExitSWR=true;// exit program
-}
-
-void Switch_Menu(void){// Button 1
-    if(Switch==0){// switch to menu 2
-        Switch=1;
-        TEXTBOX_SetText(&SWR1,1,"Menu1");
-    }
-    else{
-        Switch=0;
-        TEXTBOX_SetText(&SWR1,1,"Menu2");
-    }
-    Saving=0;
-    redrawRequired = 1;
 }
 
 void Store(void){//             Button 2

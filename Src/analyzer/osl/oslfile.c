@@ -335,13 +335,6 @@ int OSL_GetErrCorrAt(uint32_t fhz, float *db, float *deg)
     return 1;
 }
 
-// Ancienne fonction : balayage puis enregistrement
-void OSL_ScanErrCorr(void(*progresscb)(uint32_t))
-{
-    if (OSL_ScanErrCorrNoStore(progresscb))
-        OSL_StoreErrCorr();
-}
-
 //Linear interpolation added by OM0IM
 //Reworked: interpolate between the exact calibration frequencies of idx and idx+1
 //(no read past the last entry, correct fraction at the 150 MHz step border),
@@ -653,13 +646,6 @@ static int32_t OSL_LoadFromFile(void)
     }
     osl_file_status = OSL_FILE_VALID;
     return 0;
-}
-
-//for using other source file, without flush
-int32_t OSL_ChangeCurrentOSL(int oslIndex)
-{
-    CFG_SetParam(CFG_PARAM_OSL_SELECTED, 1);
-    return OSL_LoadFromFile();
 }
 
 
@@ -1186,22 +1172,6 @@ void OSL_ScanTXCorr(void(*progresscb)(uint32_t))
     f_close(&fp);
     osl_tx_loaded = 1;
     WorkBuffMode = 2;
-}
-
-//Linear interpolation added by OM0IM
-//void OSL_CorrectTX(uint32_t fhz, float *magdif, float *phdif)
-void OSL_CorrectTX(uint32_t fhz, float *magdif)
-{
-    if (!osl_tx_loaded)
-        return;
-
-    if (WorkBuffMode != 2)
-        return;
-
-    int idx = GetIndexForFreq(fhz);
-    if (idx < 0 || idx >= OSL_ENTRIES || (uint32_t)idx >= OSL_NUM_VALID_ENTRIES)
-        return;
-    *magdif *= osl_txCorr[idx].mag0;
 }
 
 float OSL_TXTodB(uint32_t fhz, float magdif)

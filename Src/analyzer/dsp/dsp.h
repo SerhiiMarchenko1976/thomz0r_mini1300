@@ -44,7 +44,6 @@ float DSP_CalcX(void);
 float DSP_CalcVSWR(DSP_RX Z);
 uint32_t DSP_GetIF(void);
 void DSP_Sample(void);
-void DSP_Sample16(void);
 
 //KD8CEC
 void DSP_MeasureTrack(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeasurements);

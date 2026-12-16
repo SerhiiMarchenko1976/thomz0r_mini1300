@@ -243,16 +243,6 @@ void DSP_Sample(void)
     }
 }
 
-void DSP_Sample16(void)
-{
-    extern SAI_HandleTypeDef haudio_in_sai;
-    HAL_StatusTypeDef res = HAL_SAI_Receive(&haudio_in_sai, (uint8_t*)audioBuf, (2 + 62) * 2, HAL_MAX_DELAY);
-    if (HAL_OK != res)
-    {
-        CRASHF("HAL_SAI_Receive failed, err %d", res);
-    }
-}
-
 void DSP_Measure2(void){
 float mag_v = 0.0f;
 float mag_i = 0.0f;
@@ -542,10 +532,8 @@ REMEASURE:
 //if requested. Note that clock source remains turned on after the measurement!
 void DSP_MeasureTrack(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeasurements)
 {
-    float mag_v = 0.0f;
     float mag_i = 0.0f;
-    float pdif = 0.0f;
-    float complex res_v, res_i;
+    float complex res_i;
     int i;
     int retries = 3;
 
@@ -554,25 +542,16 @@ void DSP_MeasureTrack(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeas
     if (nMeasurements > MAXNMEAS)
         nMeasurements = MAXNMEAS;
 
-/*
-    if (freqHz == 0)
-    {
-        freqHz = GEN_GetLastFreq();
+    if (freqHz < BAND_FMIN || freqHz > CFG_GetParam(CFG_PARAM_BAND_FMAX))
+    { // Set defaults for out of band measurements
+        magmv_v = 500.f;
+        magmv_i = 500.f;
+        phdifdeg = 0.f;
+        magdifdb = 0.f;
+        mZ = 50.0f + 0.0fi;
+        return;
     }
-    else
-    {
-*/
-        if (freqHz < BAND_FMIN || freqHz > CFG_GetParam(CFG_PARAM_BAND_FMAX))
-        { // Set defaults for out of band measurements
-            magmv_v = 500.f;
-            magmv_i = 500.f;
-            phdifdeg = 0.f;
-            magdifdb = 0.f;
-            mZ = 50.0f + 0.0fi;
-            return;
-        }
-        GEN_SetTXFreq(freqHz);
-    //}
+    GEN_SetTXFreq(freqHz);
     //Init
     memset(audioBuf, 0, sizeof(audioBuf));
 
@@ -581,57 +560,17 @@ void DSP_MeasureTrack(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeas
 
         DSP_Sample(); //TILE:4.7Sec
         res_i = DSP_FFT(0); //Input //TILE:0.3Sec
-        //res_v = DSP_FFT(1); //Output
-
-        //mag_v_buf[i] = crealf(res_v);
         mag_i_buf[i] = crealf(res_i);
-        //pdif = cimagf(res_i) - cimagf(res_v);
-        //Correct phase difference quadrant
-        //pdif = fmodf(pdif + M_PI, 2 * M_PI) - M_PI;
-
-        /*
-        if (pdif < -M_PI)
-            pdif += 2 * M_PI;
-        else if (pdif > M_PI)
-            pdif -= 2 * M_PI;
-
-        phdif_buf[i] = pdif;
-        */
     }
 
     //Now perform filtering to remove outliers with sigma > 1.0
-    //mag_v = DSP_FilterArray(mag_v_buf, nMeasurements, retries);
     mag_i = DSP_FilterArray(mag_i_buf, nMeasurements, retries);
-
-/*
-    if (applyErrCorr)
-    {
-        OSL_CorrectTX(freqHz, &mag_i);
-    }
-*/
-    //phdif = DSP_FilterArray(phdif_buf, nMeasurements, retries);
-    /*
-    if ((mag_v == 0.0f || mag_i == 0.0f) && retries > 0)
-    {//need to measure again : no signal (dev : the filter no longer asks for retries)
-        retries--;
-        goto REMEASURE;
-    }
-    */
 
     magmv_i = mag_i * MCF;
 }
 
 float DSP_MeasuredTrackValue(void)
 {
-    /*
-    uint8_t attvalue = VOLUME_IN_CONVERT(100 - CFG_GetParam(CFG_PARAM_LIN_ATTENUATION));
-    float dbatt = (239 - attvalue) * 0.375f;
-    float fatt = powf(10.f, dbatt / 20);
-    return magmv_i * fatt;
-    */
-
-    //return DSP_MeasuredMagImv() * 3;    //Input MiliVolt
-    //return (20 * log10f(DSP_MeasuredMagImv()) ) * 4;
     return DSP_MeasuredMagImv();
 }
 
@@ -766,12 +705,6 @@ float DSP_MeasuredMagVmv(void)
     float dbatt = (239 - attvalue) * 0.375f;
     float fatt = powf(10.f, dbatt / 20);
     return magmv_v * fatt;
-}
-
-//KD8CEC
-float DSP_MeasuredMagV(void)
-{
-    return magmv_v;
 }
 
 float DSP_MeasuredMagImv(void)

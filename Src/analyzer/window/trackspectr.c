@@ -431,224 +431,12 @@ static void Scan21(int selector)
     GEN_SetMeasurementFreq(0);
     isMeasured = 1;
 }
-//=========================================================================
-//                        NOT REMOVE BELOW LINES
-//=========================================================================
-////For Version 0.5
-////Check memory interference and open
-//int offsetIndex = 0;
-//static void Scan21Fast_v05()
-//{
-//    float inputMI;
-//    uint32_t i, nScanCount;
-//    uint32_t fstart, freq1, deltaF;
-//
-//    f1=CFG_GetParam(CFG_PARAM_S21_F1);
-//    if (CFG_GetParam(CFG_PARAM_PAN_CENTER_F) == 0)
-//        fstart = f1;
-//    else
-//        fstart = f1 - 500*BSVALUES_TRACK[span]; // 2;
-//
-//    freq1 = fstart - 150000;
-//    if (freq1 < 100000)
-//        freq1 = 100000;
-//
-//    DSP_MeasureTrack(freq1, 1, 1, 1); //Fake initial run to let the circuit stabilize
-//    inputMI = DSP_MeasuredTrackValue();
-//    //Sleep(20);
-//
-//    DSP_MeasureTrack(freq1, 1, 1, 1);
-//    inputMI = DSP_MeasuredTrackValue();
-//
-//    deltaF=(BSVALUES_TRACK[span] * 1000) / WWIDTH;
-//    nScanCount = CFG_GetParam(CFG_PARAM_PAN_NSCANS);
-//
-///*
-//#define MEASURE_INTERVAL_FAST 32
-//#define USEHIST_INTERVAL_FAST 16
-//#define MEASURE_MAX_INDEX 1
-//*/
-//#define MEASURE_INTERVAL_FAST 32
-//#define USEHIST_INTERVAL_FAST 8
-//#define MEASURE_MAX_INDEX 3
-//
-//    const int FAST_SCAN_OFFSET[] = {0, 16, 8, 24};
-//
-//    int fastOffset = FAST_SCAN_OFFSET[offsetIndex++];
-//
-//    if (offsetIndex > MEASURE_MAX_INDEX)
-//        offsetIndex = 0;
-//
-//    for(i = 0; i <= WWIDTH; i++)
-//    {
-//        freq1 = fstart + (i + fastOffset) * deltaF;
-//        if (freq1 == 0) //To overcome special case in DSP_Measure, where 0 is valid value
-//            freq1 = 1;
-//
-//        int drawX = i + fastOffset;
-//
-//
-//        if (i % MEASURE_INTERVAL_FAST != 0)
-//        {
-//            continue;
-//        }
-//#ifdef _DEBUG_UART
-////    DBG_Printf("PROCESS: OFST:%d, IDX:%d, drawX:%d, Freq:%u", fastOffset, i, drawX, freq1);
-//#endif
-//
-//        //DSP_MeasureTrack(freq1, 1, 1, nScanCount);
-//        DSP_MeasureTrack(freq1, 1, 1, 1);
-//        valuesdBI[drawX] = OSL_TXTodB(freq1, DSP_MeasuredTrackValue());
-//
-//            /*
-//        //Break by Touch
-//        if (autofast)
-//        {
-//            if (TOUCH_Poll(&pt))
-//            {
-//                if (pt.y > 230 && pt.x > 442)
-//                {
-//                    autofast = 0;
-//                    TRACK_Beep(0);
-//                    TRACK_DrawFootText();
-//                    return;
-//                }
-//            }
-//        }
-//            */
-//    }
-//
-//    //FONT_Write(FONT_FRAN, LCD_RED, LCD_BLACK, 420, 0, "     ");
-//    GEN_SetMeasurementFreq(0);
-//    isMeasured = 1;
-//
-///*
-//    //fastOffset
-//    //First Interpolate
-//    for(i = fastOffset; i < WWIDTH - MEASURE_INTERVAL_FAST; i += USEHIST_INTERVAL_FAST)
-//    {
-//        uint32_t fr = i % MEASURE_INTERVAL_FAST;
-//
-//        if (fastOffset == fr)
-//            continue;
-//
-//        int fi0, fi2;
-//
-//        //17 : 16, 48
-//
-//        fi0 = i / MEASURE_INTERVAL_FAST;
-//        fi2 = fi0 + 1;
-//
-//        fi0 *= MEASURE_INTERVAL_FAST;
-//        fi2 *= MEASURE_INTERVAL_FAST;
-//
-//        fi0 += fastOffset;
-//        fi2 += fastOffset;
-//
-//        if (fi2 > WWIDTH)
-//            continue;
-//
-//#ifdef _DEBUG_UART
-//    //DBG_Printf("PROCESS: OFST:%d, IDX:%d, f0:%d, f2:%u", fastOffset, i, fi0, fi2);
-//#endif
-//
-//        float Yi = valuesdBI[fi0];
-//        float Xi = fi0;
-//        float Yi1 = valuesdBI[fi2];
-//        float Xi1 = fi2;
-//        float Xb = i;
-//
-//        float Yb = Yi + (Yi1 - Yi) * (Xb - Xi) / (Xi1 - Xi);
-//        valuesdBI[i] = Yb * 0.3 + valuesdBI[i] * 0.7;
-//    }
-//*/
-//
-//
-//    //Interpolate intermediate values
-//    for(i = 1; i <= WWIDTH; i++)
-//    {
-//        uint32_t fr = i % USEHIST_INTERVAL_FAST;
-//
-//        if (0 == fr)
-//            continue;
-//
-//        int fi0, fi1, fi2;
-//
-//        fi0 = i / USEHIST_INTERVAL_FAST;
-//        fi2 = fi0 + 1;
-//
-//        fi0 *= USEHIST_INTERVAL_FAST;
-//        fi2 *= USEHIST_INTERVAL_FAST;
-//
-//
-//        float Yi = valuesdBI[fi0];
-//        float Xi = fi0;
-//        float Yi1 = valuesdBI[fi2];
-//        float Xi1 = fi2;
-//        float Xb = i;
-//
-//        float Yb = Yi + (Yi1 - Yi) * (Xb - Xi) / (Xi1 - Xi);
-//        valuesdBI[i] = Yb;
-//    }
-//
-///*
-//    //Full Interpolate by Latest Measurement data
-//    for(i = fastOffset; i <= WWIDTH; i++)
-//    {
-//        uint32_t fr = i % MEASURE_INTERVAL_FAST;
-//
-//        if (fastOffset == fr)
-//            continue;
-//
-//        int fi0, fi2;
-//        fi0 = i / MEASURE_INTERVAL_FAST;
-//        fi2 = fi0 + 1;
-//
-//        fi0 *= MEASURE_INTERVAL_FAST;
-//        fi2 *= MEASURE_INTERVAL_FAST;
-//
-//        fi0 += fastOffset;
-//        fi2 += fastOffset;
-//
-//
-//        //if (fi2 > WWIDTH)
-//        //    continue;
-//
-//#ifdef _DEBUG_UART
-//    //DBG_Printf("PROCESS: OFST:%d, IDX:%d, f0:%d, f2:%u", fastOffset, i, fi0, fi2);
-//#endif
-//
-//        float Yi = valuesdBI[fi0];
-//        float Xi = fi0;
-//        float Yi1 = valuesdBI[fi2];
-//        float Xi1 = fi2;
-//        float Xb = i;
-//
-//        float Yb = Yi + (Yi1 - Yi) * (Xb - Xi) / (Xi1 - Xi);
-//        //valuesdBI[i] = Yb * 0.3 + valuesdBI[i] * 0.7;
-//
-//        if (fabs(valuesdBI[i] - Yb) > 20)
-//        {
-//            valuesdBI[i] = Yb ;
-//        }
-//        else
-//        {
-//            valuesdBI[i] = Yb * 0.3 + valuesdBI[i] * 0.7;
-//        }
-//        //valuesdBI[i] = Yb;
-//    }
-//*/
-//
-//}
-
 
 //Version 0.35
 static void Scan21Fast()
 {
-//#define FAST_DIVIDE_FREQ 12
 #define FAST_DIVIDE_FREQ autoMeasureSpeed
 
-    //float inputMI;
     uint32_t i, nScanCount;
     uint32_t fstart, freq1, deltaF;
 
@@ -694,9 +482,6 @@ static void Scan21Fast()
             continue;
         }
         DSP_MeasureTrack(freq1, 1, 1, nScanCount);
-        //inputMI = DSP_MeasuredTrackValue();
-
-        //OSL_CorrectTX(freq1, &inputMI);
         valuesmI[i] = DSP_MeasuredTrackValue();
         valuesdBI[i] = OSL_TXTodB(freq1, valuesmI[i]) + S21Atten(); //2.4.2
 
@@ -830,32 +615,6 @@ static void RedrawWindow(int justGraphDraw)
     DrawAutoText();
     LCD_EndFrame();
 }
-
-
- #define XX0 190
- #define YY0 42
-
-int TRACK_TouchTest(){
-
-     if (TOUCH_Poll(&pt)){
-        if((pt.y <80)&&(pt.x >380)){
-            // Upper right corner --> EXIT
-            TRACK_Beep(1);
-            while(TOUCH_IsPressed());
-            Sleep(100);
-            return 99;
-        }
-        if(pt.x<(XX0-8)){// select the pressed field:
-            TRACK_Beep(1);
-            if(pt.y<YY0+48) return 0;
-            if(pt.y<YY0+96) return 1;
-            if(pt.y<YY0+144) return 2;
-            if(pt.y<YY0+192) return 3;
-            return 4;
-        }
-     }
-     return -1;
- }
 
 static void save_snapshot(void)
 {
