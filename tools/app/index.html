@@ -14,6 +14,8 @@ header h1{margin:0;font-size:20px;font-weight:600}
 header .sub{color:var(--txt2)}
 header .st{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--txt2)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block}
+.dot.off{background:#888}
+#firmware a{color:var(--teal)}
 .dot.ok{background:var(--green)}
 nav{display:flex;gap:8px;padding:10px 18px;flex-wrap:wrap}
 nav button{border:0;border-radius:8px;padding:9px 16px;color:#fff;font-weight:600;cursor:pointer;opacity:.55}
@@ -94,12 +96,25 @@ fieldset.netOnly{border:0;padding:0;margin:0;min-width:0}
     <button class="btn t" id="connect" title="Utiliser cette connexion et vérifier la réponse">Se connecter</button>
     <span role="status" id="linkStatus">Recherche du Mini1300…</span>
   </div>
+  <div class="row" id="firmware">
+    <strong>Firmware</strong><span id="update" role="status"></span>
+    <a id="release" hidden target="_blank" rel="noopener noreferrer"></a>
+    <button class="btn g" id="verify" title="Consulter la dernière publication GitHub (cache d’une heure)">Vérifier</button>
+  </div>
+  <p class="notice" id="offline" role="status" hidden>Déconnecté. Choisissez Réseau ou USB puis Se connecter.</p>
   <div class="help" id="linkHelp" hidden>
+    <p>Avant de changer de connexion, coupez l’audio et le PTT puis cliquez sur Se déconnecter.
+    Les mesures en continu et l’écran à distance s’arrêtent. Le navigateur mémorise ce choix.</p>
+    <p>La vérification consulte GitHub au démarrage puis toutes les 6 heures. En USB, la version du firmware reste inconnue.
+    Pour mettre à jour, téléchargez le fichier .bin de la publication et sélectionnez-le dans le
+    <a href="https://thomz0r.github.io/mini1300-firmware/flasher/" target="_blank" rel="noopener noreferrer">flasheur web</a>,
+    qui peut proposer une version plus ancienne. Vous pouvez aussi utiliser Settings &gt; Update sur l’appareil si ce menu existe.
+    L’application ne lance jamais de flash automatique.</p>
     <p>En réseau, saisissez l’adresse IP de l’analyseur ou mini1300.local pour accéder à toutes les fonctions.</p>
     <p>Sur macOS ou Linux avec le firmware 2.4.2, branchez un câble de données sur USB FS (CN13).
     Évitez la prise du ST-Link (flashage) et USB HS (carte SD). Sous Windows, utilisez le réseau.</p>
     <p>Revenez au menu principal, cliquez sur Actualiser, choisissez le port puis Se connecter.
-    En USB, vous pouvez balayer, mesurer et commander le générateur. La version affichée identifie le protocole AA-600.
+    En USB, vous pouvez balayer, mesurer et commander le générateur. La commande ver identifie le protocole AA-600.
     Le générateur peut reprendre sa dernière fréquence. Arrêtez-le avant de changer de connexion.</p>
   </div>
 </div>
@@ -111,7 +126,7 @@ fieldset.netOnly{border:0;padding:0;margin:0;min-width:0}
   <button data-s="audio" style="background:var(--pink)">Audio / PTT</button>
   <button data-s="cfg" style="background:#546e7a">Réglages</button>
 </nav>
-<main>
+<main><fieldset class="netOnly" id="controls" disabled>
 <section id="sweep" class="on">
   <div class="card">
     <div class="head"><h3>Balayage</h3><button class="qm" title="Aide · Balayage">?</button></div>
@@ -354,7 +369,7 @@ fieldset.netOnly{border:0;padding:0;margin:0;min-width:0}
     <div class="msg" id="cmsg" role="status">En attente</div>
   </div>
 </section>
-</main>
+</fieldset></main>
 <script>
 const $=id=>document.getElementById(id);
 document.querySelectorAll('.qm').forEach(button=>{
@@ -400,24 +415,88 @@ const networkTabs=['rf','screen','audio','cfg'].map(id=>{
   section.append(note,box);
   return {box,note};
 });
+let offline=true, connected=false, latest=null, updateError='';
+function compareVersions(a,b){
+  const parts=v=>v.replace(/^v/,'').split(/[.-]/).map(Number);
+  const x=parts(a), y=parts(b);
+  for(let i=0;i<Math.max(x.length,y.length);i++){
+    const diff=(x[i]??0)-(y[i]??0);
+    if(diff)return Math.sign(diff);
+  }
+  return 0;
+}
+function showUpdate(){
+  const link=$('release'), version=$('ver').textContent;
+  link.hidden=true;
+  $('update').textContent=updateError;
+  if(!latest)return;
+  link.href=latest.url;
+  if(usb||!/^v?[0-9]+([.-][0-9]+)+$/.test(version)){
+    link.textContent='Dernière version publiée '+latest.version;
+    link.hidden=false;
+    return;
+  }
+  const order=compareVersions(version,latest.version);
+  if(order<0){
+    link.textContent='Nouvelle version '+latest.version+' disponible';
+    link.hidden=false;
+  }else $('update').textContent=order?'Version plus récente que la dernière publiée (développement)':'Firmware à jour';
+}
+async function verify(){
+  if($('verify').disabled)return;
+  $('verify').disabled=true;
+  try{
+    const r=await request('/app/latest'), data=await r.json();
+    if(!r.ok)throw Error(data.error);
+    latest=data;
+    updateError='';
+  }catch(e){latest=null;updateError=e.message}
+  finally{$('verify').disabled=false;showUpdate()}
+}
+$('verify').onclick=verify;
+setInterval(verify,6*3600000);
+function toggleConnection(active){
+  connected=active;
+  $('connect').textContent=active?'Se déconnecter':'Se connecter';
+  $('connect').title=active?'Arrêter les échanges avec le Mini1300':'Utiliser cette connexion et vérifier la réponse';
+}
 function applyState(state){
+  offline=state.mode==='none';
+  $('controls').disabled=offline;
+  $('offline').hidden=!offline;
+  $('dot').classList.toggle('off',offline);
+  $('dot').classList.remove('ok');
+  $('ver').textContent='';
+  info=null;
+  toggleConnection(!offline);
   usb=state.mode==='usb';
   target=usb?'USB · '+state.port:'réseau · '+state.host;
   for(const {box,note} of networkTabs){
     box.disabled=usb;
     note.hidden=!usb;
   }
+  showUpdate();
+  if(offline){
+    $('loop').checked=$('mloop').checked=false;
+    clearTimeout(stimer);
+    $('state').textContent='déconnecté';
+    $('linkStatus').textContent='';
+    screenMsg.textContent='Écran arrêté';
+  }
   hasImage=false;
   edited=false;
 }
 function failure(e){
+  if(offline){$('linkStatus').textContent=e.message;return}
+  if(!info)toggleConnection(false);
   $('dot').classList.remove('ok');
   $('state').textContent='hors ligne';
   $('ver').textContent='';
+  showUpdate();
   $('linkStatus').textContent='Pas de réponse · '+e.message;
 }
 async function refreshInfo(){
-  if(checking||switching||busy)return;
+  if(offline||checking||switching||busy)return;
   checking=true;
   const current=generation;
   try{
@@ -425,7 +504,9 @@ async function refreshInfo(){
     if(current!==generation)return;
     info=reply;
     $('linkStatus').textContent='Connecté par '+target;
-    $('ver').textContent=info.version;
+    toggleConnection(true);
+    $('ver').textContent=usb?'Version inconnue par USB':info.version;
+    showUpdate();
     $('dot').classList.toggle('ok',info.main);
     $('state').textContent=info.main?'prêt':'menu principal fermé : mesures en attente';
     $('ip2').textContent=info.ip||'—';
@@ -451,7 +532,8 @@ async function choices(preferred=''){
 $('mode').onchange=()=>choices();
 $('scanPorts').onclick=()=>choices($('port').value);
 async function connect(start=false){
-  if(!start&&(ws||pttTimer||busy||document.querySelector('nav button:disabled'))){
+  const disconnect=!start&&connected;
+  if(!start&&(ws||pttTimer||(!disconnect&&busy))){
     $('linkStatus').textContent='Arrêtez la mesure, l’audio ou le PTT avant de changer de connexion.';
     return;
   }
@@ -460,35 +542,55 @@ async function connect(start=false){
   generation++;
   $('connect').disabled=true;
   $('loop').checked=$('mloop').checked=false;
-  $('linkStatus').textContent='Connexion…';
+  if(disconnect)$('rfStop').click();
+  $('linkStatus').textContent=disconnect?'Déconnexion…':'Connexion…';
   try{
-    const state=await api('/app/state');
-    applyState(state);
-    let choice=state;
+    let choice={mode:$('mode').value,host:$('host').value.trim(),port:$('port').value};
+    let state;
     if(start){
-      if(!state.explicit){
-        try{choice=JSON.parse(localStorage.getItem('mini1300.connection'))||state}catch{}
-      }
-      $('mode').value=choice.mode;
-      $('host').value=choice.host;
+      state=await api('/app/state');
+      let saved;
+      try{saved=JSON.parse(localStorage.getItem('mini1300.connection'))}catch{}
+      choice=state.mode==='none'?{...saved,mode:'none'}:
+        saved&&(!state.explicit||saved.mode==='none')?saved:state;
+      $('mode').value=choice.mode==='none'?choice.previous||'net':choice.mode;
+      $('host').value=choice.host||state.host;
       await choices(choice.port);
-    }else{
-      choice={mode:$('mode').value,host:$('host').value.trim(),port:$('port').value};
     }
-    if(choice.mode==='usb'&&!choice.port)throw new Error('Choisissez un port USB.');
-    if(!start||choice.mode!==state.mode||choice.host!==state.host||choice.port!==state.port){
-      const params=new URLSearchParams({mode:choice.mode,host:choice.host,port:choice.port});
-      applyState(await api('/app/connect?'+params));
+    if(disconnect)choice={...choice,previous:choice.mode,mode:'none'};
+    if(choice.mode==='none'){
+      applyState(await api('/app/disconnect'));
+    }else{
+      if(choice.mode==='usb'&&!choice.port)throw new Error('Choisissez un port USB.');
+      if(!state||choice.mode!==state.mode||choice.host!==state.host||choice.port!==state.port){
+        state=await api('/app/connect?'+new URLSearchParams(choice));
+      }
+      applyState(state);
     }
     try{localStorage.setItem('mini1300.connection',JSON.stringify(choice))}catch{}
+  }catch(e){
+    $('linkStatus').textContent=e.message;
+    return;
+  }finally{
     document.querySelector('main').inert=false;
     switching=false;
-    await refreshInfo();
-  }catch(e){failure(e)}
-  finally{$('connect').disabled=false}
+    $('connect').disabled=false;
+    if(!offline)refreshScreen();
+  }
+  if(!offline)await refreshInfo();
 }
 $('connect').onclick=()=>connect();
 setInterval(refreshInfo,2000);
+window.addEventListener('storage',event=>{
+  if(event.key!=='mini1300.connection'||switching||!event.newValue)return;
+  // Le relais est partagé entre les onglets du navigateur.
+  const choice=JSON.parse(event.newValue);
+  if(choice.mode==='none'){
+    generation++;
+    $('rfStop').click();
+    applyState(choice);
+  }else if(offline)connect(true);
+});
 
 const BANDS=[['160m',1.81,2.0],['80m',3.5,3.8],['60m',5.35,5.37],['40m',7.0,7.2],['30m',10.1,10.15],['20m',14.0,14.35],
 ['17m',18.068,18.168],['15m',21.0,21.45],['12m',24.89,24.99],['10m',28.0,29.7],['6m',50,52],['4m',70,70.5],['2m',144,146],['70cm',430,440],['1–30 MHz',1,30]];
@@ -630,31 +732,33 @@ const sc=$('scr'),sctx=sc.getContext('2d'),img=sctx.createImageData(480,272);let
 const screenMsg=$('screenMsg');
 let reading=false, touching=false, hasImage=false;
 async function refreshScreen(){
-  if(reading)return;
+  if(offline||reading)return;
   clearTimeout(stimer);
   const rate=+$('rate').value;
   if(!rate)screenMsg.textContent='Rafraîchissement arrêté';
   if(!usb&&!switching&&$('screen').classList.contains('on')&&rate&&!touching){
+    const current=generation;
     reading=true;
     if(screenMsg.textContent==='En attente')screenMsg.textContent='Lecture de l’écran…';
     try{
       const r=await request('/api/screen');
       if(!r.ok)throw new Error(httpError(r.status));
       const b=new Uint16Array(await r.arrayBuffer());
+      if(current!==generation)throw Error('Connexion modifiée');
       if(b[0]!==480||b[1]!==272)throw new Error('Format d’écran inattendu.');
       let o=0;const px=img.data;for(let i=2;i+1<b.length;i+=2){const n=b[i],c=b[i+1],R=(c>>8)&0xF8,G=(c>>3)&0xFC,B=(c<<3)&0xF8;if(o+4*n>px.length)throw new Error('Image incorrecte.');for(let k=0;k<n;k++){px[o]=R;px[o+1]=G;px[o+2]=B;px[o+3]=255;o+=4}}
       if(o!==px.length)throw new Error('Image incomplète. Nouvelle tentative…');
       sctx.putImageData(img,0,0);
       hasImage=true;
       if(!touching)screenMsg.textContent='En direct · '+new Date().toLocaleTimeString();
-    }catch(e){screenMsg.textContent=e.message;hasImage=false}
+    }catch(e){if(current===generation){screenMsg.textContent=e.message;hasImage=false}}
     finally{reading=false}
   }
-  stimer=setTimeout(refreshScreen,rate||500)}
+  if(!offline)stimer=setTimeout(refreshScreen,rate||500)}
 $('rate').onchange=refreshScreen;
 refreshScreen();
 sc.onclick=async e=>{
-  if(usb||touching)return;
+  if(offline||usb||touching)return;
   if(!hasImage||!+$('rate').value)return screenMsg.textContent='Attendez une image en direct avant de cliquer.';
   touching=true;
   screenMsg.textContent='Appui en cours…';
@@ -722,6 +826,6 @@ function pttOnly(v){clearInterval(pttTimer);pttTimer=null;
 po.onmousedown=()=>pttOnly(true);po.onmouseup=po.onmouseleave=()=>{if(pttTimer)pttOnly(false)};
 </script>
 <script src="/rf.js"></script>
-<script>connect(true)</script>
+<script>verify();connect(true)</script>
 </body>
 </html>

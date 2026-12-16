@@ -17,7 +17,7 @@ class Mock(BaseHTTPRequestHandler):
         q = dict(urllib.parse.parse_qsl(query))
         f = int(q.get('f',0))
         data = {
-          '/api/info':dict(main=True, version='test',ip='localhost',fmin=100000,fmax=1300000000,r0=50,cable_cm=0,vf=66,nscans=1),
+          '/api/info':dict(main=True, version='2.9',ip='localhost',fmin=100000,fmax=1300000000,r0=50,cable_cm=0,vf=66,nscans=1),
           '/api/cal':dict(osl='A'),
           '/api/measure':dict(f=f,r=50,x=1,r0=50),
           '/api/sweep':dict(f=[1000000,2000000],r=[50,51],x=[1,2],r0=50)
@@ -38,6 +38,7 @@ device=ThreadingHTTPServer(('127.0.0.1',0),Mock)
 device.i=0
 threading.Thread(target=device.serve_forever,daemon=True).start()
 app.appareil='127.0.0.1:%d'%device.server_port
+app.telecharger_version=lambda: dict(tag_name='v2.10',html_url='https://example.org/release')
 app.usb_mini.ports=lambda: [dict(port='/dev/ttyACM0', label='Mini1300 test')]
 app.usb_mini.requete=lambda port,path,q: (200,dict(main=True,version='AA-600 401')) if path=='/api/info' else (501,dict(error=app.usb_mini.RESEAU))
 relay=ThreadingHTTPServer(('127.0.0.1',0),app.Relais)
@@ -151,24 +152,42 @@ relay.serve_forever()
     const archive = await p.innerText('#rfResults');
     for (const t of ['450 MHz','868 MHz','9.0000']) assert(archive.includes(t),t);
     await p.waitForFunction(()=>document.querySelector('#linkStatus').textContent.includes('Connecté par réseau'));
+    await p.waitForSelector('#release:visible');
+    assert.equal(await p.innerText('#release'),'Nouvelle version 2.10 disponible');
+    assert.equal(await p.getAttribute('#release','target'),'_blank');
+    const disconnect=async()=>{
+      await p.getByRole('button',{name:'Se déconnecter',exact:true}).click();
+      await p.waitForSelector('#offline:visible');
+      assert.equal(await p.innerText('#state'),'déconnecté');
+      assert.equal(await p.locator('#dot').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(136, 136, 136)');
+      for(const id of ['go','mgo','rfStart','aon','cset'])assert(await p.isDisabled('#'+id),id);
+    };
+    await disconnect();
+    await p.reload();
+    await p.waitForSelector('#offline:visible');
     await p.selectOption('#mode','usb');
     await p.waitForSelector('#port option[value="/dev/ttyACM0"]',{state:'attached'});
     await p.click('#connect');
     await p.waitForFunction(()=>document.querySelector('#linkStatus').textContent.includes('Connecté par USB'));
     await p.reload();
-    await p.waitForFunction(()=>document.querySelector('#ver').textContent==='AA-600 401');
+    await p.waitForFunction(()=>document.querySelector('#ver').textContent==='Version inconnue par USB');
+    await p.waitForSelector('#release:visible');
+    assert.equal(await p.innerText('#release'),'Dernière version publiée 2.10');
     assert.equal(await p.inputValue('#mode'),'usb');
     for(const id of ['rf','screen','audio','cfg']){
       await tab(id);
       assert.equal(await p.innerText('#'+id+' .notice'),'Disponible seulement par le réseau');
       assert.equal(await p.locator('#'+id+' button:enabled').count(),0);
     }
+    await disconnect();
     await p.selectOption('#mode','net');
-    await p.route('**/api/info',route=>route.fulfill({json:{main:true,version:'test',ip:'localhost'}}));
+    await p.route('**/api/info',route=>route.fulfill({json:{main:true,version:'2.10',ip:'localhost'}}));
     await p.fill('#host','localhost');
     await p.click('#connect');
     await p.waitForSelector('#cfg .notice',{state:'hidden'});
+    await p.waitForFunction(()=>document.querySelector('#update').textContent==='Firmware à jour');
     assert(await p.locator('#cfg .qm').isEnabled());
+    assert(await p.isEnabled('#go'));
     assert.deepEqual(errors,[]);
     console.log('OK · aides, bulles, historique, 503, relais, balayage, mesure, RF multi-fréquences, nom automatique, comparaison, CSV, erreurs, annulation, archive 450/868');
   } finally {server.kill(); if(browser) await browser.close();}

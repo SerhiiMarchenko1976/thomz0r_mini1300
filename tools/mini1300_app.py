@@ -13,6 +13,8 @@ l'interface (tools/app/index.html) en local et relaie /api/* vers l'analyseur.
     python3 tools/mini1300_app.py --usb /dev/ttyACM0
 
 Routes locales GET (JSON), choix partagé entre onglets :
+    /app/disconnect                 coupe les accès à l’appareil (mode none)
+    /app/latest                     dernière publication GitHub, cache une heure
     /app/ports                      ports USB FS détectés (port, label)
     /app/state                      mode, host, port, explicit (option de lancement)
     /app/connect?mode=net&host=mini1300.local ou /app/connect?mode=usb&port=/dev/ttyACM0
@@ -46,6 +48,7 @@ import usb_mini
 import base64
 import hashlib
 import struct
+import http.client
 import http.server
 import json
 import os
@@ -67,23 +70,62 @@ verrou = threading.Lock()
 audio_actif = False
 
 
+deconnecte = False
+DECONNECTE = 'Déconnecté. Choisissez Réseau ou USB puis Se connecter.'
+verrou_versions = threading.Lock()
+cache_version = None
+
+
+def telecharger_version():
+    req = urllib.request.Request(
+        'https://api.github.com/repos/thomz0r/mini1300-firmware/releases/latest',
+        headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'mini1300-app'})
+    with urllib.request.urlopen(req, timeout=8) as r:
+        return json.load(r)
+
+
+def derniere_version():
+    global cache_version
+    with verrou_versions:
+        if cache_version and time.monotonic() < cache_version[0]:
+            return 200, cache_version[1]
+        try:
+            publication = telecharger_version()
+            tag = publication['tag_name']
+            fichier = next((dict(name=a['name'], url=a['browser_download_url'])
+                            for a in publication.get('assets', [])
+                            if a['name'].lower().endswith('.bin')), None)
+            resultat = dict(tag=tag, version=tag.lstrip('v'), name=publication.get('name'),
+                            url=publication['html_url'], published=publication.get('published_at'),
+                            bin=fichier)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, http.client.HTTPException):
+            return 502, dict(error='Impossible de joindre GitHub')
+        cache_version = time.monotonic() + 3600, resultat
+        return 200, resultat
+
+
 def local(chemin, q):
-    global appareil, port_usb
+    global appareil, port_usb, deconnecte
+    if chemin == '/app/latest':
+        return derniere_version()
     if chemin == '/app/ports':
         return 200, usb_mini.ports()
-    if chemin == '/app/connect':
+    if chemin in ('/app/connect', '/app/disconnect'):
         if audio_actif:
             return 409, dict(error='Coupez d’abord l’audio.')
-        if q.get('mode') == 'usb':
+        if chemin == '/app/disconnect':
+            port_usb = ''
+        elif q.get('mode') == 'usb':
             usb_mini.verifier(q['port'])
             port_usb = q['port']
         elif q.get('mode') == 'net' and re.fullmatch(r'[a-zA-Z0-9._-]+', q.get('host', '')):
             appareil, port_usb = q['host'], ''
         else:
             raise ValueError('Mode ou adresse invalide')
+        deconnecte = chemin == '/app/disconnect'
     elif chemin != '/app/state':
         return 404, dict(error='Route inconnue')
-    return 200, dict(mode='usb' if port_usb else 'net', host=appareil,
+    return 200, dict(mode='none' if deconnecte else 'usb' if port_usb else 'net', host=appareil,
                      port=port_usb, explicit=explicite)
 
 hotes_autorises = set()
@@ -164,6 +206,8 @@ class Relais(http.server.BaseHTTPRequestHandler):
                 return
             global audio_actif
             with verrou:
+                if deconnecte:
+                    return self.json(409, dict(error=DECONNECTE))
                 if port_usb or audio_actif:
                     self.json(501 if port_usb else 409, dict(error=usb_mini.RESEAU if port_usb else 'Audio occupé'))
                     return
@@ -182,6 +226,8 @@ class Relais(http.server.BaseHTTPRequestHandler):
             with open(os.path.join(ICI, 'app', 'rf.js'), 'rb') as f:
                 self.envoyer(200, 'text/javascript; charset=utf-8', f.read())
             return
+        if self.path.partition('?')[0] == '/app/latest':
+            return self.traiter()
         with verrou:
             self.traiter()
 
@@ -194,6 +240,8 @@ class Relais(http.server.BaseHTTPRequestHandler):
         try:
             if chemin.startswith('/app/'):
                 return self.json(*local(chemin, q))
+            if deconnecte and chemin.startswith('/api/'):
+                return self.json(409, dict(error=DECONNECTE))
             if port_usb and chemin.startswith('/api/'):
                 return self.json(*usb_mini.requete(port_usb, chemin, q))
         except (KeyError, ValueError) as e:

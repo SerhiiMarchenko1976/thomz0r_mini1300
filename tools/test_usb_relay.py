@@ -2,6 +2,8 @@
 import json
 import os
 import threading
+import subprocess
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -9,6 +11,51 @@ import mini1300_app as app
 
 
 class TestUSB(unittest.TestCase):
+    def test_versions(self):
+        # Exercer la même fonction que la page, sans navigateur.
+        page = Path(app.PAGE).read_text(encoding='utf-8')
+        fonction = page[page.index('function compareVersions'):page.index('function showUpdate')]
+        sortie = subprocess.check_output(['node', '-e', fonction + """
+            console.log(JSON.stringify([['v2.2-1','2.2'],['2.4.2','2.4.1'],
+                ['2.10','2.9'],['2.3','v2.3.0'],['2.3','2.4']]
+                .map(([a,b])=>compareVersions(a,b))))"""])
+        self.assertEqual(json.loads(sortie), [1, 1, 1, 0, -1])
+
+    @patch.object(app, 'cache_version', None)
+    @patch.object(app, 'telecharger_version')
+    def test_publication(self, telecharger):
+        telecharger.side_effect = OSError()
+        self.assertEqual(app.local('/app/latest', {}), (502, dict(error='Impossible de joindre GitHub')))
+        telecharger.side_effect = None
+        telecharger.return_value = dict(tag_name='v2.4.1', html_url='https://example.org/',
+                                        assets=[dict(name='mini.bin', browser_download_url='lien')])
+        code, resultat = app.local('/app/latest', {})
+        self.assertEqual(code, 200)
+        self.assertEqual(resultat['version'], '2.4.1')
+        self.assertEqual(resultat['bin'], dict(name='mini.bin', url='lien'))
+        self.assertEqual(app.local('/app/latest', {}), (200, resultat))
+        self.assertEqual(telecharger.call_count, 2)
+
+    @patch.object(app, 'deconnecte', False)
+    @patch.object(app, 'port_usb', '')
+    @patch.object(app, 'appareil', 'localhost')
+    def test_deconnexion(self):
+        relais = object.__new__(app.Relais)
+        with patch.object(app, 'audio_actif', True):
+            self.assertEqual(app.local('/app/disconnect', {})[0], 409)
+            self.assertEqual(app.local('/app/state', {})[1]['mode'], 'net')
+        self.assertEqual(app.local('/app/disconnect', {})[0], 200)
+        self.assertEqual(app.local('/app/state', {})[1]['mode'], 'none')
+        with patch.object(app, 'adresse') as adresse, patch.object(app.urllib.request, 'urlopen') as ouvrir:
+            for chemin in ('/api/info', '/api/screen', '/api/gen?f=0'):
+                relais.path = chemin
+                with patch.object(relais, 'json') as reponse:
+                    relais.traiter()
+                    reponse.assert_called_once_with(409, dict(error=app.DECONNECTE))
+            adresse.assert_not_called()
+            ouvrir.assert_not_called()
+        self.assertEqual(app.local('/app/connect', dict(mode='net', host='localhost'))[1]['mode'], 'net')
+
     def test_relais(self):
         maitre, esclave = os.openpty()
         self.addCleanup(os.close, maitre)
