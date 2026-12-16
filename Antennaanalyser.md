@@ -474,3 +474,15 @@ Nom facultatif avec date et heure automatiques. Cases par bande, 433,5 et 868 MH
 Le champ libre complète les cases (point-virgule ou espace entre fréquences, décimales avec virgule ou point).
 Stockage inchangé pour relire les séries 450/868. Voir [le guide RF](docs/RF-Diagnostics.md).
 Test navigateur mis à jour, à lancer. Aucun essai sur appareil.
+
+## 16 décembre 2026 — Connexion réseau ou USB (appli-ui)
+
+- Même relais et même interface. Choix mémorisé, options --ip et --usb, routes locales
+  /app/ports, /app/state et /app/connect. Voir docs/APPLI.md.
+- USB FS 2.4.2, macOS et Linux. Détection par identité USB, échanges AA-600 sérialisés.
+  Mesure avec sw0 et frx1 (deux réponses lues). Référence 50 Ω. Les autres onglets
+  nécessitent le réseau. La commande on reprend la dernière fréquence du générateur.
+- Tests sur pseudo-terminal et DSP réussis. Sur Mac, détection du Mini1300 confirmée.
+  Ouverture série et accès réseau bloqués dans l’environnement de test.
+  Reste à lancer le test navigateur étendu et à vérifier les échanges sur appareil et sous Linux.
+- Branche info-diag consultée pour le protocole. Intégration en attente.
