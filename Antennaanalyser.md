@@ -524,3 +524,8 @@ Test navigateur mis à jour, à lancer. Aucun essai sur appareil.
 - Bande configurée appliquée à l’API et aux corrections OSL. Indices et dimensions contrôlés au chargement SD. Moyennes communes à l’écran et à l’API (1, 3, 5, 7, 9, 11, 15).
 - Profil incompatible selon fmin, fmax ou n dans X.inf utilisable comme emplacement à recalibrer. Compatibilité conservée sans X.inf. Minimum de ROS recherché sur les mesures brutes affichées. Erreurs SD signalées pour la carte RF et INFO1300.TXT.
 - Compilation ARM et tests locaux DSP, indices OSL, moyennes, profils et écritures SD réussis. Trois avertissements LTO existants. Essais sur appareil à faire avec une copie de la SD. Version inchangée, aucun flash.
+
+### S&eacute;rie 3 : nettoyage
+
+- Revue D01 a D13. Retrait des fonctions sans appel, des anciens blocs en commentaire et du diagnostic Si5351 inactif. Le minimum de ROS reste calcule sur les mesures. Format SD et version inchanges.
+- Compilation ARM OK, de 866 728 a 866 688 octets. Trois avertissements LTO connus. Tests DSP locaux OK. Aucun flash ni essai sur appareil.
