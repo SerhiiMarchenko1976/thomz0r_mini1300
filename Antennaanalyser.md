@@ -467,3 +467,10 @@ Lecture de `Src/net/*` (Ethernet, LwIP, TCP 5025, API HTTP), shell NanoVNA, int�
 7. **Cosmétique** : réponse 400 « GET seulement » tronquée (longueur 13 au lieu de 14) ; commentaire « 2.0.1 » dans le script de lien ; câble accepté jusqu'à 100 000 cm par l'API et `cable` contre 3000 dans l'éditeur et le manuel.
 
 Vérifié sans problème : descripteurs Ethernet en SDRAM non cachée, zone de garde, primitives de dessin bornées, tailles des tampons écran/réponses, réentrance de NET_Poll, aucune interruption n'appelle Sleep ni le réseau.
+
+## 16 décembre 2026 — Appli, onglet RF Diagnostics
+
+Nom facultatif avec date et heure automatiques. Cases par bande, 433,5 et 868 MHz par défaut.
+Le champ libre complète les cases (point-virgule ou espace entre fréquences, décimales avec virgule ou point).
+Stockage inchangé pour relire les séries 450/868. Voir [le guide RF](docs/RF-Diagnostics.md).
+Test navigateur mis à jour, à lancer. Aucun essai sur appareil.
