@@ -16,5 +16,7 @@ and shows, at the bottom of the screen:
 The percentage is about how much to change the length of the radiating wire
 (a 1 % lower frequency means about 1 % too long). Change a little, wait for
 the next search, and start again. "Resonance below / above" means it is outside
-the +/-10 % window. "No clear dip" means no low SWR was found in the window.
+the scanned range, limited by the instrument band. The percentage shown at
+a band edge uses the actual range. "No clear dip" means the minimum SWR
+exceeds 8 or the smoothed SWR varies by less than 0.10. No advice is given.
 The search does not use the sign of X, which depends on the coax length.

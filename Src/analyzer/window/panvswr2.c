@@ -1816,6 +1816,7 @@ static uint32_t freqChg;
 #define TR_NODIP     8.f    //ROS minimum au-dessus : pas de résonance nette
 #define TR_PERIOD    4000   //ms entre deux recherches
 static uint32_t trF;        //fréquence de résonance trouvée (Hz), 0 = pas encore
+static float trDepth;       //Ecart du ROS sur le balayage large
 static float trSwr;         //ROS à la résonance
 static int trEdge;          //-1 : minimum au bord bas, +1 : au bord haut, 0 : dans la plage
 static uint32_t trTarget;   //fréquence visée lors de la recherche
@@ -1856,6 +1857,9 @@ static void TuneResonance(uint32_t f0)
     trEdge = (i == 0) ? -1 : (i == TR_NC - 1) ? 1 : 0;
     uint32_t fr = fa + step * i;
     trSwr = sw[i];
+    trDepth = 0.f;
+    for (int k = 0; k < TR_NC; k++)
+        trDepth = fmaxf(trDepth, sw[k] - trSwr);
     if (!trEdge)
     {
         //affinage : ± un pas grossier autour du minimum
@@ -1880,9 +1884,9 @@ static void DrawResonance(void)
         return;
     }
     float dev = ((float)trF / (float)trTarget - 1.f) * 100.f; //écart en %
-    if (trSwr > TR_NODIP && !trEdge)
+    if (trSwr > TR_NODIP || trDepth < 0.10f)
     {
-        sprintf(l, "No clear dip within +/-%.0f %%", TR_SPAN_PCT);
+        strcpy(l, "No clear dip");
         strcpy(r, "");
     }
     else
@@ -1902,7 +1906,7 @@ static void DrawResonance(void)
         {
             //la longueur électrique varie comme 1/f : résonance basse = antenne trop longue
             if (trEdge)
-                sprintf(r, "%s > %.0f %%", dev < 0 ? "SHORTEN" : "LENGTHEN", TR_SPAN_PCT);
+                sprintf(r, "%s > %.1f %%", trEdge < 0 ? "SHORTEN" : "LENGTHEN", fabsf(dev));
             else
                 sprintf(r, "%s ~%.1f %%", dev < 0 ? "SHORTEN" : "LENGTHEN", fabsf(dev));
             c = UI_WARN;

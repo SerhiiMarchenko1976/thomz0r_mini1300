@@ -16,5 +16,7 @@ de la fréquence et affiche en bas de l'écran :
 Le pourcentage indique de combien changer la longueur du brin rayonnant
 (fréquence 1 % trop basse = environ 1 % trop long). Couper un peu, attendre la
 recherche suivante, et recommencer. « Resonance below / above » : la résonance
-est hors de la fenêtre de +/-10 %. « No clear dip » : pas de ROS bas dans la fenêtre.
+est hors de la plage explorée, limitée par la bande de l’appareil. Le pourcentage
+au bord tient compte de cette limite. « No clear dip » apparaît sans conseil si
+le ROS minimum dépasse 8 ou si le ROS lissé varie de moins de 0,10.
 La recherche ne se fie pas au signe de X, qui dépend de la longueur du câble.
