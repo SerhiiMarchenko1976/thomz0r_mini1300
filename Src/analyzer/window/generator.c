@@ -34,7 +34,7 @@ static uint32_t redrawWindow = 0;
 static uint32_t redrawWindowCompl;
 static uint32_t fx = 14000000ul; //start frequency, in Hz
 static uint32_t fxkHz;//frequency, in kHz
-static BANDSPAN *pBs1;
+static BANDSPAN pBs1;
 static LCDPoint pt;
 static uint16_t Old_TimeFlag;
 static bool mod_AM, mod_FM ;
@@ -179,7 +179,7 @@ static void GENERATOR_SetFreq(void)
 //    while(TOUCH_IsPressed()); WK
     fx=CFG_GetParam(CFG_PARAM_GEN_F);
     fxkHz=fx/1000;
-    if (PanFreqWindow(&fxkHz, (BANDSPAN*)&pBs1))
+    if (PanFreqWindow(&fxkHz, &pBs1))
     {
         //Span or frequency has been changed
         CFG_SetParam(CFG_PARAM_GEN_F, fxkHz*1000);

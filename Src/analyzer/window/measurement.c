@@ -52,21 +52,13 @@ uint8_t seconds;// W.Kiefer
 static void ShowF()
 {
     char str[50];
-    uint8_t i,j;
     unsigned int freq=(unsigned int)(CFG_GetParam(CFG_PARAM_MEAS_F) / 1000);
     if(freqOld==freq) return;
     freqOld=freq;
-    sprintf(str, "F: %u MHz        ", freq);
-    if(freq>999){// WK
-        for(i=3;i<10;i++){
-            if(str[i]==' ') break;// search space before "kHz"
-        }
-        for(j=i+3;j>i-4;j--){
-           str[j+1]=str[j];
-        }
-        str[i-3]='.';
-        str[i+5]=0;
-    }
+    if(freq >= 1000)
+        sprintf(str, "F: %u.%03u MHz", freq / 1000, freq % 1000);
+    else
+        sprintf(str, "F: %u kHz", freq);
 
     LCD_FillRect(LCD_MakePoint(80, 35), LCD_MakePoint(214, 72), BackGrColor);
     FONT_Write(FONT_FRANBIG, LCD_RGB(255, 127, 39), BackGrColor, 0, 36, str);// WK
@@ -140,7 +132,7 @@ void DrawSmallSmith(int X0, int Y0, int R, float complex rx)
     //Draw mini-scan points
 uint32_t i;
 int x, y;
-float complex Gx;
+float complex Gx = 0.f + 0.fi;
     //SMITH_ResetStartPoint();// WK
 
    for (i = 0; i < 100; i++)

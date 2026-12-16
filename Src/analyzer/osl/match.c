@@ -14,6 +14,18 @@
 
 static int quadratic_equation(float a, float b, float c, float *pResult)
 {
+    if (fabsf(a) < 1e-7f)
+    {
+        if (fabsf(b) < 1e-7f)
+        {
+            pResult[0] = 0.f;
+            pResult[1] = 0.f;
+            return 0;
+        }
+        pResult[0] = -c / b;
+        pResult[1] = -c / b;
+        return 1;
+    }
     float d = b * b - 4 * a * c;
     if (d < 0)
     {
@@ -46,6 +58,17 @@ static void calc_hi(float R0, float complex ZL, MATCH_S *pResult)
 
     int solutions = quadratic_equation(a, b, c, xp);
     if(solutions==0) return;// no solutions
+    if(solutions==1)
+    {
+        float complex ZZ1 = ZL * (0.f + xp[0] * I) / (ZL + (0.f + xp[0] * I));
+        pResult[0].XS = -cimagf(ZZ1);
+        pResult[0].XPS = NAN;
+        pResult[0].XPL = xp[0];
+        pResult[1].XS = NAN;
+        pResult[1].XPS = NAN;
+        pResult[1].XPL = NAN;
+        return;
+    }
 
     //Found two impedances parallel to load
 
@@ -121,7 +144,8 @@ uint32_t MATCH_Calc(float complex ZL, MATCH_S *pResult)
         //Calc Lo-Z solutions here
         calc_lo(R0, ZL, pResult);
 
-        if ((crealf(ZL) + cimagf(ZL) * cimagf(ZL) / crealf(ZL)) > R0)
+        float Rl = crealf(ZL);
+        if (Rl > 1e-4f && (Rl + cimagf(ZL) * cimagf(ZL) / Rl) > R0)
         {// Two more Hi-Z solutions exist
             calc_hi(R0, ZL, &pResult[2]);
             return 4;
@@ -136,7 +160,7 @@ uint32_t MATCH_Calc(float complex ZL, MATCH_S *pResult)
 
 void MATCH_XtoStr(uint32_t FHz, float X, char* str)
 {
-    if (isnanf(X))
+    if (isnanf(X) || FHz == 0)
     {
         strcpy(str, " --- ");
         return;

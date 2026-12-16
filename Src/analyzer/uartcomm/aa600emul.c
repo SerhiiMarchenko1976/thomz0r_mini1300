@@ -494,7 +494,7 @@ static void PROTOCOL_HandleChan(void)
             return;
         }
         if (_fSweep / 2 > _fCenter)
-            fint = 10;
+            fint = BAND_FMIN;
         else
             fint = _fCenter - _fSweep / 2;
         fstep = _fSweep / steps;

@@ -139,7 +139,7 @@ static int usb_intro(void)
         while (TOUCH_IsPressed()) Sleep(10);
         if (pt.y < 236)
             continue;
-        if (pt.x < 76)
+        if (pt.x < 120)
             return 0;
         if (pt.x >= 330)
             return 1;
@@ -441,7 +441,7 @@ uint8_t TestDate(void){
 int dd,mm,yyyy,hh,mi;
 char txt[10], txt1[5];
 
-    if((date<=19800101)||(date>20803112))return 7;
+    if((date<=19800101)||(date>20801231))return 7;
     sprintf(txt, "%08u", date);// date
     dd=atoi(&txt[6]);
     if((dd==0)||(dd>31)) return 1;// day false
@@ -449,11 +449,11 @@ char txt[10], txt1[5];
     txt1[2]=0;
     mm=atoi(txt1);
     if((mm==0)||(mm>12))  return 2;// month false
-    strncpy(txt1,&txt[4],4);// test month 0..12
+    strncpy(txt1,&txt[0],4);// test year
     txt1[4]=0;
     yyyy=atoi(txt1);
     if(mm==2){
-        if((yyyy%4==0)&&(yyyy%100!=0)){// leap-year ?
+        if(((yyyy%4==0)&&(yyyy%100!=0))||(yyyy%400==0)){// leap-year ?
             if(dd>29) return 3;
         }
         else if(dd>28) return 4;
@@ -464,8 +464,10 @@ char txt[10], txt1[5];
         case 9:
         case 11:
             if(dd>30) return 5;
+            break;
         default:
             if(dd>31) return 6;
+            break;
     }
     return 0;
 }

@@ -1008,7 +1008,14 @@ static float complex OSL_CorrectG(uint32_t fhz, float complex gMeasured)
         oslData = osl_data[i];
         k=1;
     }
-    if ((i == 0)&&(k==0))
+    int nEntries = (int)OSL_NUM_VALID_ENTRIES;
+    if (i >= nEntries)
+        i = nEntries - 1;
+    if (i >= nEntries - 1 && k == 0)
+    {
+        oslData = osl_data[nEntries - 1];
+    }
+    else if ((i == 0)&&(k==0))
     {//Corner case. Linearly interpolate two OSL factors for two nearby records
      //(there is no third point for this interval)
         float prop = ((float)(fhz - BAND_FMIN)) / (float)(OSL_SMALL_SCAN_STEP); //proportion
@@ -1019,16 +1026,9 @@ static float complex OSL_CorrectG(uint32_t fhz, float complex gMeasured)
     else if (k==0)
     {//We have three OSL points near fhz, thus using parabolic interpolation
         float f1, f2, f3;
-        if(i<= MID_IDX){
-            f1 = (i - 1) * (float)OSL_SMALL_SCAN_STEP + (float)(BAND_FMIN);
-            f2 = i * (float)OSL_SMALL_SCAN_STEP + (float)(BAND_FMIN);
-            f3 = (i + 1) * (float)OSL_SMALL_SCAN_STEP + (float)(BAND_FMIN);
-        }
-        else{
-            f1 = (i - MID_IDX-1) * (float)OSL_SCAN_STEP + (float)(OSL_FREQUENCY_BORDER);
-            f2 = (i - MID_IDX) * (float)OSL_SCAN_STEP + (float)(OSL_FREQUENCY_BORDER);
-            f3 = (i - MID_IDX+1) * (float)OSL_SCAN_STEP + (float)(OSL_FREQUENCY_BORDER);
-        }
+        f1 = (float)OSL_GetCalFreqByIdx(i - 1);
+        f2 = (float)OSL_GetCalFreqByIdx(i);
+        f3 = (float)OSL_GetCalFreqByIdx(i + 1);
         oslData.e00 = OSL_ParabolicInterpolation(osl_data[i-1].e00, osl_data[i].e00, osl_data[i+1].e00,
                                              f1, f2, f3, (float)(fhz));
         oslData.e11 = OSL_ParabolicInterpolation(osl_data[i-1].e11, osl_data[i].e11, osl_data[i+1].e11,

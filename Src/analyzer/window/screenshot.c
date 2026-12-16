@@ -139,7 +139,8 @@ uint8_t* OutBuf=0;
             result1=lodepng_decode24(&OutBuf, &w, &h, bmpFileBuffer, fo.fsize);
             f_close(&fo);
             if(result1==0){
-               PixPict((480-w)/2,(272-h)/2,&OutBuf[0]);
+               if (w <= 480 && h <= 272)
+                   PixPict((480-w)/2,(272-h)/2,&OutBuf[0]);
                //lodepng_free(OutBuf);
                lodepng_free((void*) &OutBuf[0]);   //changed by wk
             }

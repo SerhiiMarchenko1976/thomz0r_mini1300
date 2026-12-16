@@ -530,8 +530,8 @@ void CFG_Init(void)
     }
 
     if ((CFG_GetParam(CFG_PARAM_BAND_FMIN) >= 500000ul)) CFG_SetParam(CFG_PARAM_BAND_FMIN, 500000ul);
-    if ((CFG_GetParam(CFG_PARAM_BAND_FMAX) <= BAND_FMIN) || (CFG_GetParam(CFG_PARAM_BAND_FMAX) % 1000000 != 0))
-        CFG_SetParam(CFG_PARAM_BAND_FMAX, 150000000ul);
+    if ((CFG_GetParam(CFG_PARAM_BAND_FMAX) < 150000000ul) || (CFG_GetParam(CFG_PARAM_BAND_FMAX) % 1000000 != 0))
+        CFG_SetParam(CFG_PARAM_BAND_FMAX, 1300000000ul);
     if (CFG_GetParam(CFG_PARAM_TDR_VF) < 1 || CFG_GetParam(CFG_PARAM_TDR_VF) > 100)
         CFG_SetParam(CFG_PARAM_TDR_VF, 66);
 

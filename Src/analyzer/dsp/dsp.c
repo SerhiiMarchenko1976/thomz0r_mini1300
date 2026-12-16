@@ -534,7 +534,7 @@ void DSP_MeasureTrack(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeas
         res_i = DSP_FFT(0); //Input //TILE:0.3Sec
         //res_v = DSP_FFT(1); //Output
 
-        mag_v_buf[i] = crealf(res_v);
+        //mag_v_buf[i] = crealf(res_v);
         mag_i_buf[i] = crealf(res_i);
         //pdif = cimagf(res_i) - cimagf(res_v);
         //Correct phase difference quadrant

@@ -198,7 +198,7 @@ static void install_screen(void)
             continue;
         while (TOUCH_IsPressed())
             Sleep(10);
-        if (pt.y >= BTN_Y && pt.x < 76)
+        if (pt.y >= BTN_Y && pt.x < 120)
             return;
     }
 }
