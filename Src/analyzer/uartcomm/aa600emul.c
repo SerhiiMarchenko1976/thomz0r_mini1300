@@ -233,6 +233,8 @@ static void nv_scan(uint32_t mask)
         {
             strcat(line, "\r\n");
             nv_put(line);
+            if (io == &chanUsb && CDCSER_OutputStopped())
+                return;
         }
     }
 }
@@ -393,6 +395,8 @@ static void PROTOCOL_HandleChan(void)
 {
     if (!PROTOCOL_RxCmd())
         return;
+    if (io == &chanUsb)
+        CDCSER_BeginCommand();
     //Command received
     rxstr_p = _trim(rxstr);
     strlwr(rxstr_p);
@@ -527,6 +531,8 @@ static void PROTOCOL_HandleChan(void)
                 Sleep(0); //prevent overwriting the data being transmitted
             sprintf(txstr, "%.6f,%.2f,%.2f\r", ((float)fint) / 1000000., crealf(rx), cimagf(rx));
             AAUART_PutString(txstr);
+            if (io == &chanUsb && CDCSER_OutputStopped())
+                return;
             fint += fstep;
         }
         AAUART_PutString(OK);

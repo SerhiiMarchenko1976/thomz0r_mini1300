@@ -137,14 +137,22 @@ static void kick_tx(USBD_HandleTypeDef *pdev)
     USBD_LL_Transmit(pdev, EP_IN, txpkt, n);
 }
 
+//Appel dans l'interruption USB ou sous IRQ USB masquée.
+static void reset_queues(void)
+{
+    rxh = rxt = txh = txt = 0;
+    txBusy = lastLen = 0;
+}
+
+static int outputStopped;
+
 static uint8_t c_init(USBD_HandleTypeDef *pdev, uint8_t cfgidx)
 {
     (void)cfgidx;
     USBD_LL_OpenEP(pdev, EP_IN, USBD_EP_TYPE_BULK, PKT);
     USBD_LL_OpenEP(pdev, EP_OUT, USBD_EP_TYPE_BULK, PKT);
     USBD_LL_OpenEP(pdev, EP_CMD, USBD_EP_TYPE_INTR, 8);
-    txBusy = 0;
-    lastLen = 0;
+    reset_queues();
     arm_rx(pdev);
     return USBD_OK;
 }
@@ -155,8 +163,8 @@ static uint8_t c_deinit(USBD_HandleTypeDef *pdev, uint8_t cfgidx)
     USBD_LL_CloseEP(pdev, EP_IN);
     USBD_LL_CloseEP(pdev, EP_OUT);
     USBD_LL_CloseEP(pdev, EP_CMD);
-    txBusy = 0;
-    dtr = 0;
+    reset_queues();
+    rxPaused = newClient = dtr = 0;
     return USBD_OK;
 }
 
@@ -177,10 +185,14 @@ static uint8_t c_setup(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef *req)
         case 0x22: /* SET_CONTROL_LINE_STATE : bit 0 = DTR (port ouvert) */
         {
             int d = req->wValue & 1;
-            if (d && !dtr)
-            {   /* nouveau client : file de réception vidée, protocole remis à zéro */
-                rxh = rxt = 0;
-                newClient = 1;
+            if (d != dtr)
+            {
+                if (txBusy)
+                    USBD_LL_FlushEP(pdev, EP_IN);
+                reset_queues();
+                if (rxPaused)
+                    arm_rx(pdev);
+                newClient = d;
             }
             dtr = d;
             break;
@@ -250,62 +262,71 @@ void CDCSER_Init(void)
 
 int CDCSER_IsConnected(void)
 {
-    return started && hUsbFS.dev_state == USBD_STATE_CONFIGURED;
+    return started && hUsbFS.dev_state == USBD_STATE_CONFIGURED; /* sans DTR : certains logiciels ne le lèvent pas */
 }
 
 int CDCSER_TakeNewClient(void)
 {
+    HAL_NVIC_DisableIRQ(OTG_FS_IRQn);
     int n = newClient;
     newClient = 0;
+    HAL_NVIC_EnableIRQ(OTG_FS_IRQn);
     return n;
 }
 
 int CDCSER_Available(void)
 {
-    return rxh != rxt;
+    return !newClient && rxh != rxt;
 }
 
 int CDCSER_Getchar(void)
 {
-    if (rxh == rxt)
-        return -1;
-    int c = rxq[rxt];
-    rxt = (rxt + 1) % RXQ;
-    if (rxPaused && rx_room() >= PKT)
+    int c = -1;
+    HAL_NVIC_DisableIRQ(OTG_FS_IRQn);
+    if (CDCSER_Available())
     {
-        HAL_NVIC_DisableIRQ(OTG_FS_IRQn);
-        if (rxPaused)
+        c = rxq[rxt];
+        rxt = (rxt + 1) % RXQ;
+        if (rxPaused && rx_room() >= PKT)
             arm_rx(&hUsbFS);
-        HAL_NVIC_EnableIRQ(OTG_FS_IRQn);
     }
+    HAL_NVIC_EnableIRQ(OTG_FS_IRQn);
     return c;
+}
+
+void CDCSER_BeginCommand(void)
+{
+    outputStopped = 0;
+}
+
+int CDCSER_OutputStopped(void)
+{
+    return outputStopped || newClient || !CDCSER_IsConnected();
 }
 
 void CDCSER_PutString(const char *s)
 {
     uint32_t t0 = HAL_GetTick();
-    while (*s && CDCSER_IsConnected())
+    while (*s && !CDCSER_OutputStopped())
     {
-        uint32_t h = (txh + 1) % TXQ;
-        if (h == txt)
-        {   /* file pleine : on attend que l'ordinateur lise, 1 s au plus (port fermé) */
-            HAL_NVIC_DisableIRQ(OTG_FS_IRQn);
+        HAL_NVIC_DisableIRQ(OTG_FS_IRQn);
+        if (!CDCSER_OutputStopped())
+        {
+            while (*s && (txh + 1) % TXQ != txt)
+            {
+                txq[txh] = (uint8_t)*s++;
+                txh = (txh + 1) % TXQ;
+                t0 = HAL_GetTick();
+            }
             kick_tx(&hUsbFS);
-            HAL_NVIC_EnableIRQ(OTG_FS_IRQn);
-            if (HAL_GetTick() - t0 > 1000)
+            if (*s && HAL_GetTick() - t0 >= 1000)
             {
                 txh = txt = 0;
-                return;
+                outputStopped = 1;
             }
-            continue;
         }
-        txq[txh] = (uint8_t)*s++;
-        txh = h;
-        t0 = HAL_GetTick();
+        HAL_NVIC_EnableIRQ(OTG_FS_IRQn);
     }
-    HAL_NVIC_DisableIRQ(OTG_FS_IRQn);
-    kick_tx(&hUsbFS);
-    HAL_NVIC_EnableIRQ(OTG_FS_IRQn);
 }
 
 uint32_t CDCSER_IsBusy(void)

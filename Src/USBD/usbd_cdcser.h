@@ -7,6 +7,8 @@ int CDCSER_IsConnected(void);
 int CDCSER_TakeNewClient(void);
 int CDCSER_Available(void);
 int CDCSER_Getchar(void);
+void CDCSER_BeginCommand(void);
+int CDCSER_OutputStopped(void);
 void CDCSER_PutString(const char *s);
 uint32_t CDCSER_IsBusy(void);
 #endif
