@@ -1,4 +1,18 @@
 #include "config.h"
+#include "panvswr2.h"
+#include "oslfile.h"
+
+static const int32_t scanCounts[] = {1, 3, 5, 7, 9, 11, 15};
+#define SCAN_COUNT (sizeof(scanCounts) / sizeof(scanCounts[0]))
+
+bool CFG_ValidScans(uint32_t n)
+{
+    for (unsigned i = 0; i < SCAN_COUNT; ++i)
+        if (n == (uint32_t)scanCounts[i])
+            return true;
+    return false;
+}
+
 #include "help.h" //2.3
 #include "uitheme.h"
 #include "ff.h"
@@ -185,24 +199,24 @@ static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_ch_descr_table[] =
     {
         .id = CFG_PARAM_OSL_NSCANS,
         .idstring = "OSL_NSCANS",
-        .nvalues = 7,
-        .values = CFG_IARR(1, 3, 5, 7, 9, 11, 15),
+        .nvalues = SCAN_COUNT,
+        .values = scanCounts,
         .type = CFG_PARAM_T_U32,
         .dstring = "Number of scans to average during OSL calibration at each F"
     },
     {
         .id = CFG_PARAM_MEAS_NSCANS,
         .idstring = "MEAS_NSCANS",
-        .nvalues = 7,
-        .values = CFG_IARR(1, 3, 5, 7, 9, 11, 15),
+        .nvalues = SCAN_COUNT,
+        .values = scanCounts,
         .type = CFG_PARAM_T_U32,
         .dstring = "Number of scans to average in measurement window"
     },
     {
         .id = CFG_PARAM_PAN_NSCANS,
         .idstring = "PAN_NSCANS",
-        .nvalues = 7,
-        .values = CFG_IARR(1, 3, 5, 7, 9, 11, 15),
+        .nvalues = SCAN_COUNT,
+        .values = scanCounts,
         .type = CFG_PARAM_T_U32,
         .dstring = "Number of scans to average in panoramic window"
     },
@@ -370,7 +384,7 @@ void CFG_Init_additions(void){// wk 21.01.2019
     CFG_SetParam(CFG_PARAM_SI5351_CAPS, 3);
     CFG_SetParam(CFG_PARAM_TDR_VF, 66);
     CFG_SetParam(CFG_PARAM_MULTI_F1, 3600000);
-    CFG_SetParam(CFG_PARAM_MULTI_BW1, 100000);
+    CFG_SetParam(CFG_PARAM_MULTI_BW1, BS100);
     CFG_SetParam(CFG_PARAM_Volt_max_Display, 4200); //2.3 : 4,20 V (Li-ion chargé)
     CFG_SetParam(CFG_PARAM_Volt_min_Display, 3300); //2.4 : LiPo vide vers 3,3 V (était 3,10)
     CFG_SetParam(CFG_PARAM_Daylight,0);              // Daylight (1)  Inhouse  (0)
@@ -437,7 +451,7 @@ void CFG_Init(void)
 
     //Added by wk 2019
     CFG_SetParam(CFG_PARAM_MULTI_F1, 3600);
-    CFG_SetParam(CFG_PARAM_MULTI_BW1, 100000);
+    CFG_SetParam(CFG_PARAM_MULTI_BW1, BS100);
 
 
     //Added by KD8CEC
@@ -451,16 +465,16 @@ void CFG_Init(void)
     CFG_SetParam(CFG_PARAM_MULTI_ANT, 0);       //Default Antenna Index is 0
 
     CFG_SetParam(CFG_PARAM_MULTI_2F1, 14000);
-    CFG_SetParam(CFG_PARAM_MULTI_2BW1, 100000);
+    CFG_SetParam(CFG_PARAM_MULTI_2BW1, BS100);
 
     CFG_SetParam(CFG_PARAM_MULTI_3F1, 14000);
-    CFG_SetParam(CFG_PARAM_MULTI_3BW1, 100000);
+    CFG_SetParam(CFG_PARAM_MULTI_3BW1, BS100);
 
     CFG_SetParam(CFG_PARAM_MULTI_4F1, 14000);
-    CFG_SetParam(CFG_PARAM_MULTI_4BW1, 100000);
+    CFG_SetParam(CFG_PARAM_MULTI_4BW1, BS100);
 
     CFG_SetParam(CFG_PARAM_MULTI_5F1, 14000);
-    CFG_SetParam(CFG_PARAM_MULTI_5BW1, 100000);
+    CFG_SetParam(CFG_PARAM_MULTI_5BW1, BS100);
 
     CFG_SetParam(CFG_PARAM_PAN_AUTOSPEED, 8);
     CFG_SetParam(CFG_PARAM_S21_AUTOSPEED, 8);
@@ -482,53 +496,60 @@ void CFG_Init(void)
     res = f_stat(g_cfg_fpath, &finfo);
     if (FR_NOT_ENABLED == res || FR_NOT_READY == res)
         CRASH("No SD card");
-    if (FR_OK == res)
+    if (res == FR_NO_FILE || res == FR_NO_PATH)
     {
-        //Configuration file has been found on the SD card
-        if (0 == finfo.fsize)
-        {
-            //Configuration file is empty - flush default configuration to it
-            CFG_Flush();
-        }
-        //Open configuration file for reading
-        res = f_open(&fo, g_cfg_fpath, FA_READ);
-        if (finfo.fsize < sizeof(g_cfg_array))
-        {
-            //The configuration file on the SD card is smaller than configuration structure
-            //Read partially
-            UINT br;
-            f_read(&fo, g_cfg_array, finfo.fsize, &br);
-            f_close(&fo);
-            //Replace configuration version to current
-            CFG_SetParam(CFG_PARAM_VERSION, *(uint32_t*)AAVERSION);
-            //And write extended file
-            CFG_Flush();
-        }
-        else
-        {
-            //The configuration file on the SD card is equal or bigger in size than configuration structure
-            //Read the whole structure
-            UINT br;
-            f_read(&fo, g_cfg_array, sizeof(g_cfg_array), &br);
-            f_close(&fo);
-            //Replace configuration version to current, but don't flush it
-            CFG_SetParam(CFG_PARAM_VERSION, *(uint32_t*)AAVERSION);
-        }
-
-    }
-    else
-    {
-        //Configuration file has not been found on the SD card
-        res = f_mkdir(g_aa_dir);
-        res = f_mkdir(g_cfg_dir);
+        f_mkdir(g_aa_dir);
+        f_mkdir(g_cfg_dir);
         CFG_Flush();
         return;
     }
-    //Verify critical parameters
+    if (res != FR_OK || f_open(&fo, g_cfg_fpath, FA_READ) != FR_OK)
+        return;
+
+    // Fichier ancien ou tronque : ne lire que les mots complets.
+    UINT size = finfo.fsize < sizeof(g_cfg_array) ? finfo.fsize : sizeof(g_cfg_array);
+    size -= size % sizeof(g_cfg_array[0]);
+    UINT br = 0;
+    res = f_read(&fo, g_cfg_array, size, &br);
+    if (f_close(&fo) != FR_OK || res != FR_OK || br != size)
+    {
+        memcpy(g_cfg_array, g_cfg_def, sizeof(g_cfg_array));
+        return;
+    }
+    CFG_SetParam(CFG_PARAM_VERSION, *(uint32_t*)AAVERSION);
+    if (CFG_GetParam(CFG_PARAM_COM_PORT) != COM1 && CFG_GetParam(CFG_PARAM_COM_PORT) != COM2)
+        CFG_SetParam(CFG_PARAM_COM_PORT, COM1);
+    if (CFG_GetParam(CFG_PARAM_SYNTH_TYPE) > CFG_SYNTH_SI5338A)
+        CFG_SetParam(CFG_PARAM_SYNTH_TYPE, CFG_SYNTH_SI5351);
+    if (CFG_GetParam(CFG_PARAM_BAND_FMAX) > MAX_BAND_FREQ)
+        CFG_SetParam(CFG_PARAM_BAND_FMAX, MAX_BAND_FREQ);
+    if (CFG_GetParam(CFG_PARAM_S21_SPAN) > BS1000M)
+        CFG_SetParam(CFG_PARAM_S21_SPAN, BS400);
+    if (CFG_GetParam(CFG_PARAM_PAN_SPAN) > BS1000M)
+        CFG_SetParam(CFG_PARAM_PAN_SPAN, BS400);
+    static const CFG_PARAM_t widths[] = {
+        CFG_PARAM_MULTI_BW1, CFG_PARAM_MULTI_2BW1, CFG_PARAM_MULTI_3BW1,
+        CFG_PARAM_MULTI_4BW1, CFG_PARAM_MULTI_5BW1
+    };
+    for (unsigned group = 0; group < sizeof(widths) / sizeof(widths[0]); ++group)
+        for (unsigned j = 0; j < 5; ++j)
+            if (CFG_GetParam(widths[group] + j) > BS1000M)
+                CFG_SetParam(widths[group] + j, BS100);
+    if (CFG_GetParam(CFG_PARAM_MULTI_ANT) >= 5)
+        CFG_SetParam(CFG_PARAM_MULTI_ANT, 0);
+    if (CFG_GetParam(CFG_PARAM_LC_INDEX) >= 6)
+        CFG_SetParam(CFG_PARAM_LC_INDEX, 3);
+    if (CFG_GetParam(CFG_PARAM_LC_OSL_SELECTED) >= 26)
+        CFG_SetParam(CFG_PARAM_LC_OSL_SELECTED, 0);
+    if (CFG_GetParam(CFG_PARAM_OSL_SELECTED) >= 16)
+        CFG_SetParam(CFG_PARAM_OSL_SELECTED, UINT32_MAX);
+    for (CFG_PARAM_t p = CFG_PARAM_OSL_NSCANS; p <= CFG_PARAM_PAN_NSCANS; ++p)
+        if (!CFG_ValidScans(CFG_GetParam(p)))
+            CFG_SetParam(p, 1);
+
     if (CFG_SYNTH_SI5351 == CFG_GetParam(CFG_PARAM_SYNTH_TYPE))
     {
-        if (CFG_GetParam(CFG_PARAM_BAND_FMAX) > MAX_BAND_FREQ)
-            CFG_SetParam(CFG_PARAM_BAND_FMAX, MAX_BAND_FREQ);
+
         if (CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ) != 160000000ul
             && CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ) != 200000000ul
             && CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ) != 260000000ul
@@ -538,9 +559,13 @@ void CFG_Init(void)
             CFG_SetParam(CFG_PARAM_SI5351_MAX_FREQ, 160000000ul);
     }
 
-    if ((CFG_GetParam(CFG_PARAM_BAND_FMIN) >= 500000ul)) CFG_SetParam(CFG_PARAM_BAND_FMIN, 500000ul);
+    uint32_t low = CFG_GetParam(CFG_PARAM_BAND_FMIN);
+    if (low < BAND_FMIN || low > 500000ul || low % 100000ul)
+        CFG_SetParam(CFG_PARAM_BAND_FMIN, BAND_FMIN);
     if ((CFG_GetParam(CFG_PARAM_BAND_FMAX) < 150000000ul) || (CFG_GetParam(CFG_PARAM_BAND_FMAX) % 1000000 != 0))
         CFG_SetParam(CFG_PARAM_BAND_FMAX, 1300000000ul);
+    if (!OSL_BandFits())
+        CFG_SetParam(CFG_PARAM_BAND_FMAX, MAX_BAND_FREQ);
     if (CFG_GetParam(CFG_PARAM_TDR_VF) < 1 || CFG_GetParam(CFG_PARAM_TDR_VF) > 100)
         CFG_SetParam(CFG_PARAM_TDR_VF, 66);
 
@@ -551,6 +576,8 @@ void CFG_Init(void)
         CFG_SetParam(CFG_PARAM_S21_AUTOSPEED, 8);
     if (CFG_GetParam(CFG_PARAM_S21_ATTEN) > 60)
         CFG_SetParam(CFG_PARAM_S21_ATTEN, 0);
+    if (size < sizeof(g_cfg_array))
+        CFG_Flush();
 }
 
 uint32_t CFG_GetParam(CFG_PARAM_t param)

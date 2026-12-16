@@ -200,6 +200,7 @@ extern  uint32_t Color4;
 extern void SetColours();
 
 void CFG_Init(void);
+bool CFG_ValidScans(uint32_t n);
 uint32_t CFG_GetParam(CFG_PARAM_t param);
 void CFG_SetParam(CFG_PARAM_t param, uint32_t value);
 void CFG_Flush(void);
