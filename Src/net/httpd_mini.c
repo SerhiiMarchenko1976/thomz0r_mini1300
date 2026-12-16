@@ -49,7 +49,7 @@ extern void Sleep(uint32_t);
 extern uint32_t NET_MaxGap;
 
 typedef enum { ST_FREE = 0, ST_READ, ST_JOB, ST_SEND, ST_CLOSING } SLOT_STATE;
-typedef enum { JOB_NONE = 0, JOB_SWEEP, JOB_MEASURE, JOB_GEN, JOB_CONFIG, JOB_AUDIO, JOB_CAL, JOB_FILE, JOB_SDPUT } JOB_KIND;
+typedef enum { JOB_NONE = 0, JOB_SWEEP, JOB_MEASURE, JOB_RF, JOB_GEN, JOB_CONFIG, JOB_AUDIO, JOB_CAL, JOB_FILE, JOB_SDPUT } JOB_KIND;
 
 typedef struct
 {
@@ -377,6 +377,21 @@ static void handle_request(SLOT *s)
         k = JOB_MEASURE;
         s->a1 = q_u32(query, "f", 14000000);
     }
+    else if (strcmp(path, "/api/rf") == 0)
+    {
+        char mode[8], freq[12];
+        k = JOB_RF;
+        s->a1 = 0;
+        if (q_get(query, "f", freq, sizeof(freq)) && strlen(freq) <= 10 &&
+            strspn(freq, "0123456789") == strlen(freq) &&
+            (strlen(freq) < 10 || strcmp(freq, "4294967295") <= 0) && /* pas de débordement en 32 bits */
+            q_get(query, "mode", mode, sizeof(mode)) &&
+            (!strcmp(mode, "off") || !strcmp(mode, "on")))
+        {
+            s->a1 = q_u32(query, "f", 0);
+            s->a2 = !strcmp(mode, "on");
+        }
+    }
     else if (strcmp(path, "/api/gen") == 0)
     {
         k = JOB_GEN;
@@ -628,6 +643,46 @@ static void run_job(SLOT *s)
         float complex z = DSP_MeasuredZ();
         n = snprintf(b, BODY_MAX, "{\"f\":%lu,\"r\":%.3f,\"x\":%.3f,\"r0\":%lu}", (unsigned long)f,
                      crealf(z), cimagf(z), (unsigned long)CFG_GetParam(CFG_PARAM_R0));
+        break;
+    }
+    case JOB_RF:
+    {
+        uint32_t f = s->a1;
+        if (f < BAND_FMIN || f > CFG_GetParam(CFG_PARAM_BAND_FMAX))
+        {
+            n = -snprintf(b, BODY_MAX, "{\"error\":\"mode on/off ou frequence invalide\"}");
+            break;
+        }
+        unsigned div = GEN_TuneDiagnostic(f, s->a2);
+        unsigned long att = CFG_GetParam(CFG_PARAM_LIN_ATTENUATION);
+        DSP_Sample(); // discard settling frame
+        if (s->a2)
+        {
+            DSP_RX raw = DSP_DiagnosticZ(0); // reuse tuned frequency
+            DSP_RX z = DSP_MeasuredZ();
+            GEN_SetMeasurementFreq(0);
+            if (!isfinite(crealf(raw)) || !isfinite(cimagf(raw)) ||
+                !isfinite(crealf(z)) || !isfinite(cimagf(z)))
+            {
+                n = -snprintf(b, BODY_MAX, "{\"error\":\"mesure invalide\"}");
+                break;
+            }
+            n = snprintf(b, BODY_MAX, "{\"f\":%lu,\"rawR\":%.6f,\"rawX\":%.6f,"
+                         "\"r\":%.6f,\"x\":%.6f,\"hw\":%d,\"osl\":%d,\"div\":%u,\"att\":%lu}",
+                         (unsigned long)f, crealf(raw), cimagf(raw), crealf(z), cimagf(z),
+                         !!OSL_IsErrCorrLoaded(), !!OSL_IsSelectedValid(), div, att);
+        }
+        else
+        {
+            DSP_Noise d[2];
+            DSP_DiagnosticNoise(d);
+            GEN_SetMeasurementFreq(0);
+            n = snprintf(b, BODY_MAX, "{\"f\":%lu,\"rmsI\":%.5f,\"peakI\":%.5f,"
+                         "\"hzI\":%.2f,\"ifI\":%.5f,\"rmsV\":%.5f,\"peakV\":%.5f,"
+                         "\"hzV\":%.2f,\"ifV\":%.5f,\"div\":%u,\"att\":%lu}",
+                         (unsigned long)f, d[0].rms, d[0].peak, d[0].peakHz, d[0].band,
+                         d[1].rms, d[1].peak, d[1].peakHz, d[1].band, div, att);
+        }
         break;
     }
     case JOB_GEN:

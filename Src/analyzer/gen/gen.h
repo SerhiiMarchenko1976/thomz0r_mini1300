@@ -10,6 +10,8 @@ extern "C" {
 void GEN_Init(void);
 void GEN_SetMeasurementFreq(uint32_t fhz);
 uint32_t GEN_GetLastFreq(void);
+unsigned GEN_TuneDiagnostic(uint32_t f, int excite);
+
 void GEN_SetLOFreq(uint32_t frqu1);// ** WK **
 void GEN_SetF0Freq(uint32_t frqu1);// ** WK **
 

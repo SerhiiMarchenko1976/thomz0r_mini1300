@@ -151,6 +151,21 @@ void GEN_SetTXFreq(uint32_t fhz)
     //Sleep(0);// was 2 WK
 }
 
+unsigned GEN_TuneDiagnostic(uint32_t f, int excite)
+{
+    // Select the harmonic from f, even when f-IF crosses a boundary.
+    uint32_t limit = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
+    unsigned div = 1;
+    if (CFG_GetParam(CFG_PARAM_SYNTH_TYPE) == CFG_SYNTH_SI5351)
+        div = f > 3*limit ? 5 : f > limit ? 3 : 1;
+    gen.Off();
+    if (excite)
+        GEN_SetMeasurementFreq(f);
+    else
+        gen.SetLO((f - DSP_GetIF()) / div);
+    return div;
+}
+
 void GEN_SetLOFreq(uint32_t frqu1){// ** WK ** 02.04.2018
 
 if (frqu1 > 3*CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ))

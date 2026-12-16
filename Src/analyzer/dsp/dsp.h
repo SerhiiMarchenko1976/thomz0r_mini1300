@@ -21,6 +21,13 @@ typedef float complex DSP_RX;
 void DSP_Init(void);
 
 void DSP_Measure(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeasurements);
+typedef struct {
+    float rms, peak, peakHz, band;
+} DSP_Noise;
+
+DSP_RX DSP_DiagnosticZ(uint32_t f);
+void DSP_DiagnosticNoise(DSP_Noise channels[2]);
+
 void DSP_Measure2(void);
 
 DSP_RX DSP_MeasuredZ(void);

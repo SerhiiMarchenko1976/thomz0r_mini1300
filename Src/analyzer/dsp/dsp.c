@@ -309,7 +309,7 @@ REMEASURE:
 //Set frequency, run measurement sampling and calculate phase, magnitude ratio
 //and Z from sampled data, applying hardware error correction and OSL correction
 //if requested. Note that clock source remains turned on after the measurement!
-void DSP_Measure(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeasurements)
+static void measure_point(DSP_RX *raw, uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeasurements)
 {
     float mag_v = 0.0f;
     float mag_i = 0.0f;
@@ -378,6 +378,8 @@ REMEASURE:
     }
 
     magdif = mag_v / _nonz(mag_i);
+    if (raw)
+        *raw = DSP_CalcR() + DSP_CalcX() * I;
     if (applyErrCorr)
         OSL_CorrectErr(freqHz, &magdif, &phdif);
 
@@ -398,6 +400,52 @@ REMEASURE:
 
 
 //Set frequency, run measurement sampling and calculate phase, magnitude ratio
+void DSP_Measure(uint32_t f, int hw, int osl, int scans)
+{
+    measure_point(NULL, f, hw, osl, scans);
+}
+
+// Return uncorrected Z from the very same frame as DSP_MeasuredZ().
+DSP_RX DSP_DiagnosticZ(uint32_t f)
+{
+    DSP_RX raw = 0;
+    measure_point(&raw, f, 1, 1, 1);
+    return raw;
+}
+
+// I then V. Match the exact interleaved sample range used by DSP_FFT.
+void DSP_DiagnosticNoise(DSP_Noise channels[2])
+{
+    DSP_Sample();
+    for (int c = 0; c < 2; ++c)
+    {
+        DSP_Noise *d = &channels[c];
+        float mean = 0, power = 0;
+        const int16_t *x = audioBuf + NDUMMY + c;
+        for (int i = 0; i < NSAMPLES; ++i)
+            mean += x[2*i];
+        mean /= NSAMPLES;
+        for (int i = 0; i < NSAMPLES; ++i)
+        {
+            float ac = x[2*i] - mean;
+            power += ac * ac;
+        }
+        d->rms = sqrtf(power / NSAMPLES);
+        d->band = crealf(DSP_FFT(c));
+        // Exclude DC and its Blackman main lobe.
+        int bin = 3;
+        float maxPower = 0;
+        for (int i = 3; i < NSAMPLES/2; ++i)
+        {
+            float re = crealf(prfft[i]), im = cimagf(prfft[i]);
+            float p = re*re + im*im;
+            if (p > maxPower) { maxPower = p; bin = i; }
+        }
+        d->peak = sqrtf(maxPower) / (NSAMPLES/2);
+        d->peakHz = maxPower ? bin * ((float)FSAMPLE / NSAMPLES) : 0;
+    }
+}
+
 //and Z from sampled data, applying hardware error correction and OSL correction
 //if requested. Note that clock source remains turned on after the measurement!
 void DSP_Measure_DET(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeasurements)
