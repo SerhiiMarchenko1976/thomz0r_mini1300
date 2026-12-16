@@ -103,7 +103,7 @@ Le dossier `/aa` (réglages, calibrations, captures) est créé au démarrage : 
   sur 8 fréquences (R, X, ROS) avant d'enregistrer ; le court-circuit ou l'ouvert y sont aussi reconnus. Annuler à
   n'importe quelle étape garde la calibration enregistrée.
 - **Calibration matérielle protégée** : écran d'avertissement, confirmation, comparaison des nouvelles valeurs avec
-  les actuelles, copies sur la carte SD avant d'enregistrer (`errcorr_prev.osl`, et `errcorr_factory.osl` gardée
+  les actuelles, copies sur la carte SD avant d'enregistrer (`errprev.osl`, et `errfact.osl` gardée
   une fois), avec un bouton de restauration. `/api/cal` donne l'état des calibrations et `/api/oslfile` télécharge
   les fichiers de calibration (lecture seule).
 - **Heure par NTP** : Settings > Date/Time propose un bouton **Set by NTP** et une case pour régler l'heure

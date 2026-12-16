@@ -11,6 +11,9 @@
 #include "dsp.h"
 
 #define MAX_OSLFILES 16
+//2.4.2 : named profiles (see the end of the file)
+static void OSL_WriteInf(int i);
+static void OSL_NamesInvalidate(void);
 #define OSL_BASE_R0 50.0f // Note: all OSL calibration coefficients are calculated using G based on 50 Ohms, not on CFG_PARAM_R0 !!!
 
 extern void Sleep(uint32_t);
@@ -242,14 +245,14 @@ static int OSL_CopyFile(const char *src, const char *dst)
     return ok;
 }
 
-// bit 0 : copie d'usine (errcorr_factory.osl) ; bit 1 : copie précédente (errcorr_prev.osl) ; bit 2 : errcorr.osl
+// bit 0 : copie d'usine (errfact.osl) ; bit 1 : copie précédente (errprev.osl) ; bit 2 : errcorr.osl
 int OSL_ErrCorrFiles(void)
 {
     TCHAR path[64];
     int r = 0;
-    sprintf(path, "%s/errcorr_factory.osl", g_cfg_osldir);
+    sprintf(path, "%s/errfact.osl", g_cfg_osldir);
     if (OSL_FileExists(path)) r |= 1;
-    sprintf(path, "%s/errcorr_prev.osl", g_cfg_osldir);
+    sprintf(path, "%s/errprev.osl", g_cfg_osldir);
     if (OSL_FileExists(path)) r |= 2;
     sprintf(path, "%s/errcorr.osl", g_cfg_osldir);
     if (OSL_FileExists(path)) r |= 4;
@@ -267,10 +270,10 @@ void OSL_StoreErrCorr(void)
     sprintf(path, "%s/errcorr.osl", g_cfg_osldir);
     if (OSL_FileExists(path))
     {
-        sprintf(bak, "%s/errcorr_factory.osl", g_cfg_osldir);
+        sprintf(bak, "%s/errfact.osl", g_cfg_osldir);
         if (!OSL_FileExists(bak))
             OSL_CopyFile(path, bak);
-        sprintf(bak, "%s/errcorr_prev.osl", g_cfg_osldir);
+        sprintf(bak, "%s/errprev.osl", g_cfg_osldir);
         OSL_CopyFile(path, bak);
     }
     res = f_open(&fp, path, FA_WRITE | FA_CREATE_ALWAYS);
@@ -284,13 +287,13 @@ void OSL_StoreErrCorr(void)
     osl_err_loaded = 1;
 }
 
-// Échange errcorr.osl et errcorr_prev.osl, puis recharge. Renvoie 1 si fait.
+// Échange errcorr.osl et errprev.osl, puis recharge. Renvoie 1 si fait.
 int OSL_RestorePrevErrCorr(void)
 {
     TCHAR cur[64], prev[64], tmp[64];
     sprintf(cur, "%s/errcorr.osl", g_cfg_osldir);
-    sprintf(prev, "%s/errcorr_prev.osl", g_cfg_osldir);
-    sprintf(tmp, "%s/errcorr_tmp.osl", g_cfg_osldir);
+    sprintf(prev, "%s/errprev.osl", g_cfg_osldir);
+    sprintf(tmp, "%s/errtmp.osl", g_cfg_osldir);
     if (!OSL_FileExists(prev))
         return 0;
     f_unlink(tmp);
@@ -600,6 +603,7 @@ static void OSL_StoreFile(void)
     if (FR_OK != res || bw != sizeof(osl_data))
         CRASHF("Failed to write file %s: error %d", path, res);
     f_close(&fp);
+    OSL_WriteInf(OSL_GetSelected()); //2.4.2
 }
 
 static int32_t OSL_LoadFromFile(void)
@@ -1537,6 +1541,7 @@ float complex LC_OSL_CorrectZ(uint32_t fhz, float complex zMeasured)
 void OSL_ReloadAll(void)
 {
     int tx = osl_tx_loaded, lc = osl_lc_loaded;
+    OSL_NamesInvalidate(); //2.4.2 : names.txt may have changed too
     osl_file_loaded = -1;
     OSL_LoadErrCorr();
     OSL_Select(CFG_GetParam(CFG_PARAM_OSL_SELECTED));
@@ -1556,5 +1561,315 @@ int OSL_TXCorrDate(char *s)
         return 0;
     sprintf(s, "%04u-%02u-%02u %02u:%02u", (fi.fdate >> 9) + 1980, (fi.fdate >> 5) & 15, fi.fdate & 31,
             fi.ftime >> 11, (fi.ftime >> 5) & 63);
+    return 1;
+}
+
+//=====================================================================
+//2.4.2 : named OSL profiles
+// - names of the slots A..P in /aa/osl/names.txt ("A=RG58 1M"), editable on a computer
+// - X.inf next to each X.osl: hardware calibration hash and band, written with the file
+// - delete / copy of a slot, backup of the whole /aa/osl folder to /aa/oslbak/BAKnn
+// The .osl files themselves are unchanged: other firmwares can still read them.
+//---------------------------------------------------------------------
+static char osl_names[MAX_OSLFILES][OSL_NAME_LEN + 1];
+static int osl_names_loaded = 0;
+static const char *osl_bakdir = "/aa/oslbak";
+
+static void OSL_NameClean(char *dst, const char *src)
+{
+    int n = 0;
+    while (*src == ' ' || *src == '\t')
+        src++;
+    while (*src && *src != '\r' && *src != '\n' && n < OSL_NAME_LEN)
+    {
+        char c = *src++;
+        if (c < 32 || c > 126 || c == '"' || c == '\\')
+            c = '_';
+        dst[n++] = c;
+    }
+    while (n > 0 && dst[n - 1] == ' ')
+        n--;
+    dst[n] = 0;
+}
+
+static void OSL_NamesLoad(void)
+{
+    static char buf[1024];
+    TCHAR path[64];
+    FIL fp;
+    UINT br = 0;
+    memset(osl_names, 0, sizeof(osl_names));
+    osl_names_loaded = 1;
+    sprintf(path, "%s/names.txt", g_cfg_osldir);
+    if (f_open(&fp, path, FA_READ | FA_OPEN_EXISTING) != FR_OK)
+        return;
+    f_read(&fp, buf, sizeof(buf) - 1, &br);
+    f_close(&fp);
+    buf[br] = 0;
+    char *p = buf;
+    while (*p)
+    {
+        char *line = p;
+        while (*p && *p != '\n')
+            p++;
+        if (*p)
+            *p++ = 0;
+        char c = line[0];
+        if (c >= 'a' && c <= 'p')
+            c -= 'a' - 'A';
+        if (c >= 'A' && c < 'A' + MAX_OSLFILES && line[1] == '=')
+            OSL_NameClean(osl_names[c - 'A'], line + 2);
+    }
+}
+
+static void OSL_NamesInvalidate(void)
+{
+    osl_names_loaded = 0;
+}
+
+const char *OSL_GetSlotName(int i)
+{
+    if (i < 0 || i >= MAX_OSLFILES)
+        return "";
+    if (!osl_names_loaded)
+        OSL_NamesLoad();
+    return osl_names[i];
+}
+
+static int OSL_NamesStore(void)
+{
+    char line[OSL_NAME_LEN + 8];
+    TCHAR path[64];
+    FIL fp;
+    UINT bw;
+    f_mkdir("/aa");
+    f_mkdir(g_cfg_osldir);
+    sprintf(path, "%s/names.txt", g_cfg_osldir);
+    if (f_open(&fp, path, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+        return 0;
+    static const char hdr[] = "# Names of the OSL calibration files A to P (A.osl ...), one per line: A=NAME\r\n";
+    f_write(&fp, hdr, sizeof(hdr) - 1, &bw);
+    for (int i = 0; i < MAX_OSLFILES; i++)
+    {
+        if (!osl_names[i][0])
+            continue;
+        sprintf(line, "%c=%s\r\n", 'A' + i, osl_names[i]);
+        f_write(&fp, line, strlen(line), &bw);
+    }
+    f_close(&fp);
+    return 1;
+}
+
+int OSL_SetSlotName(int i, const char *name)
+{
+    if (i < 0 || i >= MAX_OSLFILES)
+        return 0;
+    if (!osl_names_loaded)
+        OSL_NamesLoad();
+    OSL_NameClean(osl_names[i], name);
+    return OSL_NamesStore();
+}
+
+//X.inf : what the calibration was made with
+static void OSL_WriteInf(int i)
+{
+    TCHAR path[64];
+    FIL fp;
+    UINT bw;
+    char buf[128];
+    sprintf(path, "%s/%c.inf", g_cfg_osldir, 'A' + i);
+    if (f_open(&fp, path, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+        return;
+    sprintf(buf, "hw=%08lx fmin=%lu fmax=%lu n=%lu fw=%s load=%lu\r\n", (unsigned long)OSL_ErrCorrHash(),
+            (unsigned long)CFG_GetParam(CFG_PARAM_BAND_FMIN), (unsigned long)CFG_GetParam(CFG_PARAM_BAND_FMAX),
+            (unsigned long)OSL_NUM_VALID_ENTRIES, AAVERSION_CECV, (unsigned long)CFG_GetParam(CFG_PARAM_OSL_RLOAD));
+    f_write(&fp, buf, strlen(buf), &bw);
+    f_close(&fp);
+}
+
+//State of a slot: OSL_SLOT_EMPTY, _OK, _OTHERHW (made with another HW calibration),
+//_OTHERCFG (other band or file too short), _NOINFO (no X.inf: older firmware). date: "YYYY-MM-DD" or ""
+int OSL_SlotState(int i, char *date)
+{
+    TCHAR path[64];
+    FILINFO fi;
+    FIL fp;
+    char buf[128];
+    UINT br = 0;
+    if (date)
+        date[0] = 0;
+    if (i < 0 || i >= MAX_OSLFILES)
+        return OSL_SLOT_EMPTY;
+    sprintf(path, "%s/%c.osl", g_cfg_osldir, 'A' + i);
+    if (f_stat(path, &fi) != FR_OK)
+        return OSL_SLOT_EMPTY;
+    if (date && fi.fdate)
+        sprintf(date, "%04u-%02u-%02u", (fi.fdate >> 9) + 1980, (fi.fdate >> 5) & 15, fi.fdate & 31);
+    if (fi.fsize < sizeof(S_OSLDATA) * OSL_NUM_VALID_ENTRIES)
+        return OSL_SLOT_OTHERCFG;
+    sprintf(path, "%s/%c.inf", g_cfg_osldir, 'A' + i);
+    if (f_open(&fp, path, FA_READ | FA_OPEN_EXISTING) != FR_OK)
+        return OSL_SLOT_NOINFO;
+    memset(buf, 0, sizeof(buf));
+    f_read(&fp, buf, sizeof(buf) - 1, &br);
+    f_close(&fp);
+    unsigned long h = 0, fmin = 0;
+    if (sscanf(buf, "hw=%lx fmin=%lu", &h, &fmin) != 2)
+        return OSL_SLOT_NOINFO;
+    if (fmin != CFG_GetParam(CFG_PARAM_BAND_FMIN))
+        return OSL_SLOT_OTHERCFG;
+    if ((uint32_t)h != OSL_ErrCorrHash())
+        return OSL_SLOT_OTHERHW;
+    return OSL_SLOT_OK;
+}
+
+int OSL_SlotDelete(int i)
+{
+    TCHAR path[64];
+    if (i < 0 || i >= MAX_OSLFILES)
+        return 0;
+    sprintf(path, "%s/%c.osl", g_cfg_osldir, 'A' + i);
+    f_unlink(path);
+    sprintf(path, "%s/%c.inf", g_cfg_osldir, 'A' + i);
+    f_unlink(path);
+    OSL_SetSlotName(i, "");
+    if (i == OSL_GetSelected())
+        OSL_Select(i); //reload: now empty
+    return 1;
+}
+
+int OSL_SlotCopy(int src, int dst)
+{
+    TCHAR s[64], d[64];
+    if (src < 0 || src >= MAX_OSLFILES || dst < 0 || dst >= MAX_OSLFILES || src == dst)
+        return 0;
+    sprintf(s, "%s/%c.osl", g_cfg_osldir, 'A' + src);
+    sprintf(d, "%s/%c.osl", g_cfg_osldir, 'A' + dst);
+    if (!OSL_CopyFile(s, d))
+        return 0;
+    sprintf(s, "%s/%c.inf", g_cfg_osldir, 'A' + src);
+    sprintf(d, "%s/%c.inf", g_cfg_osldir, 'A' + dst);
+    f_unlink(d);
+    if (OSL_FileExists(s))
+        OSL_CopyFile(s, d);
+    char name[OSL_NAME_LEN + 1];
+    strcpy(name, OSL_GetSlotName(src));
+    OSL_SetSlotName(dst, name);
+    if (dst == OSL_GetSelected())
+        OSL_Select(dst);
+    return 1;
+}
+
+//Copies every file of folder src to folder dst (no sub-folders). Returns the number of files, -1 on error
+static int OSL_CopyDir(const char *src, const char *dst)
+{
+    DIR dir;
+    FILINFO fno;
+    TCHAR s[64], d[64];
+    int n = 0;
+    if (f_opendir(&dir, src) != FR_OK)
+        return -1;
+    while (f_readdir(&dir, &fno) == FR_OK && fno.fname[0])
+    {
+        if (fno.fattrib & AM_DIR)
+            continue;
+        sprintf(s, "%s/%s", src, fno.fname);
+        sprintf(d, "%s/%s", dst, fno.fname);
+        if (!OSL_CopyFile(s, d))
+        {
+            f_closedir(&dir);
+            return -1;
+        }
+        n++;
+    }
+    f_closedir(&dir);
+    return n;
+}
+
+//Saves the whole calibration folder to /aa/oslbak/BAKnn. Returns nn (1..99), 0 on error, -1 if full
+int OSL_BackupAll(void)
+{
+    TCHAR path[64];
+    int num;
+    f_mkdir("/aa");
+    f_mkdir(osl_bakdir);
+    for (num = 1; num < 100; num++)
+    {
+        sprintf(path, "%s/BAK%02d", osl_bakdir, num);
+        if (!OSL_FileExists(path))
+            break;
+    }
+    if (num >= 100)
+        return -1;
+    if (f_mkdir(path) != FR_OK)
+        return 0;
+    if (OSL_CopyDir(g_cfg_osldir, path) < 0)
+        return 0;
+    return num;
+}
+
+//Lists the backups, newest (highest number) first. nums[k], dates[k] "YYYY-MM-DD HH:MM"
+int OSL_BackupList(int *nums, char (*dates)[20], int max)
+{
+    DIR dir;
+    FILINFO fno;
+    int n = 0;
+    if (f_opendir(&dir, osl_bakdir) != FR_OK)
+        return 0;
+    while (f_readdir(&dir, &fno) == FR_OK && fno.fname[0])
+    {
+        int v;
+        if (!(fno.fattrib & AM_DIR) || strncmp(fno.fname, "BAK", 3) != 0 || sscanf(fno.fname + 3, "%d", &v) != 1)
+            continue;
+        //insert sorted, highest number first, keep the max newest
+        int k = n;
+        while (k > 0 && nums[k - 1] < v)
+            k--;
+        if (k >= max)
+            continue;
+        int last = (n < max) ? n : max - 1;
+        for (int j = last; j > k; j--)
+        {
+            nums[j] = nums[j - 1];
+            strcpy(dates[j], dates[j - 1]);
+        }
+        nums[k] = v;
+        if (fno.fdate)
+            sprintf(dates[k], "%04u-%02u-%02u %02u:%02u", (fno.fdate >> 9) + 1980, (fno.fdate >> 5) & 15, fno.fdate & 31,
+                    fno.ftime >> 11, (fno.ftime >> 5) & 63);
+        else
+            strcpy(dates[k], "no date");
+        if (n < max)
+            n++;
+    }
+    f_closedir(&dir);
+    return n;
+}
+
+//Copies the backup BAKnn back to /aa/osl (same names are replaced) and reloads everything
+int OSL_BackupRestore(int num)
+{
+    TCHAR path[64];
+    sprintf(path, "%s/BAK%02d", osl_bakdir, num);
+    if (!OSL_FileExists(path))
+        return 0;
+    f_mkdir("/aa");
+    f_mkdir(g_cfg_osldir);
+    //exact state of the backup: slots that were empty then become empty again
+    for (int i = 0; i < MAX_OSLFILES; i++)
+    {
+        TCHAR f[64];
+        sprintf(f, "%s/%c.osl", g_cfg_osldir, 'A' + i);
+        f_unlink(f);
+        sprintf(f, "%s/%c.inf", g_cfg_osldir, 'A' + i);
+        f_unlink(f);
+    }
+    sprintf(path, "%s/names.txt", g_cfg_osldir);
+    f_unlink(path);
+    sprintf(path, "%s/BAK%02d", osl_bakdir, num);
+    if (OSL_CopyDir(path, g_cfg_osldir) < 0)
+        return 0;
+    osl_names_loaded = 0;
+    OSL_ReloadAll();
     return 1;
 }

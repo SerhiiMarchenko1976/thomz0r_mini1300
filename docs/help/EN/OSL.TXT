@@ -4,7 +4,7 @@ Corrects the errors of the bridge and of the cable up to the cable end. Do it at
 [img:OSL.PNG]
 ---
 ## The 5 steps
-- 1. Settings: check the file (A to P, it will be replaced), the kit values (Short, Load, Open) and the averaging (1, 3 or 5 scans, with the expected duration). Touch a value to change it, then Start.
+- 1. Settings: check the file (A to P, it will be replaced; touch it to choose a file by its name), the kit values (Short, Load, Open) and the averaging (1, 3 or 5 scans, with the expected duration). Touch a value to change it, then Start.
 - 2 to 4. Connect the requested standard (short, open, then 50 ohm load) and start the scan. Each standard is checked with the reference calibration: if it does not look right, check the connection then Redo; if you are sure, Keep.
 - 5. Check: unplug the load, plug it back and touch Measure. The values must not move. Then save.
 

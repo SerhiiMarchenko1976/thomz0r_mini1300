@@ -1,0 +1,20 @@
+# Fichiers OSL (profils)
+L'analyseur garde 16 étalonnages OSL, A à P. Donnez à chacun un nom (le câble, l'adaptateur ou le connecteur avec lequel il a été fait) pour le retrouver sans vous rappeler ce que contient chaque lettre.
+
+## La liste
+- Chaque ligne : la lettre, le nom, puis la date de l'étalonnage.
+- Cadre blanc et lettre verte : le fichier utilisé en ce moment pour les mesures.
+- « other HW » : fait avec un autre étalonnage matériel, à refaire. « other band » : fait avec une autre bande de fréquences, inutilisable.
+- Touchez une ligne pour la choisir, puis un bouton en bas.
+
+## Boutons
+- Use : les mesures utilisent ce fichier à partir de maintenant.
+- Rename : nommer le fichier (14 caractères). Un nom vide l'efface.
+- Copy : touchez ensuite le fichier de destination.
+- Delete : efface l'étalonnage et son nom (demande confirmation).
+- Backup : sauvegarde tous les étalonnages (A à P, noms, matériel, S21) sur la carte, dans /aa/oslbak, ou restaure une sauvegarde.
+---
+## Changer de firmware
+- Avant d'essayer un autre firmware, touchez Backup puis Save now. En revenant, restaurez la sauvegarde : chaque fichier retrouve son nom et son étalonnage.
+- Les noms sont dans /aa/osl/names.txt (A=NOM, un par ligne) : vous pouvez aussi le modifier sur un ordinateur.
+- Les fichiers .osl ne changent pas : les autres firmwares peuvent toujours les lire.

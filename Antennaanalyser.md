@@ -45,8 +45,8 @@ A.osl, errcorr.osl). Réglage trouvé sur l'appareil : charge du kit OSL à 100 
   la calibration précédente du fichier (`OSL_SnapshotForCheck`, copie en SDRAM), puis |G| moyen 0,5–30 MHz < 0,6 → charge,
   sinon signe de Re(G) 0,1–1 MHz → court-circuit / ouvert. Rien n'est écrit avant « Save » (`OSL_CalculateNoStore`,
   `OSL_SaveCalculated`) ; Cancel recharge le fichier. La vérification finale coupe l'extension de câble.
-- Calibration matérielle : `OSL_ScanErrCorrNoStore` puis `OSL_StoreErrCorr` (copie `errcorr_prev.osl` à chaque fois,
-  `errcorr_factory.osl` une seule fois), `OSL_RestorePrevErrCorr` échange les deux. Les vraies valeurs vont de −57 à +4 dB.
+- Calibration matérielle : `OSL_ScanErrCorrNoStore` puis `OSL_StoreErrCorr` (copie `errprev.osl` à chaque fois,
+  `errfact.osl` une seule fois), `OSL_RestorePrevErrCorr` échange les deux. Les vraies valeurs vont de −57 à +4 dB.
 - `/api/cal` et `/api/oslfile?n=0..18&off=` (A..P, errcorr, prev, factory ; blocs de 32 Ko), lecture seule, menu principal.
 - NTP : `Src/net/ntpclient.c` (ajouté au .ebp), LWIP_DNS activé, pool.ntp.org puis la passerelle. Heure locale =
   `CFG_PARAM_UTC_OFS` (minutes, pas de 15, défaut 0) + `CFG_PARAM_DST_RULE` (0 aucune, 1 Europe, 2 Amérique du Nord,

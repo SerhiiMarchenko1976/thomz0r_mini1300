@@ -52,10 +52,12 @@ void WriteText(void){
     SetCursor();
 }
 
-static void KeybHitCb(const TEXTBOX_t* tb)
+static uint32_t kbdEx = 0; //2.4.2 : extra keys (space - / .), empty text allowed
+
+static void KeybPut(char ch)
 {
     isChanged=1;
-    txtbuf[CurPos] = tb->text[0];//overwrite
+    txtbuf[CurPos] = ch;//overwrite
     color = UI_TEXT1;
     LCD_FillRect((LCDPoint){150+(CurPos)*23,5},(LCDPoint){173+(CurPos)*23,33}, UI_BG);// delete the old character
     if(CurPos+1>lenTxt) {   // typed past the end: extend and terminate the text
@@ -67,9 +69,29 @@ static void KeybHitCb(const TEXTBOX_t* tb)
     WriteText();
 }
 
+static void KeybHitCb(const TEXTBOX_t* tb)
+{
+    KeybPut(tb->text[0]);
+}
+
+static void KeybHitSpaceCb(void)
+{
+    KeybPut(' ');
+}
+
 static void KeybHitBackspaceCb(void)
 {
  uint32_t pos;
+    if (kbdEx && lenTxt == 1)
+    {   //2.4.2 : the last character can be removed too
+        txtbuf[0] = '\0';
+        lenTxt = 0;
+        CurPos = 0;
+        isChanged = 1;
+        LCD_FillRect(LCD_MakePoint(150, 5),LCD_MakePoint(479 , 46),UI_BG);
+        WriteText();
+        return;
+    }
     if(CurPos>0) CurPos-=1;
     if (lenTxt <=1)
         return;
@@ -81,7 +103,7 @@ static void KeybHitBackspaceCb(void)
         pos++;
     }
     color = UI_TEXT1;
-    LCD_FillRect(LCD_MakePoint(150, 5),LCD_MakePoint(350 , 46),UI_BG);//delete the old text
+    LCD_FillRect(LCD_MakePoint(150, 5),LCD_MakePoint(479 , 46),UI_BG);//delete the old text
     WriteText();
 }
 
@@ -93,7 +115,7 @@ static void KeybHitLeftCb(void){
 }
 
 static void KeybHitRightCb(void){
-    if(CurPos<lenTxt-1) {
+    if(CurPos+1<lenTxt || (kbdEx && CurPos<lenTxt && CurPos+1<maxlen)) {
         CurPos++;
         SetCursor();
     }
@@ -101,12 +123,12 @@ static void KeybHitRightCb(void){
 
 static void KeybHitOKCb(void)
 {
-    if (strlen(txtbuf) != 0)
+    if (strlen(txtbuf) != 0 || kbdEx)
     {
         strcpy(presult, txtbuf);
         kbdRqExit = 1;
     }
-    isChanged=strlen(txtbuf);
+    isChanged = kbdEx ? isChanged : strlen(txtbuf);
 }
 
 static void KeybHitCancelCb(void)
@@ -212,8 +234,28 @@ static const TEXTBOX_t tb_keybal[] = {
 };
 #define KBDNUMKEYS (sizeof(tb_keybal) / sizeof(TEXTBOX_t))
 
+//2.4.2 : extra keys for names (OSL profiles)
+static const TEXTBOX_t tb_keyextra[] = {
+    (TEXTBOX_t){ .x0 = KBDX(7), .y0 = KBDY(3), .text = "Spc", .font = FONT_FRAN, .width = KEYW, .height = KEYH, .center = 1,
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = KeybHitSpaceCb, .next = (void*)&tb_keyextra[1] },
+    (TEXTBOX_t){ .x0 = KBDX(2), .y0 = KBDY(4)+4, .text = "-", .font = FONT_FRANBIG, .width = KEYW, .height = 30, .center = 1,
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keyextra[2] },
+    (TEXTBOX_t){ .x0 = KBDX(3), .y0 = KBDY(4)+4, .text = "/", .font = FONT_FRANBIG, .width = KEYW, .height = 30, .center = 1,
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keyextra[3] },
+    (TEXTBOX_t){ .x0 = KBDX(5), .y0 = KBDY(4)+4, .text = ".", .font = FONT_FRANBIG, .width = KEYW, .height = 30, .center = 1,
+                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = UI_BTN, .cb = (void(*)(void))KeybHitCb, .cbparam = 1, .next = (void*)&tb_keybal[0] }, //then the normal keys
+};
 
 
+
+
+uint32_t KeyboardWindowEx(char* buffer, uint32_t max_len, const char* header_text)
+{
+    kbdEx = 1;
+    uint32_t r = KeyboardWindow(buffer, max_len, header_text);
+    kbdEx = 0;
+    return r;
+}
 
 uint32_t KeyboardWindow(char* buffer, uint32_t max_len, const char* header_text)
 {
@@ -231,15 +273,17 @@ uint32_t CursorPosition;
     presult = buffer;
     color=LCD_WHITE;
     FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, KBDX0, 0, header_text);
-    LCD_FillRect(LCD_MakePoint(150, 5),LCD_MakePoint(350 , 46),UI_BG);
+    LCD_FillRect(LCD_MakePoint(150, 5),LCD_MakePoint(479 , 46),UI_BG);
     lenTxt=strlen(txtbuf);
     CurPos=0;
+    if (kbdEx)  //2.4.2 : edit at the end of the text
+        CurPos = (lenTxt < maxlen) ? lenTxt : maxlen - 1;
     WriteText();
 
     TEXTBOX_CTX_t keybd_ctx;
     TEXTBOX_InitContext(&keybd_ctx);
 
-    TEXTBOX_Append(&keybd_ctx, (TEXTBOX_t*)tb_keybal); //Append the very first element of the list in the flash.
+    TEXTBOX_Append(&keybd_ctx, kbdEx ? (TEXTBOX_t*)tb_keyextra : (TEXTBOX_t*)tb_keybal); //Append the very first element of the list in the flash.
                                                       //It is enough since all the .next fields are filled at compile time.
     TEXTBOX_DrawContext(&keybd_ctx);
 

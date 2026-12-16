@@ -53,4 +53,16 @@ void OSL_ScanTXCorr(void(*progresscb)(uint32_t));
 void OSL_CorrectTX(uint32_t fhz, float *magdif);
 int32_t OSL_IsTXCorrLoaded(void);
 float OSL_TXTodB(uint32_t fhz, float magdif);
-#endif //_OSLFILE_H_
+//2.4.2 : named OSL profiles (names.txt, X.inf, backups in /aa/oslbak)
+#define OSL_NAME_LEN 14
+enum { OSL_SLOT_EMPTY = 0, OSL_SLOT_OK, OSL_SLOT_OTHERHW, OSL_SLOT_OTHERCFG, OSL_SLOT_NOINFO };
+const char *OSL_GetSlotName(int i);
+int OSL_SetSlotName(int i, const char *name);
+int OSL_SlotState(int i, char *date);
+int OSL_SlotDelete(int i);
+int OSL_SlotCopy(int src, int dst);
+int OSL_BackupAll(void);
+int OSL_BackupList(int *nums, char (*dates)[20], int max);
+int OSL_BackupRestore(int num);
+#endif
+

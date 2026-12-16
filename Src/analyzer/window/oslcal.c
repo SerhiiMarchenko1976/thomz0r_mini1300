@@ -25,6 +25,7 @@
 #include "gen.h"
 #include "ff.h"
 #include "help.h" //2.3
+#include "keyboard.h" //2.4.2
 
 extern void Sleep(uint32_t);
 extern uint32_t HAL_GetTick(void);
@@ -70,7 +71,7 @@ static void progress_cb(uint32_t new_percent)
 #define KIT_ODD     LCD_RGB(200, 110, 0)
 #define BTN_Y       238
 #define BTN_H       34
-#define MAXBTN      10
+#define MAXBTN      30 //2.4.2 : 16 files + buttons on the profiles screen
 
 typedef struct { int x, y, w, h, id; } CALBTN;
 static CALBTN btns[MAXBTN];
@@ -276,6 +277,243 @@ static int osl_file_exists(int i)
     return f_stat(path, &fi) == FR_OK;
 }
 
+//=====================================================================
+//2.4.2 : named OSL profiles. 16 files A to P, each with a name (cable, adapter...)
+//---------------------------------------------------------------------
+#define PR_Y0   36
+#define PR_DY   25
+#define PR_H    23
+#define PR_W    232
+
+static void prof_row(int i, int focus)
+{
+    char s[24], d[16];
+    const char *name = OSL_GetSlotName(i);
+    int st = OSL_SlotState(i, d);
+    int x = (i < 8) ? 6 : 242, y = PR_Y0 + (i % 8) * PR_DY;
+    LCDColor bg = focus ? CAL_TEAL : UI_BTN;
+    LCD_FillRoundRect(LCD_MakePoint(x, y), LCD_MakePoint(x + PR_W - 1, y + PR_H - 1), 4, bg);
+    if (i == OSL_GetSelected()) //file in use: white frame
+        LCD_Rectangle(LCD_MakePoint(x, y), LCD_MakePoint(x + PR_W - 1, y + PR_H - 1), LCD_WHITE);
+    s[0] = 'A' + i;
+    s[1] = 0;
+    FONT_Write(FONT_FRAN, i == OSL_GetSelected() ? CAL_GOOD : LCD_WHITE, bg, x + 6, y + 3, s);
+    //state, right aligned
+    const char *t;
+    LCDColor tc = UI_TEXT2;
+    switch (st)
+    {
+    case OSL_SLOT_EMPTY:    t = "empty"; break;
+    case OSL_SLOT_OTHERHW:  t = "other HW"; tc = CAL_WARN; break;
+    case OSL_SLOT_OTHERCFG: t = "other band"; tc = CAL_BAD; break;
+    default:                t = d[0] ? d + 2 : "saved"; break; //YY-MM-DD
+    }
+    int tw = FONT_GetStrPixelWidth(FONT_FRAN, t);
+    FONT_Write(FONT_FRAN, focus ? LCD_WHITE : tc, bg, x + PR_W - 6 - tw, y + 3, t);
+    //name, cut to fit before the state
+    if (name[0])
+    {
+        strcpy(s, name);
+        while (s[0] && FONT_GetStrPixelWidth(FONT_FRAN, s) > PR_W - 36 - tw)
+            s[strlen(s) - 1] = 0;
+        FONT_Write(FONT_FRAN, LCD_WHITE, bg, x + 24, y + 3, s);
+    }
+    else if (st != OSL_SLOT_EMPTY)
+        FONT_Write(FONT_FRAN, UI_TEXT2, bg, x + 24, y + 3, "(no name)");
+    if (nbtns < MAXBTN)
+        btns[nbtns++] = (CALBTN){ x, y, PR_W, PR_H, 100 + i };
+}
+
+//Keyboard for the name of file i. Returns 1 if changed
+static int prof_rename(int i)
+{
+    char buf[OSL_NAME_LEN + 1], hdr[24];
+    strcpy(buf, OSL_GetSlotName(i));
+    sprintf(hdr, "Name of file %c", 'A' + i);
+    if (!KeyboardWindowEx(buf, OSL_NAME_LEN, hdr))
+        return 0;
+    OSL_SetSlotName(i, buf);
+    return 1;
+}
+
+//Yes / No question, returns 1 for yes
+static int prof_confirm(const char *title, const char *l1, const char *l2, const char *yes)
+{
+    cal_screen(title, CAL_TEAL);
+    cal_text(70, LCD_WHITE, l1);
+    if (l2)
+        cal_text(92, UI_TEXT2, l2);
+    cal_btn(0, 140, "Cancel", UI_EXIT, 0);
+    cal_btn(320, 160, yes, UI_OK, 1);
+    return cal_wait() == 1;
+}
+
+static void prof_message(LCDColor c, const char *l1, const char *l2)
+{
+    cal_screen("OSL profiles", CAL_TEAL);
+    cal_big(90, c, l1);
+    if (l2)
+        cal_text(130, LCD_WHITE, l2);
+    Sleep(2000);
+}
+
+//Backups of the whole calibration folder (for a firmware change)
+static void prof_backups(void)
+{
+    int nums[6];
+    char dates[6][20];
+    char s[64];
+    for (;;)
+    {
+        int n = OSL_BackupList(nums, dates, 6);
+        cal_screen("OSL profiles  -  Backups", CAL_TEAL);
+        cal_text(40, LCD_WHITE, "Save copies all calibrations (A to P, names, HW, S21) to the SD card,");
+        cal_text(56, LCD_WHITE, "in /aa/oslbak. Do it before trying another firmware.");
+        cal_text(72, UI_TEXT2, n ? "Tap a backup to restore it (the current state is saved first):" : "No backup yet.");
+        for (int k = 0; k < n; k++)
+        {
+            sprintf(s, "BAK%02d   %s", nums[k], dates[k]);
+            cal_btn_at(12 + (k % 2) * 232, 92 + (k / 2) * 40, 224, 34, s, UI_BTN, 10 + k);
+        }
+        cal_btn(0, 140, "Back", UI_EXIT, 0);
+        cal_btn(300, 180, "Save now", UI_OK, 1);
+        int r = cal_wait();
+        if (r == 0)
+            return;
+        if (r == 1)
+        {
+            int b = OSL_BackupAll();
+            if (b > 0)
+            {
+                sprintf(s, "Saved as /aa/oslbak/BAK%02d", b);
+                prof_message(CAL_GOOD, "Backup done", s);
+            }
+            else
+                prof_message(CAL_BAD, "Backup failed", b < 0 ? "99 backups: delete old ones on a computer." : "Check the SD card.");
+        }
+        else if (r >= 10 && r < 10 + n)
+        {
+            int num = nums[r - 10];
+            sprintf(s, "Restore backup BAK%02d (%s)?", num, dates[r - 10]);
+            if (!prof_confirm("OSL profiles  -  Restore", s, "All calibration files are replaced. The current state is saved first.", "Restore"))
+                continue;
+            int b = OSL_BackupAll();
+            if (b <= 0)
+            {
+                prof_message(CAL_BAD, "Not restored", "The current state could not be saved first.");
+                continue;
+            }
+            if (OSL_BackupRestore(num))
+            {
+                sprintf(s, "Previous state saved as BAK%02d.", b);
+                prof_message(CAL_GOOD, "Backup restored", s);
+            }
+            else
+                prof_message(CAL_BAD, "Restore failed", "Check the SD card.");
+        }
+    }
+}
+
+//Profiles screen. pick = 1 : called from the OSL assistant to choose the file (returns after Use)
+void OSL_ProfilesWnd(int pick)
+{
+    int focus = OSL_GetSelected();
+    int copyFrom = -1;
+    char s[80];
+    if (focus < 0)
+        focus = 0;
+    while (TOUCH_IsPressed())
+        Sleep(10);
+    for (;;)
+    {
+        cal_screen(copyFrom >= 0 ? "OSL profiles  -  Copy to..." : "OSL profiles", CAL_TEAL);
+        for (int i = 0; i < 16; i++)
+            prof_row(i, i == focus);
+        if (copyFrom >= 0)
+        {
+            cal_btn_at(0, BTN_Y, 156, BTN_H, "Cancel copy", UI_EXIT, 1);
+            sprintf(s, "Tap the file to copy %c to", 'A' + copyFrom);
+            FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 170, BTN_Y + 10, s);
+        }
+        else
+        {
+            HELP_BarButton("OSLPROF", 0, BTN_Y, 76, BTN_H);
+            cal_btn_at(80, BTN_Y, 76, BTN_H, "Back", UI_EXIT, 0);
+            cal_btn_at(160, BTN_Y, 76, BTN_H, "Use", UI_OK, 2);
+            cal_btn_at(240, BTN_Y, 76, BTN_H, "Rename", UI_BTN, 3);
+            cal_btn_at(320, BTN_Y, 50, BTN_H, "Copy", UI_BTN, 4);
+            cal_btn_at(374, BTN_Y, 52, BTN_H, "Delete", UI_BTN, 5);
+            cal_btn_at(430, BTN_Y, 50, BTN_H, "Backup", UI_BTN, 6);
+        }
+        int r = cal_wait();
+        if (r >= 100)
+        {
+            int i = r - 100;
+            if (copyFrom >= 0)
+            {
+                if (i == copyFrom)
+                    continue;
+                if (OSL_SlotState(i, 0) != OSL_SLOT_EMPTY)
+                {
+                    sprintf(s, "Replace file %c %s with a copy of %c?", 'A' + i, OSL_GetSlotName(i), 'A' + copyFrom);
+                    if (!prof_confirm("OSL profiles  -  Copy", s, "The calibration of the destination is lost.", "Replace"))
+                        continue;
+                }
+                if (!OSL_SlotCopy(copyFrom, i))
+                    prof_message(CAL_BAD, "Copy failed", "Check the SD card.");
+                copyFrom = -1;
+                focus = i;
+            }
+            else if (i == focus && pick)
+            {   //second tap on the same file in the assistant: use it
+                OSL_Select(i);
+                return;
+            }
+            else
+                focus = i;
+            continue;
+        }
+        switch (r)
+        {
+        case 0:
+            return;
+        case 1:
+            copyFrom = -1;
+            break;
+        case 2:
+            OSL_Select(focus);
+            if (pick)
+                return;
+            break;
+        case 3:
+            prof_rename(focus);
+            break;
+        case 4:
+            if (OSL_SlotState(focus, 0) == OSL_SLOT_EMPTY)
+                prof_message(CAL_WARN, "Nothing to copy", "This file has no calibration.");
+            else
+                copyFrom = focus;
+            break;
+        case 5:
+            if (OSL_SlotState(focus, 0) == OSL_SLOT_EMPTY && !OSL_GetSlotName(focus)[0])
+                break;
+            sprintf(s, "Delete file %c %s?", 'A' + focus, OSL_GetSlotName(focus));
+            if (prof_confirm("OSL profiles  -  Delete", s, "Its calibration and its name are removed from the SD card.", "Delete"))
+                OSL_SlotDelete(focus);
+            break;
+        case 6:
+            prof_backups();
+            break;
+        }
+    }
+}
+
+//Settings > Calibration > Profiles
+void OSL_ProfilesMenu(void)
+{
+    OSL_ProfilesWnd(0);
+}
+
 //0 = Cancel, 1 = Start
 static int osl_intro(void)
 {
@@ -290,7 +528,11 @@ static int osl_intro(void)
             sprintf(s, "File: none");
         }
         else
-            sprintf(s, "File: %s (%s)", OSL_GetSelectedName(), osl_file_exists(sel) ? "will be replaced" : "new");
+        {   //2.4.2 : with the name of the file; tap it to open the profiles
+            sprintf(s, "File: %s %s (%s)", OSL_GetSelectedName(), OSL_GetSlotName(sel), osl_file_exists(sel) ? "replaced" : "new");
+            if (FONT_GetStrPixelWidth(FONT_FRAN, s) > 220)
+                sprintf(s, "File: %s %s", OSL_GetSelectedName(), OSL_GetSlotName(sel));
+        }
         //values that differ from a standard kit (short 0, load 50, open) are shown in orange
         int oddS = CFG_GetParam(CFG_PARAM_OSL_RSHORT) != 0;
         int oddL = CFG_GetParam(CFG_PARAM_OSL_RLOAD) != 50;
@@ -350,7 +592,7 @@ static int osl_intro(void)
         case 1:
             return 1;
         case 10:
-            OSL_Select(sel < 0 ? 0 : (sel + 1) % 16); //saves the choice and loads that file
+            OSL_ProfilesWnd(1); //2.4.2 : choose the file by its name (saves the choice and loads that file)
             break;
         case 11:
             CFG_SetParam(CFG_PARAM_OSL_RSHORT, cycle(rShortV, 3, CFG_GetParam(CFG_PARAM_OSL_RSHORT)));
@@ -821,7 +1063,9 @@ static int osl_verify(void)
             int newRef = (OSL_RefState() != 1 || renewRef) && OSL_RefSaveCurrent();
             renewRef = 0;
             cal_screen("OSL Calibration", CAL_TEAL);
-            sprintf(s, "Saved to file %s", OSL_GetSelectedName());
+            if (!OSL_GetSlotName(OSL_GetSelected())[0])
+                prof_rename(OSL_GetSelected()); //2.4.2 : name it now (cable, adapter...), Cancel = no name
+            sprintf(s, "Saved to file %s %s", OSL_GetSelectedName(), OSL_GetSlotName(OSL_GetSelected()));
             cal_big(90, CAL_GOOD, s);
             cal_text(130, LCD_WHITE, "All measurements now use this calibration.");
             if (newRef)
@@ -1003,7 +1247,7 @@ void OSL_CalErrCorr(void)
             OSL_StoreErrCorr();
             cal_screen("HW Calibration", CAL_HWCOL);
             cal_big(70, CAL_GOOD, "HW calibration saved");
-            cal_text(110, LCD_WHITE, "The previous one is kept as errcorr_prev.osl.");
+            cal_text(110, LCD_WHITE, "The previous one is kept as errprev.osl.");
             cal_text(130, LCD_WHITE, "Remove the jumper, then redo the OSL calibration.");
             Sleep(3000);
             break;

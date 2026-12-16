@@ -1536,6 +1536,8 @@ static const TEXTBOX_t tb_menu2[] = {
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 116, .width = 225, .height = 48, .cb = OSL_CalTXCorr, .cbparam = 1, .next = (void*)&tb_menu2[2] },
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 170, .width = 225, .height = 48, .cb = OsciTest, .cbparam = 1, .next = (void*)&tb_menu2[3] },
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 170, .width = 225, .height = 48, .cb = OSL_CalErrCorr, .cbparam = 1, .next = (void*)&tb_menu2[4] },
+    (TEXTBOX_t){ .x0 = 220, .y0 = 226, .text = "OSL files" /*2.4.2 : named OSL files*/, .font = FONT_FRANBIG, .width = 110, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 150, 136), .cb = OSL_ProfilesMenu, .cbparam = 1, .next = (void*)&tb_menu2[5] },
     (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient à Settings*/, .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,},
 };
@@ -1597,7 +1599,13 @@ static void MenuCalibration_Tiles(void)
     const LCDColor green = LCD_RGB(67, 160, 71), red = LCD_RGB(229, 57, 53);
     char st[48], d[32];
     if (OSL_GetSelected() >= 0 && OSL_IsSelectedValid())
-        sprintf(st, "Calibrated (file %s)", OSL_GetSelectedName());
+    {   //2.4.2 : with the name of the file
+        const char *nm = OSL_GetSlotName(OSL_GetSelected());
+        if (nm[0])
+            sprintf(st, "Calibrated (%s %s)", OSL_GetSelectedName(), nm);
+        else
+            sprintf(st, "Calibrated (file %s)", OSL_GetSelectedName());
+    }
     else
         strcpy(st, "Not calibrated");
     MenuCalibration_Tile(10, 116, green, "OSL Calibration (with the kit)", st);

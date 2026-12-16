@@ -1,0 +1,20 @@
+# OSL files (profiles)
+The analyzer keeps 16 OSL calibrations, A to P. Give each one a name (the cable, adapter or connector it was made with) to find it again without remembering what each letter holds.
+
+## The list
+- Each line: the letter, the name, then the date of the calibration.
+- White frame and green letter: the file used now for the measurements.
+- "other HW": made with another hardware calibration, redo it. "other band": made with another frequency band, it cannot be used.
+- Touch a line to choose it, then a button below.
+
+## Buttons
+- Use: measurements use this file from now on.
+- Rename: name the file (14 characters). An empty name removes it.
+- Copy: then touch the destination file.
+- Delete: removes the calibration and its name (asks first).
+- Backup: saves all calibrations (A to P, names, hardware, S21) to the card, in /aa/oslbak, or restores a backup.
+---
+## Changing firmware
+- Before trying another firmware, touch Backup then Save now. After coming back, restore the backup: every file finds its name and its calibration again.
+- The names are in /aa/osl/names.txt (A=NAME, one per line): you can also edit it on a computer.
+- The .osl files are not changed: other firmwares can still read them.

@@ -10,5 +10,5 @@
 - Retirez le cavalier, puis refaites l'étalonnage OSL.
 ---
 ## Copies de sécurité
-- Avant d'enregistrer, l'étalonnage en place est copié (errcorr_prev.osl), et la copie d'usine est gardée.
+- Avant d'enregistrer, l'étalonnage en place est copié (errprev.osl), et la copie d'usine est gardée.
 - Restore previous échange l'étalonnage en place et la copie précédente ; on peut revenir en arrière de la même façon.

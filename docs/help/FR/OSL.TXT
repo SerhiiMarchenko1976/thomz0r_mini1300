@@ -4,7 +4,7 @@ Corrige les erreurs du pont et du câble jusqu'au bout du câble. Faites-la au b
 [img:OSL.PNG]
 ---
 ## Les 5 étapes
-- 1. Settings : vérifiez le fichier (A à P, il sera remplacé), les valeurs du kit (Short, Load, Open) et le moyennage (1, 3 ou 5 scans, avec la durée prévue). Touchez une valeur pour la changer, puis Start.
+- 1. Settings : vérifiez le fichier (A à P, il sera remplacé ; touchez-le pour choisir un fichier par son nom), les valeurs du kit (Short, Load, Open) et le moyennage (1, 3 ou 5 scans, avec la durée prévue). Touchez une valeur pour la changer, puis Start.
 - 2 à 4. Branchez l'étalon demandé (court-circuit, circuit ouvert, puis charge 50 ohms) et lancez la mesure. Chaque étalon est contrôlé avec l'étalonnage de référence : s'il ne semble pas bon, vérifiez le branchement puis Redo ; si vous êtes sûr, Keep.
 - 5. Vérification : débranchez la charge, rebranchez-la et touchez Measure. Les valeurs ne doivent pas bouger. Enregistrez ensuite.
 

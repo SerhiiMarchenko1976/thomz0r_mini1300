@@ -102,7 +102,7 @@ The `/aa` folder (settings, calibrations, snapshots) is created at start-up: don
   reported). A final check measures the load at 8 frequencies (R, X, SWR) before anything is saved; connecting the
   short or the open there is recognised too. Cancel at any step keeps the saved calibration.
 - **HW calibration protected**: warning screen, confirmation, comparison of the new values with the current ones,
-  and backups on the SD card before saving (`errcorr_prev.osl`, and `errcorr_factory.osl` kept once), with a
+  and backups on the SD card before saving (`errprev.osl`, and `errfact.osl` kept once), with a
   restore button. `/api/cal` shows the calibration state and `/api/oslfile` downloads the calibration files
   (read-only).
 - **Clock by NTP**: Settings > Date/Time has a **Set by NTP** button and a box to set the clock automatically when

@@ -10,5 +10,5 @@ Hardware calibration of the bridge: only for a new or repaired analyser. It repl
 - Remove the jumper, then redo the OSL calibration.
 ---
 ## Backups
-- Before saving, the current calibration is copied (errcorr_prev.osl), and the factory copy is kept.
+- Before saving, the current calibration is copied (errprev.osl), and the factory copy is kept.
 - Restore previous swaps the current calibration and the previous copy; you can swap back the same way.

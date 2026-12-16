@@ -389,7 +389,7 @@ static void handle_request(SLOT *s)
     }
     else if (strcmp(path, "/api/oslfile") == 0)
     {   /* 2.2-1 : copie de sauvegarde d'un fichier de calibration, lecture seule, par blocs de 32 Ko.
-           n = 0..15 (A..P), 16 errcorr, 17 errcorr_prev, 18 errcorr_factory */
+           n = 0..15 (A..P), 16 errcorr, 17 errprev, 18 errfact */
         k = JOB_FILE;
         s->a1 = q_u32(query, "n", 99);
         s->a2 = q_u32(query, "off", 0);
@@ -694,7 +694,7 @@ static void run_job(SLOT *s)
 #endif
     case JOB_FILE:
     {
-        static const char *hw[3] = { "errcorr", "errcorr_prev", "errcorr_factory" };
+        static const char *hw[3] = { "errcorr", "errprev", "errfact" };
         char path[64];
         FIL fp;
         UINT br = 0;
@@ -727,9 +727,9 @@ static void run_job(SLOT *s)
     {   /* lecture seule : fichier OSL choisi, calibration matérielle à quelques fréquences, copies de sécurité */
         static const uint32_t fq[] = { 1000000, 7000000, 14000000, 30000000, 50000000, 145000000, 435000000, 1000000000 };
         int fl = OSL_ErrCorrFiles();
-        n = snprintf(b, BODY_MAX, "{\"osl\":\"%s\",\"osl_valid\":%s,\"hw_loaded\":%s,"
+        n = snprintf(b, BODY_MAX, "{\"osl\":\"%s\",\"osl_name\":\"%s\",\"osl_valid\":%s,\"hw_loaded\":%s,"
                      "\"hw_factory_copy\":%s,\"hw_prev_copy\":%s,\"hw\":[",
-                     OSL_GetSelectedName(), OSL_IsSelectedValid() ? "true" : "false",
+                     OSL_GetSelectedName(), OSL_GetSlotName(OSL_GetSelected()), OSL_IsSelectedValid() ? "true" : "false",
                      OSL_IsErrCorrLoaded() ? "true" : "false", (fl & 1) ? "true" : "false", (fl & 2) ? "true" : "false");
         int first = 1;
         for (unsigned i = 0; i < sizeof(fq) / sizeof(fq[0]); i++)
