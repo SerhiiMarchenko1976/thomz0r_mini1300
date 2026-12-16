@@ -22,7 +22,7 @@ class Mock(BaseHTTPRequestHandler):
           '/api/measure':dict(f=f,r=50,x=1,r0=50),
           '/api/sweep':dict(f=[1000000,2000000],r=[50,51],x=[1,2],r0=50)
         }.get(path)
-        if path=='/api/rf' and f in (450000000,868000000):
+        if path=='/api/rf' and 100000<=f<=1300000000:
             data=dict(f=f,att=0,div=3 if f==450000000 else 5)
             if q['mode']=='off':
                 self.server.i+=1
@@ -31,7 +31,7 @@ class Mock(BaseHTTPRequestHandler):
             elif q['mode']=='on':
                 self.server.i+=1
                 data.update(rawR=49,rawX=-2,r=49+2*(self.server.i%2),x=0,hw=1,osl=1)
-        self.send_response(503 if f==15000000 else 200 if data else 400)
+        self.send_response(503 if path=='/api/measure' and f==15000000 else 200 if data else 400)
         self.end_headers()
         self.wfile.write(json.dumps(data or dict(error='invalid')).encode())
 device=ThreadingHTTPServer(('127.0.0.1',0),Mock)
@@ -100,7 +100,7 @@ relay.serve_forever()
     assert.match(await run('Avant'),/4 points/);
     assert.match(await run('Après, "B"'),/4 points/);
     const comparison = await p.innerText('#rfResults');
-    for (const t of ['450 MHz','868 MHz','-6.02 dB','750.0000']) assert(comparison.includes(t),t);
+    for (const t of ['433.5 MHz','868 MHz','-6.02 dB','750.0000']) assert(comparison.includes(t),t);
     const download = p.waitForEvent('download');
     await p.click('#rfCsv');
     const csv=fs.readFileSync(await (await download).path(),'utf8');
@@ -111,21 +111,44 @@ relay.serve_forever()
     assert.match(await p.innerText('#rfResults'),/R corrigé \(Ω\) · σ\s+1\.0000/);
     await p.selectOption('#rfA',{index:2});
     assert.match(await p.innerText('#rfMeta'),/impossible/);
-    await p.selectOption('#rfBand','custom');
-    await p.fill('#rfMHz','2000');
-    assert.match(await run('test'),/hors bande/);
-    await p.fill('#rfMHz','145');
-    assert.match(await run('test'),/invalid/);
-    await p.selectOption('#rfBand','450');
+    await p.click('#rfAll');
+    assert.equal(await p.locator('#rfBand :checked').count(),12);
+    await p.click('#rfNone');
+    assert.match(await run(''),/au moins une fréquence/);
+    for (const bad of ['2000','0.09','145,abc','145,,868']) {
+      await p.fill('#rfMHz',bad);
+      assert.match(await run(''),/hors bande/);
+    }
+    await p.check('#rfBand [value="145"]');
+    await p.check('#rfBand [value="435"]');
+    await p.fill('#rfMHz','1300 ; 144,3 0.1, 145');
+    await p.fill('#rfCount','1');
+    assert.match(await run(''),/2 à 200/);
+    await p.fill('#rfCount','2');
+    assert.match(await run(''),/10 points/);
+    assert.match(await p.innerText('#rfB option:checked'),/^Campagne \d{2}\/\d{2} \d{2}:\d{2}/);
+    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage['mini1300.rf.v1'])[0].setup.freqs),
+      [100000,144300000,145000000,435000000,1300000000]);
     await p.fill('#rfCount','200');
     await p.click('#rfStart');
     await p.click('#rfStop');
     await p.waitForSelector('#rfStart:enabled');
     assert.match(await p.innerText('#rfStatus'),/annulée/);
+    await p.evaluate(()=>{
+      const freqs = [450000000,868000000];
+      const setup = {mode:'off',freqs,ip:'localhost',version:'test',att:0,div450000000:3,div868000000:5};
+      const rows = freqs.flatMap(f=>[1,2].map(point=>({f,point,att:0,div:setup['div'+f],
+        rmsI:9,rmsV:2,peakI:4,peakV:3,hzI:750,hzV:1500,ifI:2,ifV:1})));
+      const runs = JSON.parse(localStorage['mini1300.rf.v1']);
+      runs.unshift({name:'Archive',date:'2025-01-01T12:00:00Z',mode:'off',count:2,setup,rows});
+      localStorage['mini1300.rf.v1'] = JSON.stringify(runs);
+    });
     await p.reload();
     await tab('rf');
-    assert.equal(await p.locator('#rfB option').count(),3);
+    assert.equal(await p.locator('#rfB option').count(),5);
+    const archive = await p.innerText('#rfResults');
+    for (const t of ['450 MHz','868 MHz','9.0000']) assert(archive.includes(t),t);
     assert.deepEqual(errors,[]);
-    console.log('OK · aides, bulles, historique, 503, relais, balayage, mesure, RF off/on 450/868, comparison, CSV, errors, cancel, storage');
+    console.log('OK · aides, bulles, historique, 503, relais, balayage, mesure, RF multi-fréquences, nom automatique, comparaison, CSV, erreurs, annulation, archive 450/868');
   } finally {server.kill(); if(browser) await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

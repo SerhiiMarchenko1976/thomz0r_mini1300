@@ -47,6 +47,16 @@ small{color:var(--txt2)}
 #rf td:first-child,#rf th:first-child{text-align:left}
 #rf h3{margin:4px 0 12px}
 #rf label{max-width:100%}
+#rfName,#rfMHz{width:220px;max-width:100%}
+#rfName{border:2px solid var(--teal)}
+#rfName::placeholder,#rfMHz::placeholder{color:#bac4d2;opacity:1}
+#rfBand{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:8px;min-width:0}
+#rfBand .btn{padding:4px 10px;font-size:12px}
+#rfBand .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+#rfBand b{color:var(--teal);font-size:13px}
+#rfBand .groups label{flex-direction:row;align-items:center;color:var(--txt);cursor:pointer;padding:4px 0}
+#rfBand input{accent-color:var(--teal)}
+#rf .plot{overflow-x:auto}
 .head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .head h3{margin:0}
 .qm{margin-left:auto;border:1px solid var(--line);background:var(--bg);color:var(--txt);border-radius:50%;width:28px;height:28px;font-weight:700;cursor:pointer}
@@ -173,7 +183,8 @@ small{color:var(--txt2)}
       <h4>Tester un blindage</h4>
       <ol>
         <li>Mettre l’analyseur au menu principal, une charge 50 Ω au connecteur, ne rien toucher d’autre pendant les mesures.</li>
-        <li>Nommer la campagne « Avant », choisir <b>Bruit · RF coupée</b>, 450 et 868 MHz, 20 à 50 points, et lancer.</li>
+        <li>Nommer la campagne « Avant », choisir <b>Bruit · RF coupée</b>, cocher 433,5 et 868 MHz, choisir 20 à 50 points et lancer. Sans nom, la date et l’heure sont utilisées.</li>
+        <li>Pour tester d’autres bandes, cocher plusieurs cases ou compléter « Autres (MHz) » de 0,1 à 1300. Séparer les valeurs par un point-virgule ou un espace ; virgule ou point pour les décimales (ex. 7,05 ; 144,3). Garder les mêmes fréquences pour comparer.</li>
         <li>Refaire une campagne « Avant » en <b>Impédance · RF active</b> si on veut aussi voir l’effet sur la mesure.</li>
         <li>Poser le blindage sans rien changer d’autre (câbles, alimentation, position), puis refaire les mêmes campagnes « Après ».</li>
         <li>En bas, choisir la campagne « Avant » comme référence et « Après » comme campagne : le graphique et le tableau montrent l’écart.</li>
@@ -182,25 +193,49 @@ small{color:var(--txt2)}
       dérive normale. Un pic isolé ne prouve pas une fuite. Les niveaux sont relatifs, pas en dBm.
     </div>
     <div class="row">
-      <label title="Nom libre pour retrouver la campagne, par exemple Avant · capot alu">Blindage / montage<input id="rfName" title="Nom du montage à comparer" maxlength="60" placeholder="Avant · 50 Ω"></label>
+      <label title="Nom libre pour retrouver la campagne, par exemple Avant · capot alu">Nom de la campagne<input id="rfName" title="Laisser vide pour utiliser la date et l’heure" maxlength="60" placeholder="Ex. Avant · 50 Ω"></label>
       <label title="RF coupée : bruit reçu sans signal. RF active : impédance de la charge">Test<select id="rfMode" title="Mesurer le bruit ou l’impédance">
         <option value="off">Bruit · RF coupée</option>
         <option value="on">Impédance · RF active</option>
       </select></label>
-      <label>Fréquence<select id="rfBand" title="Choisir une ou deux fréquences">
-        <option value="450,868">450 et 868 MHz</option>
-        <option>450</option><option>868</option><option value="custom">Autre (MHz)</option>
-      </select></label>
-      <input id="rfMHz" title="Fréquence personnalisée en MHz" aria-label="MHz" type="number" step="any" value="145" hidden>
       <label title="Nombre de mesures répétées par fréquence (2 à 200). Plus il y en a, plus la moyenne est fiable">Points par fréquence<input id="rfCount" title="De 2 à 200 mesures par fréquence" type="number" min="2" max="200" value="20"></label>
       <button class="btn t" id="rfStart" title="Démarrer la campagne">Lancer</button>
       <button class="btn o" id="rfStop" title="Interrompre la campagne en cours" disabled>Annuler</button>
     </div>
+    <fieldset id="rfBand">
+      <legend>Fréquences (MHz)</legend>
+      <button class="btn o" id="rfAll" title="Cocher toutes les fréquences proposées">Tout</button>
+      <button class="btn o" id="rfNone" title="Décocher toutes les fréquences proposées">Aucune</button>
+      <div class="groups">
+        <div><b>HF amateur</b>
+          <label><input type="checkbox" value="3.6" title="Contrôler le bruit ou l’impédance sur 80 m">3,6 MHz · 80 m</label>
+          <label><input type="checkbox" value="7.1" title="Contrôler le bruit ou l’impédance sur 40 m">7,1 MHz · 40 m</label>
+          <label><input type="checkbox" value="14.2" title="Contrôler le bruit ou l’impédance sur 20 m">14,2 MHz · 20 m</label>
+          <label><input type="checkbox" value="21.2" title="Contrôler le bruit ou l’impédance sur 15 m">21,2 MHz · 15 m</label>
+          <label><input type="checkbox" value="28.5" title="Contrôler le bruit ou l’impédance sur 10 m">28,5 MHz · 10 m</label>
+        </div>
+        <div><b>VHF amateur</b>
+          <label><input type="checkbox" value="50.2" title="Contrôler le bruit ou l’impédance sur 6 m">50,2 MHz · 6 m</label>
+          <label><input type="checkbox" value="145" title="Contrôler le bruit ou l’impédance sur 2 m">145 MHz · 2 m</label>
+        </div>
+        <div><b>UHF</b>
+          <label><input type="checkbox" value="433.5" title="Contrôler le bruit ou l’impédance sur 70 cm / ISM 433" checked>433,5 MHz · 70 cm / ISM 433</label>
+          <label><input type="checkbox" value="435" title="Contrôler le bruit ou l’impédance sur 70 cm satellites">435 MHz · 70 cm satellites</label>
+          <label><input type="checkbox" value="446" title="Contrôler le bruit ou l’impédance sur PMR 446">446 MHz · PMR 446</label>
+        </div>
+        <div><b>868 MHz et 23 cm</b>
+          <label><input type="checkbox" value="868" title="Contrôler le bruit ou l’impédance sur LoRa / ISM" checked>868 MHz · LoRa / ISM</label>
+          <label><input type="checkbox" value="1296" title="Mesurer près de la limite de 1300 MHz (bande 23 cm)">1296 MHz · 23 cm</label>
+        </div>
+      </div>
+      <label>Autres (MHz)<input id="rfMHz" title="De 0,1 à 1300 MHz, en plus des cases cochées" placeholder="Ex. 7,05 ; 144,3"></label>
+      <small>Point-virgule ou espace entre les valeurs, virgule ou point pour les décimales.</small>
+    </fieldset>
     <p><small>Menu principal requis. Chaque point arrête le générateur. Pour le blindage, garder la même charge et le même gain.</small></p>
     <div id="rfStatus" class="msg" role="status">En attente</div>
     <div class="prog"><div id="rfProg"></div></div>
     <div class="legend" id="rfLiveLegend"></div>
-    <canvas id="rfLive" width="840" height="240"></canvas>
+    <div class="plot"><canvas id="rfLive" width="840" height="240"></canvas></div>
   </div>
   <div class="card">
     <h3>Campagnes enregistrées sur ce navigateur</h3>
@@ -212,7 +247,7 @@ small{color:var(--txt2)}
     </div>
     <p id="rfMeta"></p>
     <div class="legend" id="rfChartLegend"></div>
-    <canvas id="rfChart" width="840" height="300" hidden></canvas>
+    <div class="plot"><canvas id="rfChart" width="840" height="300" hidden></canvas></div>
     <div id="rfResults" style="overflow:auto"></div>
   </div>
 </section>
