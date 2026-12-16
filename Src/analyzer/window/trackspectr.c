@@ -265,10 +265,11 @@ static void Track_DrawGrid(int justGraphDraw)  //
         //Vertical Numbers (2.4.2 : décalés par l'atténuateur S21)
         for (i = 0; i < 7; i++)
         {
+            char lbl[12];
             int v = S21Top() - 10 * i;
-            if (i == 0) sprintf(buf, "%3ddB", v);
-            else sprintf(buf, "%3d", v);
-            FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, buf);
+            if (i == 0) sprintf(lbl, "%3ddB", v);
+            else sprintf(lbl, "%3d", v);
+            FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, lbl);
             verticalPos += VerticalStep;
         }
         //FONT_Write(FONT_FRAN, CurvColor, BackGrColor, VerticalX, verticalPos, "-70");
@@ -280,8 +281,9 @@ static void Track_DrawGrid(int justGraphDraw)  //
         FONT_Write(FONT_FRAN, CurvColor, BackGrColor, 200, 0, "VNA |S21|Gain");
         if (CFG_GetParam(CFG_PARAM_S21_ATTEN)) //2.4.2
         {
-            sprintf(buf, "Att %u dB", (unsigned)CFG_GetParam(CFG_PARAM_S21_ATTEN));
-            FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(255, 152, 0), 130, 0, buf);
+            char att[16];
+            sprintf(att, "Att %u dB", (unsigned)CFG_GetParam(CFG_PARAM_S21_ATTEN));
+            FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(255, 152, 0), 130, 0, att);
         }
         FONT_Write(FONT_FRAN, TextColor, BackGrColor, 320, 0, buf);//LCD_BLUE
     }
