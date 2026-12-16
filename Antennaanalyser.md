@@ -510,3 +510,11 @@ Test navigateur mis à jour, à lancer. Aucun essai sur appareil.
   Ouverture série et accès réseau bloqués dans l’environnement de test.
   Reste à lancer le test navigateur étendu et à vérifier les échanges sur appareil et sous Linux.
 - Branche info-diag consultée pour le protocole. Intégration en attente.
+
+## 16 décembre 2026 — Correctifs locaux sur la base 2.4.2
+
+- Tune SWR (M13) suspend le conseil si le minimum dépasse 8 ou si l’écart du ROS lissé sur la plage large est inférieur à 0,10. Au bord, le pourcentage suit la plage mesurée. Aides EN et FR mises à jour.
+- S21 (M04 à M07, G02) conserve les fréquences de la bande, revient à BS400 si l’indice est invalide et limite le nombre de mesures. Les points sans gain valide sont ignorés.
+- USB (M08 à M10) réinitialise les files lors des changements de session DTR. Après une seconde de saturation, la commande cesse d’émettre.
+- Profils (G04, G05, M11, M12, m06, m08) utilisent TMPBAK avant publication et contrôlent les écritures. La restauration vérifie la lecture puis remplace tous les fichiers directement dans /aa/osl, sans toucher aux sous-dossiers. En cas d’échec partiel, rechargement et indication de la sauvegarde préalable. La lecture ne prouve pas qu’une ancienne sauvegarde contient tous les fichiers d’origine.
+- Compilation ARM réussie, trois avertissements LTO des pilotes audio et caméra. Simulations locales réussies pour les seuils et limites Tune SWR, le gain S21, la saturation USB et les erreurs de lecture, de parcours et de fermeture des sauvegardes. Reste à tester sur appareil, avec une copie de la carte SD. Version inchangée, aucun flash.
