@@ -434,10 +434,43 @@ static void DrawSavedText(void)
     //DrawAutoText();
 }
 
+//2.4.2 : curseur sur le ROS minimum après chaque balayage (réglage « Cursor on min. SWR »),
+//d'après l'Auto Cursor de DH1AKF, mais sur les valeurs (lissées) et non sur les pixels du graphique.
+//Un déplacement à la main (< >) garde le curseur pendant le mode Auto ; Scan ou une mémoire le replace.
+static int manualCursor = 0;
+
+static uint32_t MinSwrIndex(void)
+{
+    uint32_t best = 0;
+    float bestSwr = 1e30f;
+    int hs = f1 > CFG_GetParam(CFG_PARAM_BAND_FMAX) ? 1 : 0;
+    for (uint32_t i = 0; i <= WWIDTH; i++)
+    {
+        float s = DSP_CalcVSWR(SmoothRX(i, hs));
+        if (!isnan(s) && s < bestSwr)
+        {
+            bestSwr = s;
+            best = i;
+        }
+    }
+    return best;
+}
+
+static void AutoCursor(int newSweep)
+{
+    if (!isMeasured || !CFG_GetParam(CFG_PARAM_AUTO_CURSOR))
+        return;
+    if (newSweep)
+        manualCursor = 0;
+    if (!manualCursor)
+        cursorPos = MinSwrIndex();
+}
+
 static void DecrCursor()
 {
     if (!isMeasured)
         return;
+    manualCursor = 1;
     if (cursorPos == 0)
         return;
     LCD_BeginFrame();
@@ -464,6 +497,7 @@ static void IncrCursor()
 {
     if (!isMeasured)
         return;
+    manualCursor = 1;
     if (cursorPos == WWIDTH)
         return;
 
@@ -932,8 +966,7 @@ static void DrawVSWR(void)
     FONT_Write(FONT_FRANBIG, CurvColor, BackGrColor, X0 -46, Y0+60, "R");
     */
 
-    cursorPos=MinIndex;
-    DrawCursor();
+    MinIndex = MinSwrIndex(); //2.4.2 : vrai minimum (valeurs), plus le pixel le plus bas ; le curseur n'est plus déplacé ici
     if (MinIndex <= WWIDTH)
     {   //2.3 (maquette) : ROS minimum en gros, en haut à droite du graphique
         float mswr = DSP_CalcVSWR(values[MinIndex]);
@@ -1154,8 +1187,7 @@ static void DrawS11()
         }
         lasty = y;
     }
-    cursorPos=MaxJ;
-    DrawCursor();
+    DrawCursor(); //2.4.2 : le curseur n'est plus déplacé au dessin (AutoCursor après le balayage)
 }
 
 void DrawX_Scale(float MaxZ, float MinZ){
@@ -2568,6 +2600,7 @@ void Scan(void){// Scan  or  Frequency        Button6
         if (0 == autofast) {
             FONT_Write(FONT_FRANBIG, LCD_RED, LCD_BLACK, 180, 100, "  Scanning...  ");
             ScanRX(0);
+            AutoCursor(1);
         }
         else  {
             autofast = 0;
@@ -2681,6 +2714,7 @@ void Mem1(void){//                                  M1
         f1 = RXPHeader[1][1];
         span = RXPHeader[1][2];
         isMeasured = 1;
+        AutoCursor(1); //2.4.2
         redrawRequired = 1;
     }
 
@@ -2706,6 +2740,7 @@ void Mem2(void){//                                  M2
         f1 = RXPHeader[2][1];
         span = RXPHeader[2][2];
         isMeasured = 1;
+        AutoCursor(1); //2.4.2
         redrawRequired = 1;
     }
 
@@ -2730,6 +2765,7 @@ void Mem3(void){//                                      M3
         f1 = RXPHeader[3][1];
         span = RXPHeader[3][2];
         isMeasured = 1;
+        AutoCursor(1); //2.4.2
         redrawRequired = 1;
     }
 
@@ -2988,6 +3024,7 @@ void PANVSWR2_Proc(void)// *****************************************************
         else {
             LCD_RoundRect(LCD_MakePoint(SWB_X(1), SWB_Y), LCD_MakePoint(SWB_X(1) + SWB_W, SWB_Y + SWB_H), 6, LCD_RED);//  Red
             ScanRXFast();
+            AutoCursor(0);
             redrawRequired=1;
         }
         NotSleepMode = autofast;

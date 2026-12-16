@@ -463,6 +463,7 @@ void CFG_Init(void)
     CFG_SetParam(CFG_PARAM_DST_RULE, 0);
     CFG_SetParam(CFG_PARAM_HELP_LANG, 0);
     CFG_SetParam(CFG_PARAM_UPD_AUTO, 1);
+    CFG_SetParam(CFG_PARAM_AUTO_CURSOR, 1);
     memcpy(g_cfg_def, g_cfg_array, sizeof(g_cfg_def)); //2.4 : valeurs d'usine, affichées dans l'écran Configuration
 
     //Load parameters from file on SD card
@@ -719,7 +720,8 @@ static const CFG_PAGE_t cfg_pages[] =
         { CFG_PARAM_S1P_TYPE,      "Touchstone format",   "Format of the saved .s1p files", CU_NONE },
         { CFG_PARAM_SCREENSHOT_FORMAT, "Snapshot format", "Format of the screen snapshots", CU_NONE },
     ) },
-    { "Screen and sound", 0, 2, CFG_ITEMS(
+    { "Screen and sound", 0, 3, CFG_ITEMS(
+        { CFG_PARAM_AUTO_CURSOR,   "Cursor on min. SWR",  "Sweep: cursor to the lowest SWR", CU_NONE },
         { CFG_PARAM_LOWPWR_TIME,   "Sleep after",         "Screen off when not used", CU_NONE },
         { CFG_PARAM_BeepOn,        "Beep",                "Sound on each touch", CU_NONE },
     ) },
@@ -746,6 +748,7 @@ static const CFG_PAGE_t cfg_pages[] =
 static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_extra_descr[] =
 {
     { .id = CFG_PARAM_BeepOn,   .nvalues = 2, .values = CFG_IARR(0, 1), .strvalues = CFG_SARR("Off", "On"),  .type = CFG_PARAM_T_U32 },
+    { .id = CFG_PARAM_AUTO_CURSOR, .nvalues = 2, .values = CFG_IARR(0, 1), .strvalues = CFG_SARR("Off", "After each sweep"), .type = CFG_PARAM_T_U32 },
 };
 
 static const CFG_CHANGEABLE_PARAM_DESCR_t *cfg_descr(CFG_PARAM_t id)

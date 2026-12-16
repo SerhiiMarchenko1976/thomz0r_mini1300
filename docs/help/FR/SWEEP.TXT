@@ -5,6 +5,7 @@ Trace une grandeur sur une plage de fréquences : ROS, R et X, |Z|, pertes de re
 - Touchez le haut du graphique pour choisir la plage : une bande radioamateur, ou un centre et une largeur.
 - Touchez le milieu du graphique pour changer de type de courbe.
 - < et > déplacent le curseur ; ses valeurs sont affichées sous le graphique.
+- Après chaque balayage, le curseur se place sur le ROS le plus bas (réglage Cursor on min. SWR, dans Configuration > Screen and sound). En mode Auto, un curseur déplacé avec < > reste où vous l'avez mis jusqu'au prochain Scan.
 - Z- et Z+ zooment en fréquence.
 ---
 ## La barre du bas

@@ -5,6 +5,7 @@ Plots a quantity over a frequency range: SWR, R and X, |Z|, return loss or Smith
 - Touch the top of the graph to choose the range: an amateur band, or a centre and a span.
 - Touch the middle of the graph to change the type of graph.
 - < and > move the cursor; its values are shown below the graph.
+- After each sweep the cursor goes to the lowest SWR (setting Cursor on min. SWR, in Configuration > Screen and sound). In Auto mode, a cursor moved with < > stays where you put it until the next Scan.
 - Z- and Z+ zoom in frequency.
 ---
 ## The bottom bar
