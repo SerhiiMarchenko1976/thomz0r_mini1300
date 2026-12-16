@@ -12,7 +12,8 @@ Mesure le gain ou l'atténuation entre la prise ANT (émission) et la prise VNA 
 ## Mesurer un amplificateur : le réglage d'atténuateur
 Un amplificateur ne doit pas renvoyer plus de quelques milliwatts sur la prise VNA : ajoutez un atténuateur
 (6 à 60 dB) entre la sortie de l'amplificateur et la prise VNA.
-- Indiquez sa valeur dans Settings > Configuration > Tools and files > S21 attenuator.
+- Touchez « Att » en haut de l'écran S21 et choisissez 0, 6, 10, 20, 30, 40 ou 60 dB
+  (toute valeur de 0 à 60 dans Settings > Configuration > Tools and files > S21 attenuator).
 - L'analyseur la rajoute : l'écran affiche le vrai gain de l'amplificateur.
 - « Att xx dB » s'affiche en haut de l'écran S21, et l'échelle en dB remonte d'autant.
 - Remettez 0 dB quand il n'y a pas d'atténuateur, sinon les valeurs seront trop hautes.

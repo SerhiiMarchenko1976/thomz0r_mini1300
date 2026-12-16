@@ -112,6 +112,49 @@ static const int trackMenus[trackMenu_Length][4] = {{0, S21_BOTTOM_MENU_TOP, 79,
 static float S21Atten(void) { return (float)CFG_GetParam(CFG_PARAM_S21_ATTEN); }
 static int S21Top(void) { return ((int)CFG_GetParam(CFG_PARAM_S21_ATTEN) + 5) / 10 * 10; }
 
+//2.4.2 : choix de l'atténuateur depuis l'écran S21 (touche « Att » en haut), enregistré sur la SD.
+static void S21AttenWindow(void)
+{
+    static const uint8_t vals[] = { 0, 6, 10, 20, 30, 40, 60 };
+    const int n = sizeof(vals), y0 = 70, bw = 58, gap = 6, x0 = (480 - (n * bw + (n - 1) * gap)) / 2;
+    LCDPoint p;
+    LCD_FillRoundRect(LCD_MakePoint(10, 30), LCD_MakePoint(469, 200), 8, UI_BG);
+    LCD_RoundRect(LCD_MakePoint(10, 30), LCD_MakePoint(469, 200), 8, LCD_RGB(255, 152, 0));
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, 24, 40, "Attenuator between the device and the VNA socket:");
+    for (int i = 0; i < n; i++)
+    {
+        char t[8];
+        sprintf(t, "%u", vals[i]);
+        UI_ButtonSel(x0 + i * (bw + gap), y0, bw, 40, t, FONT_FRANBIG, UI_ACCENT, vals[i] == CFG_GetParam(CFG_PARAM_S21_ATTEN));
+    }
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 24, 120, "dB, added back to the gain shown. 0 = no attenuator.");
+    UI_Button(180, 150, 120, 36, "Cancel", FONT_FRAN, UI_BTN);
+    while (TOUCH_IsPressed());
+    for (;;)
+    {
+        Sleep(10);
+        if (!TOUCH_Poll(&p))
+            continue;
+        if (p.y >= 150 && p.y < 186 && p.x >= 180 && p.x < 300)
+            break;
+        if (p.y >= y0 && p.y < y0 + 40)
+        {
+            int i = (p.x - x0) / (bw + gap);
+            if (p.x < x0 || i >= n)
+                continue;
+            float d = (float)vals[i] - (float)CFG_GetParam(CFG_PARAM_S21_ATTEN);
+            CFG_SetParam(CFG_PARAM_S21_ATTEN, vals[i]);
+            CFG_Flush();
+            if (isMeasured) //la courbe déjà mesurée suit le nouveau réglage
+                for (int k = 0; k <= WWIDTH; k++)
+                    valuesdBI[k] += d;
+            break;
+        }
+    }
+    TRACK_Beep(1);
+    while (TOUCH_IsPressed());
+}
+
 void TRACK_Beep(int duration)
 {
     if (BeepOn1==0)
@@ -279,11 +322,10 @@ static void Track_DrawGrid(int justGraphDraw)  //
         FONT_Write(FONT_FRANBIG, TextColor, 0, 460, 107, ">");
 
         FONT_Write(FONT_FRAN, CurvColor, BackGrColor, 200, 0, "VNA |S21|Gain");
-        if (CFG_GetParam(CFG_PARAM_S21_ATTEN)) //2.4.2
-        {
+        {   //2.4.2 : atténuateur, touche pour le changer (S21AttenWindow)
             char att[16];
-            sprintf(att, "Att %u dB", (unsigned)CFG_GetParam(CFG_PARAM_S21_ATTEN));
-            FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(255, 152, 0), 130, 0, att);
+            sprintf(att, " Att %u dB ", (unsigned)CFG_GetParam(CFG_PARAM_S21_ATTEN));
+            FONT_Write(FONT_FRAN, LCD_WHITE, CFG_GetParam(CFG_PARAM_S21_ATTEN) ? LCD_RGB(255, 152, 0) : LCD_RGB(70, 76, 90), 112, 0, att);
         }
         FONT_Write(FONT_FRAN, TextColor, BackGrColor, 320, 0, buf);//LCD_BLUE
     }
@@ -951,6 +993,13 @@ void Track_Proc(void)
                     if(0 == autofast)
                         Scan21(0);
                     redrawRequired = 1;
+            }
+            else if (touchIndex == -1 && pt.y < 30 && pt.x >= 100 && pt.x < 200) //2.4.2 : touche « Att »
+            {
+                TRACK_Beep(1);
+                S21AttenWindow();
+                RedrawWindow(0);
+                TRACK_DrawFootText();
             }
             else if (touchIndex == 4 || ((pt.y < 80) && (pt.x > 60)))    //Input Freq
             {
