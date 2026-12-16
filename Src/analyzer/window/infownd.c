@@ -74,10 +74,10 @@ static int SaveRfBoard(void)
     f_mkdir(g_aa_dir);
     if (f_open(&fp, RF_FILE, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
         return 0;
-    f_write(&fp, rfboard, strlen(rfboard), &bw);
-    f_write(&fp, "\r\n", 2, &bw);
-    f_close(&fp);
-    return 1;
+    UINT len = strlen(rfboard);
+    int ok = f_write(&fp, rfboard, len, &bw) == FR_OK && bw == len &&
+             f_write(&fp, "\r\n", 2, &bw) == FR_OK && bw == 2;
+    return f_close(&fp) == FR_OK && ok;
 }
 
 const char *INFO_RfBoard(void) { return rfboard; }
@@ -395,22 +395,21 @@ static int save_report(void)
                      (unsigned long)((ft >> 25) + 1980), (unsigned long)((ft >> 21) & 15), (unsigned long)((ft >> 16) & 31),
                      (unsigned long)((ft >> 11) & 31), (unsigned long)((ft >> 5) & 63));
     n += snprintf(b + n, sizeof(b) - n, "Firmware built %s\r\n", BUILD_TIMESTAMP);
-    int ok = f_write(&fp, b, n, &bw) == FR_OK;
+    int ok = (unsigned)n < sizeof(b) && f_write(&fp, b, n, &bw) == FR_OK && bw == (UINT)n;
     for (int i = 0; i < nlines && ok; i++)
     {
         if (lines[i].kind == K_SECT)
             n = snprintf(b, sizeof(b), "\r\n[%s]\r\n", lines[i].label);
         else
             n = snprintf(b, sizeof(b), "%-12s %s\r\n", lines[i].label, lines[i].value);
-        ok = f_write(&fp, b, n, &bw) == FR_OK && bw == (UINT)n;
+        ok = (unsigned)n < sizeof(b) && f_write(&fp, b, n, &bw) == FR_OK && bw == (UINT)n;
     }
-    f_close(&fp);
-    return ok;
+    return f_close(&fp) == FR_OK && ok;
 }
 
 /* ---------- écran « RF board » ---------- */
 
-static void rf_draw(void)
+static void rf_draw(int failed)
 {
     static const char *txt[] = {
         "The analyzer cannot read it: look at the RF board (the board",
@@ -432,6 +431,8 @@ static void rf_draw(void)
     snprintf(t, sizeof(t), "%s", rfboard[0] ? rfboard : "(not entered)");
     FONT_Write(FONT_FRANBIG, rfboard[0] ? UI_ACCENT : UI_WARN, UI_BG, 100, 180, t);
     UI_Button(0, BTN_Y, 100, 34, "Back", FONT_FRANBIG, UI_EXIT);
+    if (failed)
+        FONT_Write(FONT_FRAN, UI_BAD, UI_BG, X_SECT, 215, "Could not save RF board. Check SD card.");
     UI_Button(216, BTN_Y, 120, 34, "Clear", FONT_FRAN, UI_BTN);
     UI_Button(342, BTN_Y, 138, 34, "Enter", FONT_FRAN, UI_OK);
     LCD_EndFrame();
@@ -442,7 +443,7 @@ static void rf_screen(void)
     LCDPoint pt;
     while (TOUCH_IsPressed())
         Sleep(10);
-    rf_draw();
+    rf_draw(0);
     for (;;)
     {
         Sleep(20);
@@ -457,12 +458,14 @@ static void rf_screen(void)
         if (pt.x >= 216 && pt.x < 336 && rfboard[0])
         {
             rfboard[0] = 0;
-            SaveRfBoard();
-            rf_draw();
+            int failed = !SaveRfBoard();
+            if (failed) INFO_LoadRfBoard();
+            rf_draw(failed);
         }
         else if (pt.x >= 342)
         {
             char b[INFO_RFBOARD_LEN + 1];
+            int failed = 0;
             strcpy(b, rfboard);
             if (KeyboardWindowEx(b, INFO_RFBOARD_LEN, "RF board"))
             {
@@ -475,11 +478,12 @@ static void rf_screen(void)
                 rfboard[n] = 0;
                 while (n > 0 && rfboard[n - 1] == ' ')
                     rfboard[--n] = 0;
-                SaveRfBoard();
+                failed = !SaveRfBoard();
+                if (failed) INFO_LoadRfBoard();
             }
             while (TOUCH_IsPressed())
                 Sleep(10);
-            rf_draw();
+            rf_draw(failed);
         }
     }
 }
