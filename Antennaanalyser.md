@@ -1,7 +1,13 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-14 (2.3).
+Dernière mise à jour : 2026-12-16 (2.4.2).
+
+**2.4.2 · publication (2026-12-16, tag `v2.4.2`, binaire SHA-256 `0b5bbd6c…6206`)** : Tune SWR (raccourcir / rallonger),
+curseur sur le ROS minimum, atténuateur S21 (touche Att), fichiers OSL nommés, Settings > Info, port série USB (USB FS),
+/api/rf, Find Freq., correctifs (copies SD, 29 février, OSL en haut de bande). Appli (appli-ui fusionnée) : réseau ou USB,
+déconnexion, vérification de version. Flasheur web réduit à 2.4.2, 1.05 et 1.0A, avec la liste des nouveautés depuis
+1.0A / 1.05 dans la case 1.
 
 **2.4.2 · Déconnexion et firmware · appli-ui (16 décembre 2026)**
 
