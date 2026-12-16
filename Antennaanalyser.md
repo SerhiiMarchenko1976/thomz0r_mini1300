@@ -8,6 +8,9 @@ curseur sur le ROS minimum, atténuateur S21 (touche Att), fichiers OSL nommés,
 /api/rf, Find Freq., correctifs (copies SD, 29 février, OSL en haut de bande). Appli (appli-ui fusionnée) : réseau ou USB,
 déconnexion, vérification de version. Flasheur web réduit à 2.4.2, 1.05 et 1.0A, avec la liste des nouveautés depuis
 1.0A / 1.05 dans la case 1.
+**Appli Mac / PC : dépôt à part `github.com/thomz0r/mini1300-app`** (local : `Analyser_EU1KY/mini1300-app/`), fichiers à la racine
+(`mini1300_app.py`, `usb_mini.py`, `app/`, tests, `docs/`). Elle n'est plus dans `tools/` de ce dépôt ;
+`tools/test_rf_dsp.py` (routines C du diagnostic) reste ici.
 
 **2.4.2 · Déconnexion et firmware · appli-ui (16 décembre 2026)**
 
