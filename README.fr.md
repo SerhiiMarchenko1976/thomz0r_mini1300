@@ -14,7 +14,7 @@ Basé sur EU1KY AA v3, DH1AKF et la 1.0A de KD8CEC, installée d'usine sur les a
 - **Firmware 2.4.1** : [mini1300-2.4.1.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/mini1300-2.4.1.bin) · [notes de version](https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.1)
 - **Aide pour la carte SD** : [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-fr.zip) · [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-en.zip), ou Settings > Update
 - **[Flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome ou Edge) : installe la 2.4.0 pour l'instant. La 2.4.1 se flashe [en ligne de commande](#flasher).
-- **Manuel** (2.0, PDF) : [Français](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf) · [English](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf). L'aide intégrée couvre chaque écran.
+- **Manuel** (2.4.2, PDF) : [Français](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/manuel-mini1300-2.4.2-fr.pdf) · [English](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/mini1300-2.4.2-manual-en.pdf). L'aide intégrée couvre chaque écran.
 
 Une **carte microSD est obligatoire** : réglages et calibrations sont dans `/aa`, l'aide dans `HELP/FR` ou `HELP/EN`.
 

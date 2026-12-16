@@ -14,7 +14,7 @@ Based on EU1KY AA v3, DH1AKF and KD8CEC 1.0A, the version shipped on the commerc
 - **Firmware 2.4.1**: [mini1300-2.4.1.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/mini1300-2.4.1.bin) · [release notes](https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.1)
 - **Help for the SD card**: [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-en.zip) · [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-fr.zip), or Settings > Update
 - **[Web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge): installs 2.4.0 for now. Flash 2.4.1 [from the command line](#flashing).
-- **Manual** (2.0, PDF): [English](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/mini1300-2.0-manual-en.pdf) · [Français](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.0/manuel-mini1300-2.0-fr.pdf). The built-in help covers every screen.
+- **Manual** (2.4.2, PDF): [English](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/mini1300-2.4.2-manual-en.pdf) · [Français](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/manuel-mini1300-2.4.2-fr.pdf). The built-in help covers every screen.
 
 A **microSD card is required**: settings and calibrations are kept in `/aa`, the help in `HELP/EN` or `HELP/FR`.
 
