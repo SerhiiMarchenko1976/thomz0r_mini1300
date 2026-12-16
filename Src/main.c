@@ -21,6 +21,7 @@
 #include "bitmaps/bitmaps.h"
 #include "screenshot.h"
 #include "DS3231.h"
+#include "infownd.h"
 
 #include "stm32f7xx.h"
 #include "stm32f7xx_hal.h"
@@ -104,6 +105,7 @@ int main(void)
     if (f_mount(&SDFatFs, (TCHAR const*)SDPath, 0) != FR_OK)
         CRASH("f_mount failed");
     CFG_Init(); //Load configuration
+    INFO_LoadRfBoard(); //2.4.2 : RF board revision entered by the user (/aa/rfboard.txt)
 
     GEN_Init(); //Initialize frequency synthesizer (only after CFG_Init())
 

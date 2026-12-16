@@ -9,5 +9,6 @@ Regroupe tous les réglages de l'appareil.
 - Snapshots : voir et supprimer les captures d'écran.
 - USB Transfer : la carte microSD devient un disque sur l'ordinateur. Éjectez-le sur l'ordinateur, puis touchez Done.
 - Update : aide, manuels et certificats depuis GitHub, annonce d'un nouveau firmware.
+- Info : version du firmware, cartes, carte SD, étalonnages et état ; enregistre un rapport sur la carte pour un message de forum.
 - Help : le sommaire de l'aide.
 - Home : retour au menu principal.

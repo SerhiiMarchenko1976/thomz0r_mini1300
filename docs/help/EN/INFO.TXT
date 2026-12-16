@@ -1,0 +1,21 @@
+# Info
+Everything people ask for when you post a question on the forum or open an issue. Nothing here changes a setting.
+
+## Pages (Next page)
+- Firmware: version, build date, commit (the exact source it was built from).
+- Hardware: processor board (STM32F746 Discovery), RF board revision (typed by you, see RF board), Si5351 crystal set in Configuration, frequency band, clock module.
+- SD card: size, free space, /aa folder (settings and calibrations), help pages.
+- Calibration: hardware calibration and its two copies (previous, first), OSL file in use with its name and date, S21.
+- Status: Ethernet and address, time source, battery voltage, processor temperature, I2C recoveries.
+
+## Save to SD
+Writes everything to INFO1300.TXT at the root of the card. Take the card out (or use USB Transfer) and attach the file to your message. With Ethernet, the same data is in http://mini1300.local/api/info.
+---
+## Reading the values
+- Orange or red: something to check (no calibration, other hardware, RF board not entered...).
+- I2C recoveries: the bus of the Si5351, codec and touch screen was blocked and freed again. A few are harmless; a number that keeps growing points to a bad contact or interference.
+- CPU temperature: the chip, not the room. 40 to 60 C is normal in the box.
+- Battery: the voltage seen by the analyzer. On USB power without battery it means nothing.
+
+## RF board
+The analyzer cannot read the revision of its RF board: touch RF board to see how to find it and type it once. It is kept in /aa/rfboard.txt.

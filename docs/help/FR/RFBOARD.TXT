@@ -1,0 +1,22 @@
+# Trouver la révision de la carte RF
+Plusieurs cartes RF sont vendues sous le même nom et ne se comportent pas toutes pareil (quartz, second port, sens du S21). L'analyseur ne peut pas lire laquelle il a : regardez-la une fois et saisissez son marquage.
+
+## Ouvrir le boîtier
+Éteignez et débranchez l'analyseur. La carte RF est la petite carte qui porte les prises RF, enfichée sur la carte Discovery STM32F746 (celle de l'écran).
+
+## 1. Le marquage
+Cherchez le nom imprimé sur la carte RF, dessus ou dessous, par exemple Mini1300-V11. Saisissez-le tel quel dans Info > RF board > Enter.
+
+## 2. Le Si5351 et son quartz
+- Repérez la puce Si5351 : une petite puce à 10 pattes près du quartz, souvent notée U4 sur la carte.
+- À côté, le quartz (souvent Y1). Sa fréquence est écrite dessus, par exemple 27.000 ou 25.000.
+- Elle doit être la même que Configuration > Si5351 XTAL. Sinon, toutes les fréquences sont fausses.
+---
+## 3. Le second coax (S2)
+Certaines cartes ont un second câble coaxial ou une seconde prise (S2). Suivez-le des yeux : sur certaines cartes (vu sur une V11), il va, par un condensateur, à une sortie du Si5351. S2 est alors une source de signal : en S21, l'élément mesuré est alimenté par S2. Notez où il va.
+
+## 4. Photos
+Prenez des photos nettes des deux faces de la carte RF, où l'on peut lire le marquage, le Si5351, le quartz et les câbles coaxiaux. Si possible, photographiez aussi la carte Discovery dessous.
+
+## Partager
+Info > Save to SD écrit INFO1300.TXT avec la révision saisie. Joignez-le, avec les photos, à votre message sur le forum ou à l'issue.

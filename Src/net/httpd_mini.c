@@ -34,6 +34,7 @@
 #include "oslfile.h"
 #include "ff.h"
 #include "stm32746g_discovery.h"
+#include "infownd.h"
 
 #define HTTP_PORT     80
 #define NSLOTS        4
@@ -272,13 +273,15 @@ static void api_info(SLOT *s)
     int n = snprintf(b, BODY_MAX,
         "{\"model\":\"Mini1300\",\"version\":\"%s\",\"ip\":\"%s\",\"host\":\"%s.local\","
         "\"fmin\":%lu,\"fmax\":%lu,\"r0\":%lu,\"cable_cm\":%lu,\"vf\":%lu,\"nscans\":%lu,"
-        "\"main\":%s,\"busy\":%s,\"uptime\":%lu,\"maxgap\":%lu,\"i2c_recov\":%lu}",
+        "\"main\":%s,\"busy\":%s,\"uptime\":%lu,\"maxgap\":%lu,\"i2c_recov\":%lu,"
+        "\"build\":\"%s\",\"commit\":\"%s\",\"rfboard\":\"%s\",\"xtal\":%lu}",
         AAVERSION_CECV, NET_IpString(), NET_HOSTNAME,
         (unsigned long)BAND_FMIN, (unsigned long)CFG_GetParam(CFG_PARAM_BAND_FMAX),
         (unsigned long)CFG_GetParam(CFG_PARAM_R0), (unsigned long)CFG_GetParam(CFG_PARAM_CABLE_LEN_CM),
         (unsigned long)CFG_GetParam(CFG_PARAM_TDR_VF), (unsigned long)CFG_GetParam(CFG_PARAM_MEAS_NSCANS),
         alive ? "true" : "false", jobRunning ? "true" : "false", (unsigned long)(NET_Ticks() / 1000), (unsigned long)NET_MaxGap,
-        (unsigned long)BSP_I2C_GetRecoveries());
+        (unsigned long)BSP_I2C_GetRecoveries(),
+        INFO_BuildDate(), INFO_Commit(), INFO_RfBoard(), (unsigned long)CFG_GetParam(CFG_PARAM_SI5351_XTAL_FREQ)); //2.4.2
     NET_MaxGap = 0;
     respond_json(s, 200, n);
 }

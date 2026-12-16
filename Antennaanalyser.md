@@ -3,6 +3,15 @@
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
 Dernière mise à jour : 2026-12-14 (2.3).
 
+**2.4.2 (suite), branche `info-diag` (2026-12-16, partie de `profils-osl`) : Settings > Info.**
+- `Src/analyzer/window/infownd.c` : 3 pages (firmware : version, date de compilation, commit `HGREV_STR` de
+  `mac/gen_timestamp.sh`, « + » si Src modifié ; matériel : STM32 rev/flash/UID, carte RF saisie, quartz Si5351, bande,
+  DS3231 ; carte SD : taille, libre, /aa, /HELP ; calibrations : HW + copies, OSL actif avec nom/date, kit, S21 ; état :
+  Ethernet, heure, batterie, température CPU par ADC1 canaux 17/18 avec TS_CAL1/2 et VREFINT_CAL, i2c_recov, uptime).
+- « Save to SD » → `/INFO1300.TXT` (texte). Carte RF : `/aa/rfboard.txt` (20 caractères ASCII), lue au démarrage
+  (`INFO_LoadRfBoard` après `CFG_Init`), saisie dans Info > RF board (résumé à l'écran, aide `RFBOARD`).
+- `/api/info` : + `build`, `commit`, `rfboard`, `xtal`. Aide : `INFO.TXT`, `RFBOARD.TXT` (EN, FR).
+
 **2.4-dev, branche `https-update` (2026-12-15) : mises à jour depuis GitHub.**
 - Client HTTPS : Mbed TLS 3.6.8 (`Src/mbedtls`, config `mini1300_config.h`, TLS 1.2 client, ECDHE + AES-GCM/ChaCha20),
   TCP LwIP raw dans `Src/net/tlsio.c`, GET + redirections + chunked dans `Src/net/httpsget.c`. Zone mémoire de 640 Ko en

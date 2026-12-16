@@ -1,0 +1,21 @@
+# Info
+Tout ce qu'on vous demande quand vous posez une question sur le forum ou ouvrez une issue. Rien ici ne change un réglage.
+
+## Pages (Next page)
+- Firmware : version, date de compilation, commit (la source exacte du firmware).
+- Hardware : carte processeur (Discovery STM32F746), révision de la carte RF (saisie par vous, voir RF board), quartz du Si5351 réglé dans Configuration, bande de fréquences, module d'horloge.
+- SD card : taille, place libre, dossier /aa (réglages et étalonnages), pages d'aide.
+- Calibration : étalonnage matériel et ses deux copies (précédent, premier), fichier OSL utilisé avec son nom et sa date, S21.
+- Status : Ethernet et adresse, source de l'heure, tension de la batterie, température du processeur, déblocages I2C.
+
+## Save to SD
+Écrit le tout dans INFO1300.TXT à la racine de la carte. Retirez la carte (ou passez par USB Transfer) et joignez le fichier à votre message. Avec Ethernet, les mêmes données sont dans http://mini1300.local/api/info.
+---
+## Lire les valeurs
+- Orange ou rouge : à vérifier (pas d'étalonnage, autre matériel, carte RF non saisie...).
+- Déblocages I2C : le bus du Si5351, du codec et de l'écran tactile s'est bloqué puis a été libéré. Quelques-uns sont sans gravité ; un nombre qui augmente sans cesse indique un mauvais contact ou une perturbation.
+- Température CPU : celle de la puce, pas de la pièce. 40 à 60 °C est normal dans le boîtier.
+- Battery : la tension vue par l'analyseur. Alimenté par l'USB sans batterie, elle ne veut rien dire.
+
+## RF board
+L'analyseur ne peut pas lire la révision de sa carte RF : touchez RF board pour savoir comment la trouver et saisissez-la une fois. Elle est gardée dans /aa/rfboard.txt.

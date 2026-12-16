@@ -33,6 +33,7 @@
 #include "gen.h"
 #include "aauart.h"
 #include "build_timestamp.h"
+#include "infownd.h"
 #include "tdr.h"
 #include "screenshot.h"
 #include "spectr.h"
@@ -1379,7 +1380,10 @@ static const TEXTBOX_t tb_menu1[] = {
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_ACCENT, .cb = HelpIndex, .cbparam = 0, .next = (void*)&tb_menu1[9]},
     //2.4 : mises Ã  jour depuis GitHub
     (TEXTBOX_t){ .x0 = 30, .y0 = 156, .text = "Update", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 137, 123), .cb = MenuUpdate, .cbparam = 0,},
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 137, 123), .cb = MenuUpdate, .cbparam = 0, .next = (void*)&tb_menu1[10]},
+    //2.4.2 : informations et diagnostic (version, cartes, SD, calibrations, état), rapport sur la carte SD
+    (TEXTBOX_t){ .x0 = 30, .y0 = 194, .text = "Info", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(96, 125, 139), .cb = INFO_Proc, .cbparam = 0,},
 };
 
 static void MenuSettings_Draw(void){

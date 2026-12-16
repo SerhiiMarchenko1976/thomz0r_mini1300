@@ -1,0 +1,22 @@
+# Finding the RF board revision
+Several RF boards are sold under the same name, and they do not all behave the same way (crystal, second port, S21 direction). The analyzer cannot read which one it has: look at it once and type the marking.
+
+## Open the box
+Switch off and unplug the analyzer. The RF board is the small board with the RF sockets, plugged on top of the STM32F746 Discovery board (the one with the screen).
+
+## 1. The marking
+Look for the name printed on the RF board, on the top or the bottom side, for example Mini1300-V11. Type it exactly in Info > RF board > Enter.
+
+## 2. The Si5351 and its crystal
+- Find the Si5351 chip: a small 10-pin chip near the crystal, often named U4 on the board.
+- Next to it, the crystal (often Y1). Its frequency is written on it, for example 27.000 or 25.000.
+- It must match Configuration > Si5351 XTAL. If not, every frequency is wrong.
+---
+## 3. The second coax (S2)
+Some boards have a second coax cable or socket (S2). Follow it with your eyes: on some boards (seen on a V11) it goes, through a capacitor, to an output of the Si5351. S2 is then a signal source: the device under test is fed from S2 for S21 measurements. Write down where it goes.
+
+## 4. Photos
+Take sharp photos of both sides of the RF board, with the marking, the Si5351, the crystal and the coax cables readable. If you can, also photograph the Discovery board under it.
+
+## Sharing
+Info > Save to SD writes INFO1300.TXT with the revision you typed. Attach it with the photos to your forum post or issue.
