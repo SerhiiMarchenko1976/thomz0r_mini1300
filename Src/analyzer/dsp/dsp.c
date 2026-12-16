@@ -549,9 +549,10 @@ void DSP_MeasureTrack(uint32_t freqHz, int applyErrCorr, int applyOSL, int nMeas
     int i;
     int retries = 3;
 
-    //assert_param(nMeasurements > 0);
-    //if (nMeasurements > MAXNMEAS)
-    //    nMeasurements = MAXNMEAS;
+    if (nMeasurements < 1)
+        nMeasurements = 1;
+    if (nMeasurements > MAXNMEAS)
+        nMeasurements = MAXNMEAS;
 
 /*
     if (freqHz == 0)

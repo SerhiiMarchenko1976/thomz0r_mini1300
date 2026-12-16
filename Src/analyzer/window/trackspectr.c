@@ -261,7 +261,10 @@ static void MoveCursor(int moveDirection)
         fcur = 0.f;
 
     LCD_FillRect(LCD_MakePoint(40, 227),LCD_MakePoint(479 , 239),BackGrColor);
-    FONT_Print(FONT_FRAN, TextColor, BackGrColor, 60, Y0 + WHEIGHT + 16, "F:%10.5fMhz    dB:%8.3f    Measured: %5.3fmV",
+    if (!isfinite(dispDB))
+        FONT_Write(FONT_FRAN, UI_BAD, BackGrColor, 60, 227, "S21 calibration required");
+    else
+        FONT_Print(FONT_FRAN, TextColor, BackGrColor, 60, Y0 + WHEIGHT + 16, "F:%10.5fMhz    dB:%8.3f    Measured: %5.3fmV",
                fcur / 1000,
                dispDB,
                rx);
@@ -276,7 +279,7 @@ static void MoveCursor(int moveDirection)
 
 static void Track_DrawGrid(int justGraphDraw)  //
 {
-    char buf[30];
+    char buf[48];
     int i;
     int verticalPos = 12;
     uint32_t fstart;
@@ -376,15 +379,17 @@ static void Scan21(int selector)
     uint32_t i, nScanCount;
     uint32_t fstart, freq1, deltaF;
 
+    if (!OSL_IsTXCorrLoaded())
+        return;
     f1=CFG_GetParam(CFG_PARAM_S21_F1);
     if (CFG_GetParam(CFG_PARAM_PAN_CENTER_F) == 0)
         fstart = f1;
     else
         fstart = f1 - 500*BSVALUES_TRACK[span]; // 2;
 
-    freq1 = fstart - 150000;
-    if (freq1 < 100000)
-        freq1 = 100000;
+    freq1 = fstart > BAND_FMIN + 150000 ? fstart - 150000 : BAND_FMIN;
+    if (freq1 > CFG_GetParam(CFG_PARAM_BAND_FMAX))
+        freq1 = BAND_FMIN;
 
     DSP_MeasureTrack(freq1, 1, 1, 1); //Fake initial run to let the circuit stabilize
     inputMI = DSP_MeasuredTrackValue();
@@ -407,19 +412,19 @@ static void Scan21(int selector)
         freq1 = fstart + i * deltaF;
         if (freq1 == 0) //To overcome special case in DSP_Measure, where 0 is valid value
             freq1 = 1;
+        if (freq1 < BAND_FMIN || freq1 > CFG_GetParam(CFG_PARAM_BAND_FMAX))
+        {
+            valuesdBI[i] = valuesmI[i] = NAN;
+            continue;
+        }
         DSP_MeasureTrack(freq1, 1, 1, nScanCount);
         inputMI = DSP_MeasuredTrackValue();
 
         valuesmI[i] = inputMI;
-        valuesdBI[i] = freq1;   //OSL_TXTodB(freq1, inputMI);   //
+        valuesdBI[i] = OSL_TXTodB(freq1, inputMI) + S21Atten();
 
         LCD_SetPixel(LCD_MakePoint(X0 + i, 135), UI_ACCENT);// progress line
         LCD_SetPixel(LCD_MakePoint(X0 + i, 136), UI_ACCENT);
-    }
-
-    for(i = 0; i <= WWIDTH; i++)
-    {
-        valuesdBI[i] = OSL_TXTodB(valuesdBI[i], valuesmI[i]) + S21Atten(); //2.4.2
     }
 
     FONT_Write(FONT_FRAN, UI_BAD, BackGrColor, 420, 0, "     ");
@@ -647,15 +652,17 @@ static void Scan21Fast()
     uint32_t i, nScanCount;
     uint32_t fstart, freq1, deltaF;
 
+    if (!OSL_IsTXCorrLoaded())
+        return;
     f1=CFG_GetParam(CFG_PARAM_S21_F1);
     if (CFG_GetParam(CFG_PARAM_PAN_CENTER_F) == 0)
         fstart = f1;
     else
         fstart = f1 - 500*BSVALUES_TRACK[span]; // 2;
 
-    freq1 = fstart - 150000;
-    if (freq1 < 100000)
-        freq1 = 100000;
+    freq1 = fstart > BAND_FMIN + 150000 ? fstart - 150000 : BAND_FMIN;
+    if (freq1 > CFG_GetParam(CFG_PARAM_BAND_FMAX))
+        freq1 = BAND_FMIN;
 
     DSP_MeasureTrack(freq1, 1, 1, 1); //Fake initial run to let the circuit stabilize
     //inputMI = DSP_MeasuredTrackValue();
@@ -676,11 +683,16 @@ static void Scan21Fast()
 
         //valuesdBI[i] = freq1;   //OSL_TXTodB(freq1, inputMI);   //
 
-        if (i % FAST_DIVIDE_FREQ != 0)
+        if (i != WWIDTH && i % FAST_DIVIDE_FREQ != 0)
         {
             continue;
         }
 
+        if (freq1 < BAND_FMIN || freq1 > CFG_GetParam(CFG_PARAM_BAND_FMAX))
+        {
+            valuesdBI[i] = valuesmI[i] = NAN;
+            continue;
+        }
         DSP_MeasureTrack(freq1, 1, 1, nScanCount);
         //inputMI = DSP_MeasuredTrackValue();
 
@@ -714,7 +726,7 @@ static void Scan21Fast()
     {
         //uint32_t fr = i % FAST_DIVIDE_FREQ;
 
-        if (0 == i % FAST_DIVIDE_FREQ)
+        if (i == WWIDTH || 0 == i % FAST_DIVIDE_FREQ)
             continue;
 
         int fi0, fi1, fi2;
@@ -724,6 +736,7 @@ static void Scan21Fast()
 
         fi0 *= FAST_DIVIDE_FREQ;
         fi2 *= FAST_DIVIDE_FREQ;
+        if (fi2 > WWIDTH) fi2 = WWIDTH;
 /*
 
         float Yi = valuesdBI[fi0];
@@ -759,12 +772,18 @@ static void Track_DrawRX(int SelQu, int SelEqu)// SelQu=1, if quartz measurement
     int yofs = 0;
     int yofs_sm = 0;
 
-    //Now draw X graph
+    //Ne pas relier deux segments de part et d'autre d'un point invalide.
+    int invalid = 0;
     lastoffset = 0;
     for(i = 0; i <= WWIDTH; i++)
     {
         x = RXX0 + i;
 
+        if (!isfinite(valuesdBI[i]))
+        {
+            invalid = 1;
+            continue;
+        }
         yofs = (valuesdBI[i] - S21Top()) * displayRate + displayOffset; //2.4.2 : échelle décalée par l'atténuateur
 
         if (yofs > 193)
@@ -776,7 +795,7 @@ static void Track_DrawRX(int SelQu, int SelEqu)// SelQu=1, if quartz measurement
             yofs = 0;
         }
 
-        if(i == 0)
+        if (!i || !isfinite(valuesdBI[i - 1]))
         {
             LCD_SetPixel(LCD_MakePoint(x, WY(yofs)), LCD_WHITE);//LCD_RGB(SM_INTENSITY, 0, 0
         }
@@ -787,6 +806,8 @@ static void Track_DrawRX(int SelQu, int SelEqu)// SelQu=1, if quartz measurement
 
         lastoffset = yofs;
     }
+    if (invalid)
+        FONT_Write(FONT_FRAN, UI_BAD, BackGrColor, 120, 32, "S21 calibration required");
 }
 
 int nowLayerIndex = 0;
@@ -794,7 +815,10 @@ static void RedrawWindow(int justGraphDraw)
 {
     LCD_BeginFrame(); // 2.1 : double tampon
     Track_DrawGrid(justGraphDraw);
-    Track_DrawRX(0, 0);// 1
+    if (!OSL_IsTXCorrLoaded())
+        FONT_Write(FONT_FRAN, UI_BAD, BackGrColor, 120, 100, "S21 calibration required");
+    else
+        Track_DrawRX(0, 0);// 1
     DrawCursor();
 
 
@@ -888,22 +912,13 @@ void Track_Proc(void)
     while(TOUCH_IsPressed());
 
     //Load Calibration
-    if (! OSL_IsTXCorrLoaded())
-    {
-        OSL_LoadTXCorr();
-#ifdef _DEBUG_UART
-    DBG_Str("Load VNA Calibration File \r\n");
-#endif
-    }
-
+    OSL_LoadTXCorr();
 
     //LoadBkups();
     //Load saved frequency and span values from config file
     uint32_t fbkup = CFG_GetParam(CFG_PARAM_S21_F1);
 
-    //2019.03.26
-    //if (fbkup != 0 && fbkup >= BAND_FMIN && fbkup <= CFG_GetParam(CFG_PARAM_BAND_FMAX) && (fbkup % 100) == 0)
-    if (fbkup != 0 && fbkup >= BAND_FMIN && fbkup <= 100000000 && (fbkup % 100) == 0)
+    if (fbkup >= BAND_FMIN && fbkup <= CFG_GetParam(CFG_PARAM_BAND_FMAX))
     {
         f1 = fbkup;
     }
@@ -915,16 +930,14 @@ void Track_Proc(void)
         CFG_Flush();
     }
 
-    int spbkup = CFG_GetParam(CFG_PARAM_S21_SPAN);
-    span = (BANDSPAN)spbkup;
+    uint32_t spbkup = CFG_GetParam(CFG_PARAM_S21_SPAN);
+    span = spbkup <= BS1000M ? (BANDSPAN)spbkup : BS400;
     autoMeasureSpeed = CFG_GetParam(CFG_PARAM_S21_AUTOSPEED);
 
 
     FreqkHz = f1 / 1000;
 
-    Track_DrawGrid(0);
-    TRACK_DrawFootText();
-    DrawAutoText();
+    RedrawWindow(0);
 
     //FONT_Write(FONT_FRAN, LCD_PURPLE, LCD_BLACK, 160,  20, "(Tap here to set F and Span)");
 
