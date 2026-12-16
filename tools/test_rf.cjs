@@ -38,6 +38,8 @@ device=ThreadingHTTPServer(('127.0.0.1',0),Mock)
 device.i=0
 threading.Thread(target=device.serve_forever,daemon=True).start()
 app.appareil='127.0.0.1:%d'%device.server_port
+app.usb_mini.ports=lambda: [dict(port='/dev/ttyACM0', label='Mini1300 test')]
+app.usb_mini.requete=lambda port,path,q: (200,dict(main=True,version='AA-600 401')) if path=='/api/info' else (501,dict(error=app.usb_mini.RESEAU))
 relay=ThreadingHTTPServer(('127.0.0.1',0),app.Relais)
 host='127.0.0.1:%d'%relay.server_port
 app.hotes_autorises.add(host)
@@ -148,6 +150,25 @@ relay.serve_forever()
     assert.equal(await p.locator('#rfB option').count(),5);
     const archive = await p.innerText('#rfResults');
     for (const t of ['450 MHz','868 MHz','9.0000']) assert(archive.includes(t),t);
+    await p.waitForFunction(()=>document.querySelector('#linkStatus').textContent.includes('Connecté par réseau'));
+    await p.selectOption('#mode','usb');
+    await p.waitForSelector('#port option[value="/dev/ttyACM0"]',{state:'attached'});
+    await p.click('#connect');
+    await p.waitForFunction(()=>document.querySelector('#linkStatus').textContent.includes('Connecté par USB'));
+    await p.reload();
+    await p.waitForFunction(()=>document.querySelector('#ver').textContent==='AA-600 401');
+    assert.equal(await p.inputValue('#mode'),'usb');
+    for(const id of ['rf','screen','audio','cfg']){
+      await tab(id);
+      assert.equal(await p.innerText('#'+id+' .notice'),'Disponible seulement par le réseau');
+      assert.equal(await p.locator('#'+id+' button:enabled').count(),0);
+    }
+    await p.selectOption('#mode','net');
+    await p.route('**/api/info',route=>route.fulfill({json:{main:true,version:'test',ip:'localhost'}}));
+    await p.fill('#host','localhost');
+    await p.click('#connect');
+    await p.waitForSelector('#cfg .notice',{state:'hidden'});
+    assert(await p.locator('#cfg .qm').isEnabled());
     assert.deepEqual(errors,[]);
     console.log('OK · aides, bulles, historique, 503, relais, balayage, mesure, RF multi-fréquences, nom automatique, comparaison, CSV, erreurs, annulation, archive 450/868');
   } finally {server.kill(); if(browser) await browser.close();}

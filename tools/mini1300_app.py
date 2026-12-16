@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Mini1300 : application de pilotage par le réseau (Mac, Linux, Windows ; Python 3 sans module externe).
+Mini1300 : application de pilotage par le réseau ou USB (Mac, Linux, Windows ; Python 3 sans module externe).
 
 Le firmware (1.0G et plus) n'embarque pas de page web : il expose une API JSON légère sur HTTP
 (port 80) et le protocole série AA-600 / NanoVNA sur TCP (port 5025). Cette application sert
@@ -9,6 +9,16 @@ l'interface (tools/app/index.html) en local et relaie /api/* vers l'analyseur.
     python3 tools/mini1300_app.py                 # cherche mini1300.local
     python3 tools/mini1300_app.py --ip 192.168.1.50
     python3 tools/mini1300_app.py --port 8130 --no-browser
+
+    python3 tools/mini1300_app.py --usb /dev/ttyACM0
+
+Routes locales GET (JSON), choix partagé entre onglets :
+    /app/ports                      ports USB FS détectés (port, label)
+    /app/state                      mode, host, port, explicit (option de lancement)
+    /app/connect?mode=net&host=mini1300.local ou /app/connect?mode=usb&port=/dev/ttyACM0
+                                    sélectionne la cible, puis vérifier par /api/info
+USB FS CN13 (macOS, Linux) : info (ver), sweep et measure (fq, sw, frx),
+gen (fq puis on, off pour arrêter). Autres commandes : 501. Menu principal requis.
 
 API de l'analyseur (GET, réponses JSON) :
     /api/info                       version, IP, bande, câble, état (menu principal ou non)
@@ -30,6 +40,9 @@ par un WebSocket (/ws/audio) : octet 0 = drapeaux, puis les échantillons.
 Licence GPL v3.
 """
 import argparse
+import re
+import urllib.parse
+import usb_mini
 import base64
 import hashlib
 import struct
@@ -47,7 +60,32 @@ import webbrowser
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(ICI, 'app', 'index.html')
-appareil = None
+appareil = 'mini1300.local'
+port_usb = ''
+explicite = False
+verrou = threading.Lock()
+audio_actif = False
+
+
+def local(chemin, q):
+    global appareil, port_usb
+    if chemin == '/app/ports':
+        return 200, usb_mini.ports()
+    if chemin == '/app/connect':
+        if audio_actif:
+            return 409, dict(error='Coupez d’abord l’audio.')
+        if q.get('mode') == 'usb':
+            usb_mini.verifier(q['port'])
+            port_usb = q['port']
+        elif q.get('mode') == 'net' and re.fullmatch(r'[a-zA-Z0-9._-]+', q.get('host', '')):
+            appareil, port_usb = q['host'], ''
+        else:
+            raise ValueError('Mode ou adresse invalide')
+    elif chemin != '/app/state':
+        return 404, dict(error='Route inconnue')
+    return 200, dict(mode='usb' if port_usb else 'net', host=appareil,
+                     port=port_usb, explicit=explicite)
+
 hotes_autorises = set()
 
 
@@ -75,6 +113,21 @@ def resoudre(nom, delai=4.0):
         except (OSError, subprocess.SubprocessError):
             pass
     return None
+
+
+cache_noms = {}
+
+
+def adresse(nom):
+    """Adresse IP de l'appareil ; un nom .local n'est résolu qu'une fois (la résolution peut prendre 4 s)."""
+    if not nom.endswith('.local'):
+        return nom
+    if nom not in cache_noms:
+        ip = resoudre(nom)
+        if not ip:
+            return None
+        cache_noms[nom] = ip
+    return cache_noms[nom]
 
 
 class Relais(http.server.BaseHTTPRequestHandler):
@@ -109,7 +162,17 @@ class Relais(http.server.BaseHTTPRequestHandler):
             if self.headers.get('Origin', '') != 'http://' + self.headers.get('Host', ''):
                 self.envoyer(403, 'text/plain', b'interdit')
                 return
-            self.pont_audio()
+            global audio_actif
+            with verrou:
+                if port_usb or audio_actif:
+                    self.json(501 if port_usb else 409, dict(error=usb_mini.RESEAU if port_usb else 'Audio occupé'))
+                    return
+                audio_actif = True
+            try:
+                self.pont_audio()
+            finally:
+                with verrou:
+                    audio_actif = False
             return
         if self.path in ('/', '/index.html'):
             with open(PAGE, 'rb') as f:
@@ -119,10 +182,33 @@ class Relais(http.server.BaseHTTPRequestHandler):
             with open(os.path.join(ICI, 'app', 'rf.js'), 'rb') as f:
                 self.envoyer(200, 'text/javascript; charset=utf-8', f.read())
             return
+        with verrou:
+            self.traiter()
+
+    def json(self, code, objet):
+        self.envoyer(code, 'application/json', json.dumps(objet).encode())
+
+    def traiter(self):
+        chemin, _, query = self.path.partition('?')
+        q = dict(urllib.parse.parse_qsl(query))
+        try:
+            if chemin.startswith('/app/'):
+                return self.json(*local(chemin, q))
+            if port_usb and chemin.startswith('/api/'):
+                return self.json(*usb_mini.requete(port_usb, chemin, q))
+        except (KeyError, ValueError) as e:
+            return self.json(400, dict(error=str(e)))
+        except TimeoutError as e:
+            return self.json(503, dict(error=str(e)))
+        except (OSError, subprocess.SubprocessError) as e:
+            return self.json(502, dict(error=str(e)))
         if not self.path.startswith('/api/'):
             self.envoyer(404, 'text/plain', b'introuvable')
             return
-        url = 'http://%s%s' % (appareil, self.path)
+        cible = adresse(appareil)
+        if not cible:
+            return self.json(502, dict(error='Nom réseau introuvable'))
+        url = 'http://%s%s' % (cible, self.path)
         delai = 120 if self.path.startswith('/api/sweep') else 15
         try:
             with urllib.request.urlopen(url, timeout=delai) as r:
@@ -254,21 +340,18 @@ Relais.pont_audio = pont_audio
 
 
 def main():
-    global appareil
-    ap = argparse.ArgumentParser(description='Pilotage du Mini1300 par le réseau')
-    ap.add_argument('--ip', help='adresse de l\'analyseur (par défaut : mini1300.local)')
+    global appareil, port_usb, explicite
+    ap = argparse.ArgumentParser(description='Pilotage du Mini1300 par le réseau ou USB')
+    choix = ap.add_mutually_exclusive_group()
+    choix.add_argument('--usb', help='port USB FS du Mini1300')
+    choix.add_argument('--ip', help='adresse de l\'analyseur (par défaut : mini1300.local)')
     ap.add_argument('--port', type=int, default=8130, help='port local de l\'interface (8130)')
     ap.add_argument('--no-browser', action='store_true', help='ne pas ouvrir le navigateur')
     a = ap.parse_args()
 
-    appareil = a.ip or resoudre('mini1300.local')
-    if not appareil:
-        sys.exit('mini1300.local introuvable : vérifiez le câble réseau, ou indiquez --ip (adresse affichée en bas de l\'écran)')
-    try:
-        with urllib.request.urlopen('http://%s/api/info' % appareil, timeout=5) as r:
-            print('Mini1300 trouvé :', r.read().decode())
-    except (urllib.error.URLError, OSError) as e:
-        print('Attention : %s ne répond pas (%s)' % (appareil, e))
+    appareil = a.ip or 'mini1300.local'
+    port_usb = a.usb or ''
+    explicite = bool(a.ip or a.usb)
 
     hotes_autorises.update({'127.0.0.1:%d' % a.port, 'localhost:%d' % a.port})
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', a.port), Relais)
