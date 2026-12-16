@@ -11,6 +11,15 @@ Dernière mise à jour : 2026-12-14 (2.3).
 - « Save to SD » → `/INFO1300.TXT` (texte). Carte RF : `/aa/rfboard.txt` (20 caractères ASCII), lue au démarrage
   (`INFO_LoadRfBoard` après `CFG_Init`), saisie dans Info > RF board (résumé à l'écran, aide `RFBOARD`).
 - `/api/info` : + `build`, `commit`, `rfboard`, `xtal`. Aide : `INFO.TXT`, `RFBOARD.TXT` (EN, FR).
+- Tune SWR (2.4.2) : toutes les 4 s, balayage ±10 % (41 points + 21 fins, lissage 3 points) ; résonance = ROS minimum,
+  SHORTEN si en dessous de la fréquence visée, LENGTHEN au-dessus, « On frequency » sous 0,25 % (`TuneResonance`, panvswr2.c).
+- Configuration : page « Screen and sound » en premier, Beep en tête (demande de Tom). Menu principal : tuiles de 88 px
+  espacées de 5 px (genmenu.py COLS + guicontrol.h).
+- Find Freq. : plage One Band / Spectrum et indications à l'écran (`DrawRange`, spectr.c), aide récrite.
+- S21 : `CFG_PARAM_S21_ATTEN` (0–60 dB, Configuration > Tools and files) ajouté au gain, échelle décalée (arrondi 10 dB).
+- Port série USB natif CDC sur la prise FS (CN13), 0483:5740 : `Src/USBD/usbd_cdcser.c`, pile USB id 1 = FS
+  (usbd_conf.c), même protocole que UART / TCP 5025. Doc `docs/USB-SERIE.md`. Testé 2026-12-16 : AA-600, NanoVNA,
+  scan 401 points en 6,9 s, survit à USB Transfer.
 - `/api/rf?f=Hz&mode=off|on` (menu principal) : off = seule CLK1 (LO) active, bruit des voies I/V (RMS, pic FFT, niveau FI
   bins 105–109) ; on = Z brute (avant correction HW) et corrigée sur la même acquisition (`DSP_DiagnosticZ`,
   `GEN_TuneDiagnostic`). Testé 2026-12-16 : Z corrigée = /api/measure. Appli Mac (onglet RF) confiée à une autre session.
