@@ -183,7 +183,6 @@
     }
   }
 
-  ui('HelpBtn').onclick = () => ui('Help').hidden = !ui('Help').hidden;
   ui('Band').onchange = () => ui('MHz').hidden = ui('Band').value !== 'custom';
   ui('A').onchange = ui('B').onchange = render;
   ui('Stop').onclick = () => { cancelled = true; };

@@ -17,7 +17,7 @@ class Mock(BaseHTTPRequestHandler):
         q = dict(urllib.parse.parse_qsl(query))
         f = int(q.get('f',0))
         data = {
-          '/api/info':dict(main=True, version='test',ip='localhost',fmin=100000,fmax=1300000000,r0=50,cable_cm=0,vf=66),
+          '/api/info':dict(main=True, version='test',ip='localhost',fmin=100000,fmax=1300000000,r0=50,cable_cm=0,vf=66,nscans=1),
           '/api/cal':dict(osl='A'),
           '/api/measure':dict(f=f,r=50,x=1,r0=50),
           '/api/sweep':dict(f=[1000000,2000000],r=[50,51],x=[1,2],r0=50)
@@ -31,7 +31,7 @@ class Mock(BaseHTTPRequestHandler):
             elif q['mode']=='on':
                 self.server.i+=1
                 data.update(rawR=49,rawX=-2,r=49+2*(self.server.i%2),x=0,hw=1,osl=1)
-        self.send_response(200 if data else 400)
+        self.send_response(503 if f==15000000 else 200 if data else 400)
         self.end_headers()
         self.wfile.write(json.dumps(data or dict(error='invalid')).encode())
 device=ThreadingHTTPServer(('127.0.0.1',0),Mock)
@@ -49,7 +49,10 @@ relay.serve_forever()
   const server = spawn('python3',['-B','-c',mock],{stdio:['ignore','pipe','inherit']});
   let browser;
   try {
-    const [url] = await once(server.stdout,'data');
+    const [url] = await Promise.race([
+      once(server.stdout,'data'),
+      once(server,'exit').then(([code])=>{throw new Error('Démarrage du simulateur impossible (code '+code+')')})
+    ]);
     browser = await chromium.launch({channel:'chrome',headless:true});
     const p = await browser.newPage({acceptDownloads:true});
     p.setDefaultTimeout(5000);
@@ -57,11 +60,35 @@ relay.serve_forever()
     p.on('pageerror', e=>errors.push(e.message));
     await p.goto(url.toString().trim());
     const tab = id=>p.click('[data-s="'+id+'"]');
+    for(const id of ['sweep','meas','screen','audio','cfg','rf']){
+      await tab(id);
+      const button=p.locator('#'+id+' .qm'), help=p.locator('#'+id+' .help');
+      assert.equal(await help.isVisible(),false,id);
+      await button.click();
+      assert.equal(await help.isVisible(),true,id);
+      await button.click();
+      assert.equal(await help.isVisible(),false,id);
+      assert(await p.locator('#'+id+' [role=status]').count()>0,id);
+    }
+    assert.deepEqual(await p.locator('input,select,button').evaluateAll(nodes=>nodes.filter(n=>!n.title).map(n=>n.id)),[]);
+    await tab('sweep');
     await p.click('#go');
     await p.waitForFunction(()=>document.querySelector('#smsg').textContent.includes('points en'));
     await tab('meas');
     await p.click('#mgo');
     await p.waitForSelector('#mres .kv');
+    await p.waitForSelector('#mTrace');
+    await p.click('#mgo');
+    await p.waitForSelector('#mgo:enabled');
+    assert.match(await p.innerText('#mTime'),/2 \/ 60/);
+    await p.fill('#mf','15');
+    await p.click('#mgo');
+    await p.waitForSelector('#mgo:enabled');
+    assert.match(await p.innerText('#mmsg'),/menu principal/);
+    await p.fill('#mf','14');
+    await p.click('#mgo');
+    await p.waitForSelector('#mgo:enabled');
+    assert.match(await p.innerText('#mTime'),/1 \/ 60/);
     await tab('rf');
     await p.fill('#rfCount','2');
     async function run(name) {
@@ -99,6 +126,6 @@ relay.serve_forever()
     await tab('rf');
     assert.equal(await p.locator('#rfB option').count(),3);
     assert.deepEqual(errors,[]);
-    console.log('OK · relay, sweep, measure, RF off/on 450/868, comparison, CSV, errors, cancel, storage');
+    console.log('OK · aides, bulles, historique, 503, relais, balayage, mesure, RF off/on 450/868, comparison, CSV, errors, cancel, storage');
   } finally {server.kill(); if(browser) await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
