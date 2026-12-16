@@ -18,6 +18,15 @@ Based on EU1KY AA v3, DH1AKF and KD8CEC 1.0A, the version shipped on the commerc
 
 A **microSD card is required**: settings and calibrations are kept in `/aa`, the help in `HELP/EN` or `HELP/FR`.
 
+### SD card without Ethernet
+
+1. Get the card on a computer: take it out and use a card reader, or open **Settings > USB Transfer**, plug a USB
+   cable into the board's **USB HS** port (not the ST-Link port) and tap *Start USB*.
+2. Unzip [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-en.zip) or [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.1/help-fr.zip) at the root of the card. It creates `HELP/EN` or `HELP/FR`.
+3. Eject the drive, then tap *Done* (or put the card back). Choose the language in **Settings > Help**.
+
+The `/aa` folder (settings, calibrations, snapshots) is created at start-up: don't delete it, back it up.
+
 ## New in 2.4.1
 
 - **Calibration menu**: four tiles with their state, *Not calibrated* in red. HW calibration comes last (first run or expert only).
