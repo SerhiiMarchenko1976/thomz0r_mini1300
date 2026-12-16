@@ -16,6 +16,7 @@ int32_t OSL_GetSelected(void);
 const char* OSL_GetSelectedName(void);
 void OSL_InitBuffers(void); // à appeler après LCD_Init (SDRAM prête)
 void OSL_Select(int32_t index);
+int OSL_BandFits(void);
 int32_t OSL_IsSelectedValid(void);
 
 int OSL_ScanOpen(void(*progresscb)(uint32_t));   // 0 si arrêté (OSL_StopRequest)

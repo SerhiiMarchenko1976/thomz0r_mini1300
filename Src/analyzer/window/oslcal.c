@@ -492,6 +492,8 @@ void OSL_ProfilesWnd(int pick)
             break;
         case 2:
             OSL_Select(focus);
+            if (OSL_SlotState(focus, 0) == OSL_SLOT_OTHERCFG)
+                prof_message(CAL_WARN, "Other band or invalid profile", "Slot selected. Recalibrate before use.");
             if (pick)
                 return;
             break;

@@ -69,6 +69,11 @@ typedef enum
 #define OSL_ENTRIES ((MAX_BAND_FREQ - OSL_FREQUENCY_BORDER) / OSL_SCAN_STEP + (OSL_FREQUENCY_BORDER-BAND_FMIN) / OSL_SMALL_SCAN_STEP +1)
 // used entries:
 #define OSL_NUM_VALID_ENTRIES ((CFG_GetParam(CFG_PARAM_BAND_FMAX) - OSL_FREQUENCY_BORDER)/OSL_SCAN_STEP +(OSL_FREQUENCY_BORDER-CFG_GetParam(CFG_PARAM_BAND_FMIN)) / OSL_SMALL_SCAN_STEP + 1)
+int OSL_BandFits(void)
+{
+    return OSL_NUM_VALID_ENTRIES <= OSL_ENTRIES;
+}
+
 #define MID_IDX ((OSL_FREQUENCY_BORDER-CFG_GetParam(CFG_PARAM_BAND_FMIN))/OSL_SMALL_SCAN_STEP)
 
 #if (1 == OSL_TABLES_IN_SDRAM)
@@ -154,7 +159,8 @@ static int GetIndexForFreq(uint32_t fhz)
             idx = (int)(fhz / OSL_SMALL_SCAN_STEP) - CFG_GetParam(CFG_PARAM_BAND_FMIN) / OSL_SMALL_SCAN_STEP;
         else
             idx = (int)(fhz / OSL_SCAN_STEP) - OSL_FREQUENCY_BORDER / OSL_SCAN_STEP + MID_IDX;
-        return idx;
+        if (idx < 0 || idx >= OSL_ENTRIES || (uint32_t)idx >= OSL_NUM_VALID_ENTRIES)
+            return -1;
     }
     return idx;
 }
@@ -345,11 +351,9 @@ void OSL_CorrectErr(uint32_t fhz, float *magdif, float *phdif)
     if (!osl_err_loaded)
         return;
     int idx = GetIndexForFreq(fhz);
-    if (-1 == idx)
-        return;
     int nEntries = (int)OSL_NUM_VALID_ENTRIES;
-    if (idx >= nEntries)
-        idx = nEntries - 1;
+    if (idx < 0 || idx >= nEntries || nEntries > OSL_ENTRIES)
+        return;
 
     float mag = osl_errCorr[idx].mag0;
     float phase = osl_errCorr[idx].phase0;
@@ -625,7 +629,12 @@ static int32_t OSL_LoadFromFile(void)
         return -1;
     }
 
-    osl_file_loaded = OSL_GetSelected(); //It's OK here, at least we tried to load it
+    osl_file_loaded = OSL_GetSelected();
+    if (OSL_SlotState(osl_file_loaded, NULL) == OSL_SLOT_OTHERCFG)
+    {
+        osl_file_status = OSL_FILE_EMPTY;
+        return 2;
+    }
 
     sprintf(path, "%s/%s.osl", g_cfg_osldir, OSL_GetSelectedName());
     res = f_open(&fp, path, FA_READ | FA_OPEN_EXISTING);
@@ -993,7 +1002,7 @@ float complex OSL_ZFromG(float complex G, float Rbase)
 //Correct measured G (vs OSL_BASE_R0) using selected OSL calibration file
 static float complex OSL_CorrectG(uint32_t fhz, float complex gMeasured)
 {
-    if (fhz < BAND_FMIN || fhz > CFG_GetParam(CFG_PARAM_BAND_FMAX)) //We can't do anything with frequencies beyond the range
+    if (fhz < CFG_GetParam(CFG_PARAM_BAND_FMIN) || fhz > CFG_GetParam(CFG_PARAM_BAND_FMAX)) //We can't do anything with frequencies beyond the range
     {
         return gMeasured;
     }
@@ -1008,20 +1017,15 @@ static float complex OSL_CorrectG(uint32_t fhz, float complex gMeasured)
 
     int i, k=0;
     S_OSLDATA oslData;
-    //i = (fhz - BAND_FMIN) / OSL_SCAN_STEP; //Nearest lower OSL file record index
     i = GetIndexForFreq(fhz);
-    if ((i<=MID_IDX) && (0 == (fhz % OSL_SMALL_SCAN_STEP))){
-        //We already have exact value for this frequency
-        oslData = osl_data[i];
-        k=1;
-    }
-    else if(0 == ((fhz-OSL_FREQUENCY_BORDER) % OSL_SCAN_STEP)){
-        oslData = osl_data[i];
-        k=1;
-    }
     int nEntries = (int)OSL_NUM_VALID_ENTRIES;
-    if (i >= nEntries)
-        i = nEntries - 1;
+    if (i < 0 || i >= nEntries || nEntries > OSL_ENTRIES)
+        return gMeasured;
+    if (fhz == OSL_GetCalFreqByIdx(i))
+    {
+        oslData = osl_data[i];
+        k = 1;
+    }
     if (i >= nEntries - 1 && k == 0)
     {
         oslData = osl_data[nEntries - 1];
@@ -1029,7 +1033,7 @@ static float complex OSL_CorrectG(uint32_t fhz, float complex gMeasured)
     else if ((i == 0)&&(k==0))
     {//Corner case. Linearly interpolate two OSL factors for two nearby records
      //(there is no third point for this interval)
-        float prop = ((float)(fhz - BAND_FMIN)) / (float)(OSL_SMALL_SCAN_STEP); //proportion
+        float prop = ((float)(fhz - OSL_GetCalFreqByIdx(0))) / (float)(OSL_SMALL_SCAN_STEP); //proportion
         oslData.e00 = (osl_data[1].e00 - osl_data[0].e00) * prop + osl_data[0].e00;
         oslData.e11 = (osl_data[1].e11 - osl_data[0].e11) * prop + osl_data[0].e11;
         oslData.de = (osl_data[1].de - osl_data[0].de) * prop + osl_data[0].de;
@@ -1195,17 +1199,8 @@ void OSL_CorrectTX(uint32_t fhz, float *magdif)
         return;
 
     int idx = GetIndexForFreq(fhz);
-    if (-1 == idx)
+    if (idx < 0 || idx >= OSL_ENTRIES || (uint32_t)idx >= OSL_NUM_VALID_ENTRIES)
         return;
-    float correct;
-    if (fhz >= CFG_GetParam(CFG_PARAM_BAND_FMAX))
-        correct = 0.0f;
-    else
-    {
-        correct = osl_txCorr[idx + 1].mag0;
-        correct = correct - osl_txCorr[idx].mag0;
-    }
-
     *magdif *= osl_txCorr[idx].mag0;
 }
 
@@ -1750,15 +1745,18 @@ int OSL_SlotState(int i, char *date)
     if (fi.fsize < sizeof(S_OSLDATA) * OSL_NUM_VALID_ENTRIES)
         return OSL_SLOT_OTHERCFG;
     sprintf(path, "%s/%c.inf", g_cfg_osldir, 'A' + i);
-    if (f_open(&fp, path, FA_READ | FA_OPEN_EXISTING) != FR_OK)
+    FRESULT res = f_open(&fp, path, FA_READ | FA_OPEN_EXISTING);
+    if (res == FR_NO_FILE)
         return OSL_SLOT_NOINFO;
+    if (res != FR_OK)
+        return OSL_SLOT_OTHERCFG;
     memset(buf, 0, sizeof(buf));
-    f_read(&fp, buf, sizeof(buf) - 1, &br);
-    f_close(&fp);
-    unsigned long h = 0, fmin = 0;
-    if (sscanf(buf, "hw=%lx fmin=%lu", &h, &fmin) != 2)
-        return OSL_SLOT_NOINFO;
-    if (fmin != CFG_GetParam(CFG_PARAM_BAND_FMIN))
+    res = f_read(&fp, buf, sizeof(buf) - 1, &br);
+    unsigned long h, fmin, fmax, n;
+    if (f_close(&fp) != FR_OK || res != FR_OK ||
+        sscanf(buf, "hw=%lx fmin=%lu fmax=%lu n=%lu", &h, &fmin, &fmax, &n) != 4 ||
+        fmin != CFG_GetParam(CFG_PARAM_BAND_FMIN) ||
+        fmax != CFG_GetParam(CFG_PARAM_BAND_FMAX) || n != OSL_NUM_VALID_ENTRIES)
         return OSL_SLOT_OTHERCFG;
     if ((uint32_t)h != OSL_ErrCorrHash())
         return OSL_SLOT_OTHERHW;
