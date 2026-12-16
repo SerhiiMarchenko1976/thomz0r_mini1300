@@ -2,8 +2,17 @@
 
 Lancez `python3 tools/mini1300_app.py` puis ouvrez http://127.0.0.1:8130/.
 Le bloc **Connexion** permet de choisir l’accès. Cliquez sur **Se connecter**.
-Le navigateur mémorise le choix. Une option de lancement explicite est prioritaire.
+Pour changer d’accès, arrêtez le générateur, l’audio et le PTT puis cliquez sur **Se déconnecter**.
+Les mesures en continu et l’écran à distance s’arrêtent. Le navigateur mémorise la déconnexion,
+même avec `--ip` ou `--usb`. Cliquez sur **Se connecter** pour reprendre.
 Tous les onglets du navigateur utilisent la même connexion.
+
+## Firmware
+
+La dernière publication GitHub est vérifiée au démarrage, toutes les six heures et avec **Vérifier**
+(cache d’une heure). En USB, seule la publication est connue. Pour une mise à jour manuelle,
+téléchargez son fichier `.bin` et choisissez-le dans le [flasheur web](https://thomz0r.github.io/mini1300-firmware/flasher/),
+qui peut proposer une version plus ancienne. Vous pouvez aussi utiliser **Settings > Update** si présent.
 
 ## Réseau
 

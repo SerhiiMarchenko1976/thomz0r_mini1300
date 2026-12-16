@@ -3,6 +3,12 @@
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
 Dernière mise à jour : 2026-12-14 (2.3).
 
+**2.4.2 · Déconnexion et firmware · appli-ui (16 décembre 2026)**
+
+- `/app/disconnect` bloque les requêtes vers l’appareil (409). Le navigateur mémorise la déconnexion.
+- `/app/latest` consulte GitHub (cache 1 h). Comparaison numérique en réseau, lien seul en USB. Mise à jour manuelle.
+- Tests locaux du relais et des versions réussis. Essai navigateur et appareil à faire.
+
 **2.4.2 · Application Mac / PC · branche `appli-ui` (16 décembre 2026)**
 
 - Les six onglets partagent le bouton d’aide, les bulles et la présentation des états. Une réponse 503 invite à revenir au menu principal.
