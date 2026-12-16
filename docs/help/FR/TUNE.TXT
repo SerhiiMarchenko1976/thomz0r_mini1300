@@ -5,3 +5,16 @@ Pour régler une antenne ou une boîte d'accord sans regarder l'écran.
 - Une barre suit le ROS, et un son est émis : plus le ROS est bas, plus le son est grave.
 - SWR > 2.0 ou SWR > 3.0 choisit le seuil : la barre est verte sous le seuil, rouge au-dessus.
 - Gen Tone coupe ou remet le son.
+
+## Raccourcir ou rallonger
+Toutes les quelques secondes, l'analyseur fait un petit balayage de +/-10 % autour
+de la fréquence et affiche en bas de l'écran :
+- la fréquence de résonance (là où le ROS est le plus bas) et son ROS ;
+- SHORTEN (raccourcir) si la résonance est sous la fréquence : l'antenne est trop longue ;
+- LENGTHEN (rallonger) si elle est au-dessus : l'antenne est trop courte ;
+- On frequency quand l'écart est sous 0,25 %.
+Le pourcentage indique de combien changer la longueur du brin rayonnant
+(fréquence 1 % trop basse = environ 1 % trop long). Couper un peu, attendre la
+recherche suivante, et recommencer. « Resonance below / above » : la résonance
+est hors de la fenêtre de +/-10 %. « No clear dip » : pas de ROS bas dans la fenêtre.
+La recherche ne se fie pas au signe de X, qui dépend de la longueur du câble.

@@ -1806,6 +1806,113 @@ void setup_GPIO(void) // GPIO I Pin 2 for buzzer
 
 static uint32_t freqChg;
 
+//2.4.2 : Tune SWR, résonance et sens de réglage (raccourcir / rallonger).
+//Petit balayage autour de la fréquence visée ; la résonance est prise au ROS minimum,
+//sans se fier au signe de X (inversé selon le câble et la longueur électrique).
+#define TR_SPAN_PCT  10.f   //balayage grossier : f ± 10 %
+#define TR_NC        41     //points du balayage grossier (pas de 0,5 %)
+#define TR_NF        21     //points du balayage fin autour du minimum
+#define TR_OK_PCT    0.25f  //écart considéré comme « sur la fréquence »
+#define TR_NODIP     8.f    //ROS minimum au-dessus : pas de résonance nette
+#define TR_PERIOD    4000   //ms entre deux recherches
+static uint32_t trF;        //fréquence de résonance trouvée (Hz), 0 = pas encore
+static float trSwr;         //ROS à la résonance
+static int trEdge;          //-1 : minimum au bord bas, +1 : au bord haut, 0 : dans la plage
+static uint32_t trTarget;   //fréquence visée lors de la recherche
+
+static float TR_Swr(uint32_t f)
+{
+    DSP_Measure(f, 1, 1, 1);
+    float v = DSP_CalcVSWR(DSP_MeasuredZ());
+    return (isnan(v) || v > 99.f) ? 99.f : v;
+}
+
+//Balaye [fa, fb] sur n points, lissage sur 3 points, renvoie l'indice du minimum.
+static int TR_Sweep(uint32_t fa, uint32_t fb, int n, float* sw)
+{
+    float raw[TR_NC];
+    for (int i = 0; i < n; i++)
+        raw[i] = TR_Swr(fa + (uint32_t)((uint64_t)(fb - fa) * i / (n - 1)));
+    int imin = 0;
+    for (int i = 0; i < n; i++)
+    {
+        int a = i > 0 ? i - 1 : i, b = i < n - 1 ? i + 1 : i;
+        sw[i] = (raw[a] + raw[i] + raw[b]) / 3.f;
+        if (sw[i] < sw[imin]) imin = i;
+    }
+    return imin;
+}
+
+static void TuneResonance(uint32_t f0)
+{
+    float sw[TR_NC];
+    uint32_t fmax = CFG_GetParam(CFG_PARAM_BAND_FMAX);
+    uint32_t d = (uint32_t)(f0 * (TR_SPAN_PCT / 100.f));
+    uint32_t fa = f0 > BAND_FMIN + d ? f0 - d : BAND_FMIN;
+    uint32_t fb = f0 + d < fmax ? f0 + d : fmax;
+    if (fb <= fa) { trF = 0; return; }
+    int i = TR_Sweep(fa, fb, TR_NC, sw);
+    uint32_t step = (fb - fa) / (TR_NC - 1);
+    trEdge = (i == 0) ? -1 : (i == TR_NC - 1) ? 1 : 0;
+    uint32_t fr = fa + step * i;
+    trSwr = sw[i];
+    if (!trEdge)
+    {
+        //affinage : ± un pas grossier autour du minimum
+        float swf[TR_NC];
+        uint32_t ga = fr - step, gb = fr + step;
+        int j = TR_Sweep(ga, gb, TR_NF, swf);
+        fr = ga + (uint32_t)((uint64_t)(gb - ga) * j / (TR_NF - 1));
+        trSwr = swf[j];
+    }
+    trF = trEdge < 0 ? fa : trEdge > 0 ? fb : fr;
+    trTarget = f0;
+}
+
+static void DrawResonance(void)
+{
+    char l[48], r[32];
+    uint32_t c = UI_TEXT2;
+    LCD_FillRect(LCD_MakePoint(0, 204), LCD_MakePoint(479, 235), BackGrColor);
+    if (!trF)
+    {
+        FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 16, 212, "Searching resonance...");
+        return;
+    }
+    float dev = ((float)trF / (float)trTarget - 1.f) * 100.f; //écart en %
+    if (trSwr > TR_NODIP && !trEdge)
+    {
+        sprintf(l, "No clear dip within +/-%.0f %%", TR_SPAN_PCT);
+        strcpy(r, "");
+    }
+    else
+    {
+        if (trEdge < 0)
+            sprintf(l, "Resonance below %.3f MHz", trF / 1e6f);
+        else if (trEdge > 0)
+            sprintf(l, "Resonance above %.3f MHz", trF / 1e6f);
+        else
+            sprintf(l, "Resonance %.3f MHz, SWR %.2f", trF / 1e6f, trSwr);
+        if (!trEdge && fabsf(dev) < TR_OK_PCT)
+        {
+            strcpy(r, "On frequency");
+            c = UI_GOOD;
+        }
+        else
+        {
+            //la longueur électrique varie comme 1/f : résonance basse = antenne trop longue
+            if (trEdge)
+                sprintf(r, "%s > %.0f %%", dev < 0 ? "SHORTEN" : "LENGTHEN", TR_SPAN_PCT);
+            else
+                sprintf(r, "%s ~%.1f %%", dev < 0 ? "SHORTEN" : "LENGTHEN", fabsf(dev));
+            c = UI_WARN;
+        }
+    }
+    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 16, 212, l);
+    if (r[0])
+        FONT_Write_RightAlign(FONT_FRAN, c, BackGrColor, 280, 212, 463, r);
+}
+
 uint8_t AUDIO1=1;
 
 void Tune_SWR_Proc(void){// -----------------------------------------------------------------------
@@ -1832,6 +1939,10 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
     ShowFr();
     TEXTBOX_InitContext(&SWR1_ctx);
     AUDIO1=1;
+    trF = 0;
+    DrawResonance();
+    uint32_t trNext = 0; //2.4.2 : recherche de la résonance tout de suite
+    vswrf_old = -1.f;
 
     last_TuneFreq = (uint32_t)(400);
     UB_TIMER2_Init_FRQ(last_TuneFreq); //100...1000 Hz
@@ -1878,7 +1989,22 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
                ShowFr();
                freqChg=0;
             }
+            if (fxkHzs * 1000 != trTarget) //2.4.2 : nouvelle fréquence visée
+            {
+                trF = 0;
+                DrawResonance();
+                trNext = 0;
+            }
             Sleep(50);
+        }
+
+        //2.4.2 : résonance et sens de réglage, toutes les TR_PERIOD ms
+        if ((int32_t)(HAL_GetTick() - trNext) >= 0)
+        {
+            TuneResonance(fxkHzs * 1000);
+            trNext = HAL_GetTick() + TR_PERIOD;
+            vswrf_old = -1.f; //force l'affichage complet
+            k = 5;
         }
 
         k++;
@@ -1926,6 +2052,7 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
                 FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 262, 52, "SWR");
                 FONT_Write_RightAlign(FONT_BDIGITS, UI_SwrColor(vswrf), BackGrColor, 300, 62, 455, str);
                 DrawTuneGauge(vswrf);
+                DrawResonance(); //2.4.2
                 LCD_EndFrame();
             }
         }

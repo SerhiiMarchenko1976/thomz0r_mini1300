@@ -5,3 +5,16 @@ For tuning an antenna or an antenna tuner without looking at the screen.
 - A bar follows the SWR and a tone is played: the lower the SWR, the lower the tone.
 - SWR > 2.0 or SWR > 3.0 sets the threshold: the bar is green below it, red above.
 - Gen Tone turns the tone off or on.
+
+## Shorten or lengthen
+Every few seconds the analyser makes a small sweep of +/-10 % around the frequency
+and shows, at the bottom of the screen:
+- the resonance frequency (where the SWR is lowest) and its SWR;
+- SHORTEN if the resonance is below the frequency: the antenna is too long;
+- LENGTHEN if the resonance is above: the antenna is too short;
+- On frequency when it is within 0.25 %.
+The percentage is about how much to change the length of the radiating wire
+(a 1 % lower frequency means about 1 % too long). Change a little, wait for
+the next search, and start again. "Resonance below / above" means it is outside
+the +/-10 % window. "No clear dip" means no low SWR was found in the window.
+The search does not use the sign of X, which depends on the coax length.
