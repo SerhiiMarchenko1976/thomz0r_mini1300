@@ -5,13 +5,17 @@
  * Réponses immédiates (servies depuis NET_Poll, dans n'importe quel écran) :
  *   /api/info            état de l'appareil (JSON)
  *   /api/screen          image de l'écran (RGB565 compressé RLE, voir la page web)
- *   /api/touch?x=&y=     appui virtuel sur l'écran tactile
+ *   /api/touch?x=&y=&ms= appui virtuel (150 ms par defaut, maximum 3000 ms)
  * Réponses différées (traitées par HTTPD_Process() dans la boucle du menu principal,
  * car elles utilisent le générateur et la chaîne de mesure) :
  *   /api/sweep?f1=&f2=&n=   balayage, renvoie f, R, X (JSON)
  *   /api/measure?f=         mesure en un point
  *   /api/gen?f=             générateur sur f (Hz), f=0 l'arrête
- *   /api/config?cable=      longueur de câble à soustraire (cm)
+ *   /api/config?cable=&nscans=  cable (0..3000 cm), moyennes (1,3,5,7,9,11,15)
+ *   /api/rf?f=&mode=off|on diagnostic du bruit ou de la mesure RF
+ *   /api/cal                etat des calibrations
+ *   /api/oslfile?n=&off=    lecture par blocs, A..P = 0..15, HW = 16..18, offset en octets
+ *   /api/sdput?p=&off=&d=  HELP_DEV_UPLOAD uniquement, bloc hexadecimal sous HELP/
  *   /api/audio?on=1         mode audio réseau (voir netaudio.c) ; on=0 l'arrête (immédiat)
  * Pendant l'écran Audio DSP, /api/audio?on=1 est immédiat : le son filtré de l'écran part vers le client (2.2-1).
  * Immédiat aussi : /api/audio (état), /api/ptt?on=0|1&ms= (PTT seul, à renouveler avant ms, 2 s par défaut)
@@ -276,7 +280,7 @@ static void api_info(SLOT *s)
         "\"main\":%s,\"busy\":%s,\"uptime\":%lu,\"maxgap\":%lu,\"i2c_recov\":%lu,"
         "\"build\":\"%s\",\"commit\":\"%s\",\"rfboard\":\"%s\",\"xtal\":%lu}",
         AAVERSION_CECV, NET_IpString(), NET_HOSTNAME,
-        (unsigned long)BAND_FMIN, (unsigned long)CFG_GetParam(CFG_PARAM_BAND_FMAX),
+        (unsigned long)CFG_GetParam(CFG_PARAM_BAND_FMIN), (unsigned long)CFG_GetParam(CFG_PARAM_BAND_FMAX),
         (unsigned long)CFG_GetParam(CFG_PARAM_R0), (unsigned long)CFG_GetParam(CFG_PARAM_CABLE_LEN_CM),
         (unsigned long)CFG_GetParam(CFG_PARAM_TDR_VF), (unsigned long)CFG_GetParam(CFG_PARAM_MEAS_NSCANS),
         alive ? "true" : "false", jobRunning ? "true" : "false", (unsigned long)(NET_Ticks() / 1000), (unsigned long)NET_MaxGap,
@@ -423,7 +427,19 @@ static void handle_request(SLOT *s)
     {
         k = JOB_CONFIG;
         s->a1 = q_u32(query, "cable", 0xFFFFFFFFul);
-        s->a2 = q_u32(query, "nscans", 0xFFFFFFFFul);
+        char scans[4];
+        s->a2 = UINT32_MAX;
+        if (q_get(query, "nscans", scans, sizeof(scans)))
+        {
+            s->a2 = strtoul(scans, NULL, 10);
+            if (strlen(scans) > 2 || strspn(scans, "0123456789") != strlen(scans) ||
+                !CFG_ValidScans(s->a2))
+            {
+                char *b = bodybuf[s - slots];
+                respond_json(s, 400, snprintf(b, BODY_MAX, "{\"error\":\"nscans : 1,3,5,7,9,11,15\"}"));
+                return;
+            }
+        }
     }
     if (k != JOB_NONE)
     {
@@ -586,7 +602,7 @@ static int json_sweep(SLOT *s)
     uint32_t f1 = s->a1, f2 = s->a2, n = s->a3;
     uint32_t fmax = CFG_GetParam(CFG_PARAM_BAND_FMAX);
     char *b = bodybuf[s - slots];
-    if (f1 < BAND_FMIN) f1 = BAND_FMIN;
+    if (f1 < CFG_GetParam(CFG_PARAM_BAND_FMIN)) f1 = CFG_GetParam(CFG_PARAM_BAND_FMIN); /* comme avant : debut ramene a la limite basse reglee */
     if (f2 > fmax) f2 = fmax;
     if (n < 2) n = 2;
     if (n > SWEEP_MAX) n = SWEEP_MAX;
@@ -634,7 +650,7 @@ static void run_job(SLOT *s)
     case JOB_MEASURE:
     {
         uint32_t f = s->a1;
-        if (f < BAND_FMIN || f > CFG_GetParam(CFG_PARAM_BAND_FMAX))
+        if (f < CFG_GetParam(CFG_PARAM_BAND_FMIN) || f > CFG_GetParam(CFG_PARAM_BAND_FMAX))
         {
             n = -snprintf(b, BODY_MAX, "{\"error\":\"frequence hors bande\"}");
             break;
@@ -648,7 +664,7 @@ static void run_job(SLOT *s)
     case JOB_RF:
     {
         uint32_t f = s->a1;
-        if (f < BAND_FMIN || f > CFG_GetParam(CFG_PARAM_BAND_FMAX))
+        if (f < CFG_GetParam(CFG_PARAM_BAND_FMIN) || f > CFG_GetParam(CFG_PARAM_BAND_FMAX))
         {
             n = -snprintf(b, BODY_MAX, "{\"error\":\"mode on/off ou frequence invalide\"}");
             break;
@@ -688,7 +704,7 @@ static void run_job(SLOT *s)
     case JOB_GEN:
     {
         uint32_t f = s->a1;
-        if (f != 0 && (f < BAND_FMIN || f > CFG_GetParam(CFG_PARAM_BAND_FMAX)))
+        if (f != 0 && (f < CFG_GetParam(CFG_PARAM_BAND_FMIN) || f > CFG_GetParam(CFG_PARAM_BAND_FMAX)))
         {
             n = -snprintf(b, BODY_MAX, "{\"error\":\"frequence hors bande\"}");
             break;
@@ -706,7 +722,7 @@ static void run_job(SLOT *s)
         }
         if (s->a1 != 0xFFFFFFFFul)
             CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, s->a1);
-        if (s->a2 != 0xFFFFFFFFul && s->a2 >= 1 && s->a2 <= 255)
+        if (s->a2 != UINT32_MAX)
             CFG_SetParam(CFG_PARAM_MEAS_NSCANS, s->a2);
         int saved = CFG_TryFlush(); /* sans carte SD : appliqué mais pas enregistré, sans arrêt */
         n = snprintf(b, BODY_MAX, "{\"cable_cm\":%lu,\"nscans\":%lu,\"saved\":%s}",
