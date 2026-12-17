@@ -206,6 +206,9 @@ void CFG_SetParam(CFG_PARAM_t param, uint32_t value);
 void CFG_Flush(void);
 int CFG_TryFlush(void); //2.0: same, returns 0 instead of halting when the SD card is missing
 void CFG_ParamWnd(void);
+//2.4.4 : the configuration window shows one set of pages
+enum { CFG_WND_MAIN, CFG_WND_CAL, CFG_WND_EXPERT };
+void CFG_ParamWndSet(int set);
 //2.4 : look of the Configuration screen, reused by Accu Settings (line i from the top, 34 px each)
 void CFGW_Row(int i, const char *name, const char *help, const char *val, const char *def, int changed, const char *btn);
 int CFGW_Dialog(const char *l1, const char *l2, const char *b1, const char *b2, const char *b3);

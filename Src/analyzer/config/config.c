@@ -708,6 +708,14 @@ static const CFG_PAGE_t cfg_pages[] =
         { CFG_PARAM_S11_SHOW,      "S11 in Sweep",        "Return loss graph in Type", CU_NONE },
         { CFG_PARAM_PAN_AUTOSPEED, "Auto speed, Sweep",   "Speed of the Auto mode", CU_NONE },
     ) },
+    { "Tools and files", 0, 5, CFG_ITEMS(
+        { CFG_PARAM_S21_AUTOSPEED, "Auto speed, S21",     "Speed of the Auto mode in S21 Gain", CU_NONE },
+        { CFG_PARAM_S21_ATTEN,     "S21 attenuator",      "Pad in the S21 path, added back", CU_DB, 1, 0, 60 },
+        { CFG_PARAM_TDR_VF,        "TDR velocity factor", "Velocity factor of the cable", CU_PCT, 1, 1, 100 },
+        { CFG_PARAM_S1P_TYPE,      "Touchstone format",   "Format of the saved .s1p files", CU_NONE },
+        { CFG_PARAM_SCREENSHOT_FORMAT, "Snapshot format", "Format of the screen snapshots", CU_NONE },
+    ) },
+    //2.4.4 : opened from Settings > Calibration > Kit and cable (CFG_WND_CAL)
     { "Calibration", 0, 6, CFG_ITEMS(
         { CFG_PARAM_OSL_SELECTED,  "Calibration file",    "OSL set in use, one per cable", CU_NONE },
         { CFG_PARAM_OSL_RLOAD,     "Kit: load",           "Value of the load standard", CU_OHM },
@@ -715,13 +723,6 @@ static const CFG_PAGE_t cfg_pages[] =
         { CFG_PARAM_OSL_ROPEN,     "Kit: open",           "Value of the open standard", CU_OHM },
         { CFG_PARAM_OSL_NSCANS,    "Averaging, calib.",   "Measures per point when calibrating", CU_NONE },
         { CFG_PARAM_CABLE_LEN_CM,  "Cable length",        "Cable removed from the measures", CU_CM },
-    ) },
-    { "Tools and files", 0, 5, CFG_ITEMS(
-        { CFG_PARAM_S21_AUTOSPEED, "Auto speed, S21",     "Speed of the Auto mode in S21 Gain", CU_NONE },
-        { CFG_PARAM_S21_ATTEN,     "S21 attenuator",      "Pad in the S21 path, added back", CU_DB, 1, 0, 60 },
-        { CFG_PARAM_TDR_VF,        "TDR velocity factor", "Velocity factor of the cable", CU_PCT, 1, 1, 100 },
-        { CFG_PARAM_S1P_TYPE,      "Touchstone format",   "Format of the saved .s1p files", CU_NONE },
-        { CFG_PARAM_SCREENSHOT_FORMAT, "Snapshot format", "Format of the screen snapshots", CU_NONE },
     ) },
     { "Expert: Si5351", 1, 6, CFG_ITEMS(
         { CFG_PARAM_SI5351_XTAL_FREQ,     "Si5351 crystal",    "Must match the crystal on the board", CU_HZ },
@@ -741,6 +742,13 @@ static const CFG_PAGE_t cfg_pages[] =
     ) },
 };
 #define CFG_NPAGES ((int)(sizeof(cfg_pages) / sizeof(cfg_pages[0])))
+//2.4.4 : the pages are shown in three sets (CFG_WND_xxx): first page and number of pages
+static const struct { uint8_t first, n; const char *name; } cfg_sets[] =
+{
+    { 0, 3, "Configuration" }, //CFG_WND_MAIN : Screen and sound, Measurement, Tools and files
+    { 3, 1, "Calibration" },   //CFG_WND_CAL : kit, cable, file
+    { 4, 2, "Expert" },        //CFG_WND_EXPERT : hardware values
+};
 
 //Settings that are not in cfg_ch_descr_table
 static const CFG_CHANGEABLE_PARAM_DESCR_t cfg_extra_descr[] =
@@ -826,6 +834,7 @@ static uint32_t cfg_step(const CFG_ITEM_t *it, uint32_t v, int dir, int rep)
 
 static int cfg_page;
 static int cfg_expert_ok;
+static int cfg_set; //2.4.4 : CFG_WND_xxx
 static uint32_t cfg_entry[CFG_NUM_PARAMS]; //values when the window was opened
 
 static void cfg_center(int y, const char *s, LCDColor c)
@@ -881,8 +890,11 @@ static void cfg_draw_line(int i)
 static void cfg_bar(void)
 {
     UI_ButtonSel(0, CFGW_BAR, 120, 34, "Back", FONT_FRAN, UI_BTN, 0);
-    UI_ButtonSel(122, CFGW_BAR, 76, 34, "< Page", FONT_FRAN, UI_BTN, 0);
-    UI_ButtonSel(200, CFGW_BAR, 76, 34, "Page >", FONT_FRAN, UI_BTN, 0);
+    if (cfg_sets[cfg_set].n > 1)
+    {
+        UI_ButtonSel(122, CFGW_BAR, 76, 34, "< Page", FONT_FRAN, UI_BTN, 0);
+        UI_ButtonSel(200, CFGW_BAR, 76, 34, "Page >", FONT_FRAN, UI_BTN, 0);
+    }
     UI_ButtonSel(278, CFGW_BAR, 90, 34, "Reset", FONT_FRAN, LCD_RED, 0);
     UI_ButtonSel(370, CFGW_BAR, 110, 34, "Save", FONT_FRAN, LCD_GREEN, 0);
 }
@@ -894,9 +906,12 @@ static void cfg_draw(void)
     LCD_BeginFrame();
     LCD_FillAll(UI_BG);
     UI_HeaderH(pg->title, pg->expert ? UI_WARN : UI_C_SETTINGS, 479, 30);
-    sprintf(s, "%d/%d", cfg_page + 1, CFG_NPAGES);
-    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BAR, 470 - FONT_GetStrPixelWidth(FONT_FRAN, s), 7, s);
-    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BAR, 330, 7, "Configuration");
+    if (cfg_sets[cfg_set].n > 1)
+    {
+        sprintf(s, "%d/%d", cfg_page - cfg_sets[cfg_set].first + 1, cfg_sets[cfg_set].n);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BAR, 470 - FONT_GetStrPixelWidth(FONT_FRAN, s), 7, s);
+    }
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BAR, 330, 7, cfg_sets[cfg_set].name);
     for (int i = 0; i < pg->n; i++)
         cfg_draw_line(i);
     cfg_bar();
@@ -937,8 +952,11 @@ int CFGW_Dialog(const char *l1, const char *l2, const char *b1, const char *b2, 
 
 static void cfg_goto(int p)
 {
-    if (p < 0) p = CFG_NPAGES - 1;
-    if (p >= CFG_NPAGES) p = 0;
+    int f = cfg_sets[cfg_set].first, n = cfg_sets[cfg_set].n;
+    if (n < 2)
+        return;
+    if (p < f) p = f + n - 1;
+    if (p >= f + n) p = f;
     if (cfg_pages[p].expert && !cfg_expert_ok)
     {
         if (CFGW_Dialog("Hardware settings: change them only if you", "know why. A wrong value gives wrong measures.",
@@ -995,11 +1013,19 @@ static void cfg_save(void)
 
 void CFG_ParamWnd(void)
 {
+    CFG_ParamWndSet(CFG_WND_MAIN);
+}
+
+//2.4.4 : one set of pages (CFG_WND_MAIN, CFG_WND_CAL, CFG_WND_EXPERT). The Expert set is opened
+//from the Expert screen, which has already asked for a confirmation.
+void CFG_ParamWndSet(int set)
+{
     while (TOUCH_IsPressed());
     memcpy(cfg_entry, g_cfg_array, sizeof(cfg_entry));
     CFG_SetParam(CFG_PARAM_BeepOn, BeepOn1 ? 1 : 0);
-    cfg_page = 0;
-    cfg_expert_ok = 0;
+    cfg_set = (set >= 0 && set < (int)(sizeof(cfg_sets) / sizeof(cfg_sets[0]))) ? set : CFG_WND_MAIN;
+    cfg_page = cfg_sets[cfg_set].first;
+    cfg_expert_ok = cfg_set == CFG_WND_EXPERT;
     HELP_SetTopic("CONFIG");
     cfg_draw();
     NotSleepMode = 1;

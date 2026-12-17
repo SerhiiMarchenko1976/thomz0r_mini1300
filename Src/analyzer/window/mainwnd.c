@@ -933,7 +933,7 @@ static void accu_draw(void)
 {
     LCD_BeginFrame();
     LCD_FillAll(UI_BG);
-    UI_HeaderH("Accu Settings", UI_C_SETTINGS, 479, 30);
+    UI_HeaderH("Battery", UI_C_SETTINGS, 479, 30);
     for (int i = 0; i < 5; i++)
         accu_line(i);
     UI_ButtonSel(0, 238, 120, 34, "Back", FONT_FRAN, UI_BTN, 0);
@@ -1354,73 +1354,6 @@ static void MenuUpdate(void)
     HELP_SetTopic(0);
 }
 
-static const TEXTBOX_t tb_menu1[] = {
-    //2.4 : Colours/Beep retirÃ© (Beep et Ã©paisseur des courbes dans Configuration, page 4)
-    (TEXTBOX_t){.x0 = 30, .y0 = 42, .text =  " Configuration ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(33, 150, 243), .cb = CFG_ParamWnd , .cbparam = 1, .next = (void*)&tb_menu1[1] },
-    (TEXTBOX_t){.x0 = 30, .y0 = 80, .text =    " Calibration  ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 150, 136), .cb = MenuCalibration , .cbparam = 1, .next = (void*)&tb_menu1[2] },
-    (TEXTBOX_t){.x0 = 30, .y0 = 118, .text =  " DSP ", .font = FONT_FRANBIG,.width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(103, 58, 183), .cb = FFTWND_Proc , .cbparam = 1, .next = (void*)&tb_menu1[3] },
-    (TEXTBOX_t){ .x0 = 250, .y0 = 42, .text = " Accu Settings ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(139, 195, 74) /*2.3 maquette : vert clair, le vert franc reste plein (Ã©tait 76,175,80)*/, .cb = MenuAccu , .cbparam = 1,.next = (void*)&tb_menu1[4]},
-    (TEXTBOX_t){ .x0 = 250, .y0 = 80, .text = " Date/Time ", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = MenuRTC , .cbparam = 1,.next = (void*)&tb_menu1[5]},
-
-    (TEXTBOX_t){ .x0 = 250, .y0 = 118, .text = "Snapshots", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(63, 81, 181), .cb = Reload_Proc, .cbparam = 1,.next = (void*)&tb_menu1[6]},
-
-    (TEXTBOX_t){ .x0 = 250, .y0 = 156, .text = "USB Transfer", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 172, 193), .cb = USBD_Proc , .cbparam = 1,.next = (void*)&tb_menu1[7]},
-
-    (TEXTBOX_t){ .x0 = 30, .y0 = 234, .text = "Home", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,.next = (void*)&tb_menu1[8]},
-    //2.3 : aide gÃ©nÃ©rale (sommaire, choix de la langue)
-    (TEXTBOX_t){ .x0 = 250, .y0 = 194, .text = "Help", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_ACCENT, .cb = HelpIndex, .cbparam = 0, .next = (void*)&tb_menu1[9]},
-    //2.4 : mises Ã  jour depuis GitHub
-    (TEXTBOX_t){ .x0 = 30, .y0 = 156, .text = "Update", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 137, 123), .cb = MenuUpdate, .cbparam = 0, .next = (void*)&tb_menu1[10]},
-    //2.4.2 : informations et diagnostic (version, cartes, SD, calibrations, état), rapport sur la carte SD
-    (TEXTBOX_t){ .x0 = 30, .y0 = 194, .text = "Info", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(96, 125, 139), .cb = INFO_Proc, .cbparam = 0,},
-};
-
-static void MenuSettings_Draw(void){
-    LCD_FillAll(UI_BG);
-    UI_Header("Settings", UI_C_SETTINGS, 479);
-    HELP_SetTopic(0); //2.3 : pas d'aide sur l'Ã©cran Settings
-    TEXTBOX_DrawContext(&menu1_ctx);
-}
-
-static void MenuSettings(void){
-    while(TOUCH_IsPressed());
-    rqExit1=false;
-    //Initialize textbox context
-    TEXTBOX_InitContext(&menu1_ctx);
-//HW calibration menu
-    TEXTBOX_Append(&menu1_ctx, (TEXTBOX_t*)tb_menu1);
-    MenuSettings_Draw();
-    InitVoltage();
- for(;;)
-    {
-        Voltage();
-        Sleep(0); //for autosleep to work
-        if (TEXTBOX_HitTest(&menu1_ctx))
-        {
-            Sleep(0);
-            if (rqExitR)
-            {
-                rqExitR=false;
-                return;
-            }
-            MenuSettings_Draw();
-            Sleep(50);
-        }
-        Sleep(0);
-    }
-}
-
 static uint32_t  SImax, fmax, f5;
 char str1[60];
 
@@ -1534,25 +1467,92 @@ uint32_t fmax1,fmax2,fmax3,k;
 
 
 
+//=====================================================================
+// 2.4.4 : Settings simplifié. Deux grandes tuiles (Configuration, Calibration), deux groupes
+// de boutons (Device, Information) et un écran Expert pour le matériel et les tests.
+// Snapshots est déjà sur le menu principal ; DSP (spectre FI) passe dans Expert.
+//---------------------------------------------------------------------
+#define TILE_W 225
+#define TILE_H 48
+
+//Tuile : nom en haut, état en dessous ("Not calibrated" en rouge sur une étiquette blanche)
+static void MenuTile(int x, int y, LCDColor c, const char *name, const char *state)
+{
+    LCD_FillRoundRect(LCD_MakePoint(x, y), LCD_MakePoint(x + TILE_W - 1, y + TILE_H - 1), 6, c);
+    FONT_Write(FONT_FRAN, LCD_WHITE, c, x + 10, y + 5, name);
+    if (strcmp(state, "Not calibrated") == 0)
+    {
+        int w = FONT_GetStrPixelWidth(FONT_FRAN, state);
+        LCD_FillRoundRect(LCD_MakePoint(x + 6, y + 24), LCD_MakePoint(x + 14 + w, y + 42), 4, LCD_WHITE);
+        FONT_Write(FONT_FRAN, LCD_RGB(211, 47, 47), LCD_WHITE, x + 10, y + 25, state);
+    }
+    else
+        FONT_Write(FONT_FRAN, LCD_WHITE, c, x + 10, y + 25, state);
+}
+
+//État de la calibration OSL, pour les tuiles
+static void CalState(char *st)
+{
+    if (OSL_GetSelected() >= 0 && OSL_IsSelectedValid())
+    {   //2.4.2 : with the name of the file
+        const char *nm = OSL_GetSlotName(OSL_GetSelected());
+        if (nm[0])
+            sprintf(st, "Calibrated (%s %s)", OSL_GetSelectedName(), nm);
+        else
+            sprintf(st, "Calibrated (file %s)", OSL_GetSelectedName());
+    }
+    else
+        strcpy(st, "Not calibrated");
+}
+
+//Boucle commune des trois écrans : un appui sur une tuile ou un bouton lance son écran,
+//puis l'écran est redessiné ; Back / Home (Exit) revient à l'écran précédent.
+//live : tension de la batterie en bas à droite (écran Settings)
+static void MenuLoop(TEXTBOX_CTX_t *ctx, void (*draw)(void), int live)
+{
+    for (;;)
+    {
+        if (live)
+            Voltage();
+        Sleep(0); //for autosleep to work
+        if (TEXTBOX_HitTest(ctx))
+        {
+            Voltage();
+            Sleep(0);
+            if (rqExitR)
+            {
+                rqExitR = false;
+                return;
+            }
+            draw();
+            Sleep(50);
+        }
+        Sleep(0);
+    }
+}
+
+//Calibration -----------------------------------------------------------
+static void MenuKitCable(void)
+{
+    CFG_ParamWndSet(CFG_WND_CAL);
+}
+
 static const TEXTBOX_t tb_menu2[] = {
-    //2.4.1 : 2x2 tiles, drawn by MenuCalibration_Tiles (hit rectangles here); HW calibration last, in red
-    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 116, .width = 225, .height = 48, .cb = OSL_CalWnd, .cbparam = 1, .next = (void*)&tb_menu2[1] },
-    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 116, .width = 225, .height = 48, .cb = OSL_CalTXCorr, .cbparam = 1, .next = (void*)&tb_menu2[2] },
-    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 170, .width = 225, .height = 48, .cb = OsciTest, .cbparam = 1, .next = (void*)&tb_menu2[3] },
-    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 170, .width = 225, .height = 48, .cb = OSL_CalErrCorr, .cbparam = 1, .next = (void*)&tb_menu2[4] },
-    (TEXTBOX_t){ .x0 = 220, .y0 = 226, .text = "OSL files" /*2.4.2 : named OSL files*/, .font = FONT_FRANBIG, .width = 110, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 150, 136), .cb = OSL_ProfilesMenu, .cbparam = 1, .next = (void*)&tb_menu2[5] },
-    (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient Ã  Settings*/, .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 104, .width = TILE_W, .height = TILE_H, .cb = OSL_CalWnd, .cbparam = 1, .next = (void*)&tb_menu2[1] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 104, .width = TILE_W, .height = TILE_H, .cb = OSL_CalTXCorr, .cbparam = 1, .next = (void*)&tb_menu2[2] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = OSL_ProfilesMenu, .cbparam = 1, .next = (void*)&tb_menu2[3] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = MenuKitCable, .cbparam = 1, .next = (void*)&tb_menu2[4] },
+    (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient à Settings*/, .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,},
 };
 
-//2.4.1 : why and when to calibrate, above the buttons
+//2.4.1 : why and when to calibrate, above the tiles (2.4.4 : shorter)
 static void MenuCalibration_Text(void)
 {
     static const char *txt[2] = {
-        "Why calibrate? Calibration removes the errors of the analyzer, connectors and cable, so the SWR and impedance you read are true.",
-        "Recalibrate when: you change the cable or adapter at the port, the temperature changes a lot, after a firmware update, or if a known 50 Ohm load no longer reads about 50 Ohm." };
-    int y = 33;
+        "Calibration removes the errors of the analyzer, connectors and cable, so the SWR and impedance you read are true.",
+        "Redo it when you change the cable or adapter, or if a 50 Ohm load no longer reads about 50 Ohm." };
+    int y = 37;
     for (int p = 0; p < 2; p++)
     {
         const char *t = txt[p];
@@ -1583,79 +1583,136 @@ static void MenuCalibration_Text(void)
     }
 }
 
-//2.4.1 : the four calibration tiles, with their state
-static void MenuCalibration_Tile(int x, int y, LCDColor c, const char *name, const char *state)
+static void MenuCalibration_Draw(void)
 {
-    LCD_FillRoundRect(LCD_MakePoint(x, y), LCD_MakePoint(x + 224, y + 47), 6, c);
-    FONT_Write(FONT_FRAN, LCD_WHITE, c, x + 10, y + 5, name);
-    if (strcmp(state, "Not calibrated") == 0)
-    {   //in red, on a white label to be read on the green tile
-        int w = FONT_GetStrPixelWidth(FONT_FRAN, state);
-        LCD_FillRoundRect(LCD_MakePoint(x + 6, y + 24), LCD_MakePoint(x + 14 + w, y + 42), 4, LCD_WHITE);
-        FONT_Write(FONT_FRAN, LCD_RGB(211, 47, 47), LCD_WHITE, x + 10, y + 25, state);
-    }
-    else
-        FONT_Write(FONT_FRAN, LCD_WHITE, c, x + 10, y + 25, state);
-}
-
-static void MenuCalibration_Tiles(void)
-{
-    const LCDColor green = LCD_RGB(67, 160, 71), red = LCD_RGB(229, 57, 53);
+    const LCDColor green = LCD_RGB(67, 160, 71), teal = LCD_RGB(0, 121, 107);
     char st[48], d[32];
-    if (OSL_GetSelected() >= 0 && OSL_IsSelectedValid())
-    {   //2.4.2 : with the name of the file
-        const char *nm = OSL_GetSlotName(OSL_GetSelected());
-        if (nm[0])
-            sprintf(st, "Calibrated (%s %s)", OSL_GetSelectedName(), nm);
-        else
-            sprintf(st, "Calibrated (file %s)", OSL_GetSelectedName());
-    }
-    else
-        strcpy(st, "Not calibrated");
-    MenuCalibration_Tile(10, 116, green, "OSL Calibration (with the kit)", st);
+    LCD_FillAll(UI_BG);
+    UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
+    HELP_SetTopic("CALIB"); //2.3 : touche « ? » à côté de Back
+    MenuCalibration_Text();
+    TEXTBOX_DrawContext(&menu2_ctx);
+    CalState(st);
+    MenuTile(10, 104, green, "OSL Calibration (with the kit)", st);
     if (OSL_TXCorrDate(d))
         sprintf(st, "Calibrated %s", d);
     else
         strcpy(st, "Not calibrated");
-    MenuCalibration_Tile(245, 116, green, "|S21| Gain Calibration (VNA)", st);
-    MenuCalibration_Tile(10, 170, green, "Oscillator Test", "Max frequency of the synthesizer");
-    MenuCalibration_Tile(245, 170, red, "HW Calibration", "First run or expert only!");
+    MenuTile(245, 104, green, "|S21| Gain Calibration (VNA)", st);
+    MenuTile(10, 160, teal, "Calibration files", "OSL files A to P, one per cable");
+    sprintf(st, "Load, short, open, cable %u cm", (unsigned)CFG_GetParam(CFG_PARAM_CABLE_LEN_CM));
+    MenuTile(245, 160, teal, "Kit and cable", st);
 }
 
 static void MenuCalibration(void){
     while(TOUCH_IsPressed());
     rqExit1=false;
-    LCD_FillAll(UI_BG);
-    UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
-    HELP_SetTopic("CALIB"); //2.3 : touche Â« ? Â» Ã  cÃ´tÃ© de Back
-    MenuCalibration_Text();
-    //Initialize textbox context
     TEXTBOX_InitContext(&menu2_ctx);
-//HW calibration menu
     TEXTBOX_Append(&menu2_ctx, (TEXTBOX_t*)tb_menu2);
-    TEXTBOX_DrawContext(&menu2_ctx);
-    MenuCalibration_Tiles();
+    MenuCalibration_Draw();
     InitVoltage();
- for(;;)
-    {
-        Sleep(0); //for autosleep to work
-        if (TEXTBOX_HitTest(&menu2_ctx))
-        {
-            Voltage();
-            Sleep(0);
-            LCD_FillAll(UI_BG);
-            UI_Header("Calibration", LCD_RGB(0, 150, 136), 479);
-            HELP_SetTopic("CALIB"); //2.3 : touche Â« ? Â» Ã  cÃ´tÃ© de Back
-            MenuCalibration_Text();
-            TEXTBOX_DrawContext(&menu2_ctx);
-    MenuCalibration_Tiles();
-            if (rqExitR)
-            {
-                rqExitR=false;
-                return;
-            }
-            Sleep(50);
-        }
-        Sleep(0);
-    }
+    MenuLoop(&menu2_ctx, MenuCalibration_Draw, 0);
+}
+
+//Expert ----------------------------------------------------------------
+static TEXTBOX_CTX_t menu3_ctx;
+
+static void MenuHwValues(void)
+{
+    CFG_ParamWndSet(CFG_WND_EXPERT);
+}
+
+static void MenuIfSpectrum(void)
+{
+    HELP_SetTopic("FFT");
+    FFTWND_Proc();
+    HELP_SetTopic(0);
+}
+
+static const TEXTBOX_t tb_menu3[] = {
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 88, .width = TILE_W, .height = TILE_H, .cb = OSL_CalErrCorr, .cbparam = 1, .next = (void*)&tb_menu3[1] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 88, .width = TILE_W, .height = TILE_H, .cb = MenuHwValues, .cbparam = 1, .next = (void*)&tb_menu3[2] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 144, .width = TILE_W, .height = TILE_H, .cb = OsciTest, .cbparam = 1, .next = (void*)&tb_menu3[3] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 144, .width = TILE_W, .height = TILE_H, .cb = MenuIfSpectrum, .cbparam = 1, .next = (void*)&tb_menu3[4] },
+    (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,},
+};
+
+static void MenuExpert_Draw(void)
+{
+    const LCDColor grey = LCD_RGB(84, 96, 104);
+    LCD_FillAll(UI_BG);
+    UI_Header("Expert", UI_WARN, 479);
+    HELP_SetTopic("EXPERT");
+    FONT_Write(FONT_FRAN, UI_WARN, UI_BG, 10, 40, "Hardware settings and tests, to build or repair the analyser.");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 10, 58, "Normal use never needs them. For the measures, use Calibration.");
+    TEXTBOX_DrawContext(&menu3_ctx);
+    MenuTile(10, 88, grey, "HW Calibration", "Bridge correction (jumper)");
+    MenuTile(245, 88, grey, "Hardware values", "Si5351, band, bridge, serial");
+    MenuTile(10, 144, grey, "Oscillator Test", "Max frequency of the synthesizer");
+    MenuTile(245, 144, grey, "IF spectrum (DSP)", "I and V channels, FFT");
+}
+
+static void MenuExpert(void)
+{
+    while (TOUCH_IsPressed());
+    if (CFGW_Dialog("Expert: hardware settings and tests.", "A wrong value gives wrong measures.",
+                    "Continue", "Cancel", 0) != 1)
+        return;
+    TEXTBOX_InitContext(&menu3_ctx);
+    TEXTBOX_Append(&menu3_ctx, (TEXTBOX_t*)tb_menu3);
+    MenuExpert_Draw();
+    InitVoltage();
+    MenuLoop(&menu3_ctx, MenuExpert_Draw, 0);
+}
+
+//Settings --------------------------------------------------------------
+#define SET_BW 148  //small buttons: 3 per line
+#define SET_BX(i) (10 + (i) * (SET_BW + 7))
+
+static const TEXTBOX_t tb_menu1[] = {
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 40, .width = TILE_W, .height = TILE_H, .cb = CFG_ParamWnd, .cbparam = 1, .next = (void*)&tb_menu1[1] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 40, .width = TILE_W, .height = TILE_H, .cb = MenuCalibration, .cbparam = 1, .next = (void*)&tb_menu1[2] },
+    //Device
+    (TEXTBOX_t){ .x0 = SET_BX(0), .y0 = 110, .text = "Date/Time", .font = FONT_FRAN, .width = SET_BW, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(255, 152, 0), .cb = MenuRTC, .cbparam = 1, .next = (void*)&tb_menu1[3] },
+    (TEXTBOX_t){ .x0 = SET_BX(1), .y0 = 110, .text = "Battery", .font = FONT_FRAN, .width = SET_BW, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(139, 195, 74), .cb = MenuAccu, .cbparam = 1, .next = (void*)&tb_menu1[4] },
+    (TEXTBOX_t){ .x0 = SET_BX(2), .y0 = 110, .text = "Update", .font = FONT_FRAN, .width = SET_BW, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 137, 123), .cb = MenuUpdate, .cbparam = 0, .next = (void*)&tb_menu1[5] },
+    //Information
+    (TEXTBOX_t){ .x0 = SET_BX(0), .y0 = 170, .text = "Info", .font = FONT_FRAN, .width = SET_BW, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(96, 125, 139), .cb = INFO_Proc, .cbparam = 0, .next = (void*)&tb_menu1[6] },
+    (TEXTBOX_t){ .x0 = SET_BX(1), .y0 = 170, .text = "USB Transfer", .font = FONT_FRAN, .width = SET_BW, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RGB(0, 172, 193), .cb = USBD_Proc, .cbparam = 1, .next = (void*)&tb_menu1[7] },
+    //2.3 : aide générale (sommaire, choix de la langue)
+    (TEXTBOX_t){ .x0 = SET_BX(2), .y0 = 170, .text = "Help", .font = FONT_FRAN, .width = SET_BW, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_ACCENT, .cb = HelpIndex, .cbparam = 0, .next = (void*)&tb_menu1[8] },
+    (TEXTBOX_t){ .x0 = 30, .y0 = 230, .text = "Home", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1, .next = (void*)&tb_menu1[9] },
+    (TEXTBOX_t){ .x0 = 250, .y0 = 230, .text = "Expert...", .font = FONT_FRAN, .width = 130, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_WARN, .cb = MenuExpert, .cbparam = 1, },
+};
+
+static void MenuSettings_Draw(void){
+    char st[48];
+    LCD_FillAll(UI_BG);
+    UI_Header("Settings", UI_C_SETTINGS, 479);
+    HELP_SetTopic(0); //2.3 : pas d'aide sur l'écran Settings (Help est un bouton)
+    TEXTBOX_DrawContext(&menu1_ctx);
+    MenuTile(10, 40, LCD_RGB(33, 150, 243), "Configuration", "Screen, sound, measures, files");
+    CalState(st);
+    MenuTile(245, 40, LCD_RGB(67, 160, 71), "Calibration", st);
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 12, 92, "Device");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 12, 152, "Information");
+}
+
+static void MenuSettings(void){
+    while(TOUCH_IsPressed());
+    rqExit1=false;
+    TEXTBOX_InitContext(&menu1_ctx);
+    TEXTBOX_Append(&menu1_ctx, (TEXTBOX_t*)tb_menu1);
+    MenuSettings_Draw();
+    InitVoltage();
+    MenuLoop(&menu1_ctx, MenuSettings_Draw, 1);
 }
