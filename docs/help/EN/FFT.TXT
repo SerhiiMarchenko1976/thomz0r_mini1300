@@ -3,6 +3,6 @@ Diagnostic screen: it shows the spectrum of both channels received by the measur
 
 - The top row changes the measuring frequency (-500k to +500k).
 - The Mag lines give the level and frequency of the peak of each channel (red and green).
-- Back goes back to Settings > Expert.
+- Back goes back to Calibration > Expert.
 
 A clean peak around 10 kHz on both channels means normal operation.

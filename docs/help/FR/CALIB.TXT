@@ -10,6 +10,6 @@ Tout ce qu'il faut pour étalonner et mesurer juste. Seul l'étalonnage OSL est 
 
 Chaque tuile montre son état. « Not calibrated » est en rouge. Sans étalonnage OSL, les écrans de mesure affichent d'abord un avertissement : Go calibrate ouvre ce menu, OK, got it mesure quand même.
 
-L'étalonnage HW et le test de l'oscillateur sont dans Settings > Expert : ils ne servent que pour un analyseur neuf ou réparé.
+Expert... (en bas à droite) : réglages et tests du matériel, avec l'étalonnage HW et le test de l'oscillateur. Ils ne servent que pour un analyseur neuf ou réparé.
 
 Chaque écran d'étalonnage a sa propre touche « ? », à droite de Cancel ou Back. Back revient à Settings.

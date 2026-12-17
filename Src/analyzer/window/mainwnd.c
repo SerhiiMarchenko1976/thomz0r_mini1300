@@ -1598,13 +1598,18 @@ static void MenuKitCable(void)
     CFG_ParamWndSet(CFG_WND_CAL);
 }
 
+static void MenuExpert(void);
+
 static const TEXTBOX_t tb_menu2[] = {
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 104, .width = TILE_W, .height = TILE_H, .cb = OSL_CalWnd, .cbparam = 1, .next = (void*)&tb_menu2[1] },
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 104, .width = TILE_W, .height = TILE_H, .cb = OSL_CalTXCorr, .cbparam = 1, .next = (void*)&tb_menu2[2] },
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = OSL_ProfilesMenu, .cbparam = 1, .next = (void*)&tb_menu2[3] },
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = MenuKitCable, .cbparam = 1, .next = (void*)&tb_menu2[4] },
     (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient à Settings*/, .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1,},
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1, .next = (void*)&tb_menu2[5] },
+    //2.4.4 : Expert (matériel, tests) depuis Calibration, à la place qu'il avait dans Settings (demande de Tom)
+    (TEXTBOX_t){ .x0 = 250, .y0 = 226, .text = "Expert...", .font = FONT_FRAN, .width = 130, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_WARN, .cb = MenuExpert, .cbparam = 1, },
 };
 
 //2.4.1 : why and when to calibrate, above the tiles (2.4.4 : shorter)
@@ -1749,9 +1754,7 @@ static const TEXTBOX_t tb_menu1[] = {
     (TEXTBOX_t){ .x0 = SET_BX(2), .y0 = 170, .text = "Help", .font = FONT_FRAN, .width = SET_BW, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_ACCENT, .cb = HelpIndex, .cbparam = 0, .next = (void*)&tb_menu1[8] },
     (TEXTBOX_t){ .x0 = 30, .y0 = 230, .text = "Home", .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1, .next = (void*)&tb_menu1[9] },
-    (TEXTBOX_t){ .x0 = 250, .y0 = 230, .text = "Expert...", .font = FONT_FRAN, .width = 130, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_WARN, .cb = MenuExpert, .cbparam = 1, },
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1, },
 };
 
 static void MenuSettings_Draw(void){

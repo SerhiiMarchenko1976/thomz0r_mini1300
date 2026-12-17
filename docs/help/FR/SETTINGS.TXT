@@ -14,6 +14,5 @@ Tous les réglages de l'appareil, en trois groupes.
 - USB Transfer : la carte microSD devient un disque sur l'ordinateur. Éjectez-le sur l'ordinateur, puis touchez Done.
 - Help : le sommaire de l'aide.
 
-## Autres boutons
-- Expert... : réglages et tests du matériel (étalonnage HW, valeurs du Si5351 et du pont, test de l'oscillateur, spectre FI). Seulement pour construire ou réparer l'analyseur.
+## Autre bouton
 - Home : retour au menu principal. Les captures (Snapshots) sont sur le menu principal.

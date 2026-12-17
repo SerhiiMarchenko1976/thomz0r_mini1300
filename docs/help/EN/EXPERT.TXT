@@ -6,4 +6,4 @@ Hardware settings and tests. Normal use never needs them: to measure well, the C
 - Oscillator Test: highest frequency the synthesizer reaches (after a Si5351 change).
 - IF spectrum (DSP): spectrum of the two channels received by the measuring board, to check the board.
 
-Each screen has its own "?" key. Back goes back to Settings.
+Open it from Calibration > Expert... Each screen has its own "?" key. Back goes back to Calibration.

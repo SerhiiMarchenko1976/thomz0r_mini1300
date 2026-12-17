@@ -14,6 +14,5 @@ All the settings of the device, in three groups.
 - USB Transfer: the microSD card becomes a disk on the computer. Eject it on the computer, then tap Done.
 - Help: the help contents.
 
-## Other buttons
-- Expert...: hardware settings and tests (HW calibration, Si5351 and bridge values, oscillator test, IF spectrum). Only to build or repair the analyser.
+## Other button
 - Home: back to the main menu. Snapshots are on the main menu.

@@ -6,4 +6,4 @@ Réglages et tests du matériel. On n'en a pas besoin en usage normal : pour bie
 - Oscillator Test : fréquence la plus haute atteinte par le synthétiseur (après un changement de Si5351).
 - IF spectrum (DSP) : spectre des deux voies reçues par la carte de mesure, pour vérifier la carte.
 
-Chaque écran a sa propre touche « ? ». Back revient à Settings.
+On l'ouvre depuis Calibration > Expert... Chaque écran a sa propre touche « ? ». Back revient à Calibration.

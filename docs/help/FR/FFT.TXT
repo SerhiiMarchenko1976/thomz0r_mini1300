@@ -3,6 +3,6 @@
 
 - La rangée du haut change la fréquence de mesure (-500k à +500k).
 - Les lignes Mag donnent le niveau et la fréquence du pic de chaque voie (rouge et verte).
-- Back revient à Settings > Expert.
+- Back revient à Calibration > Expert.
 
 Un pic net vers 10 kHz sur les deux voies indique un fonctionnement normal.
