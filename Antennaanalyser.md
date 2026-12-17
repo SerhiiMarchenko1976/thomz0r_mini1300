@@ -1,7 +1,13 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-16 (2.4.3).
+Dernière mise à jour : 2026-12-17 (2.4.4).
+
+**2.4.4 · publication (2026-12-17, tag `v2.4.4`, binaire SHA-256 `9ce9a1ee…11fb`)** : Settings simplifié (tuiles
+Configuration et Calibration, groupes Device et Information, Expert dans Calibration), HW Calibration avec une charge
+50 Ω pour les cartes clones (croquis JP8, lecture de la charge), croquis USB Transfer, menu et logo en PNG (−154 Ko).
+Branches settings-simple + hwcal-setup, essayées sur l'appareil le 17/12 ; binaire 2.4.4 flashé, relu identique,
+menu principal 2.4.4 vu par la sonde (Ethernet débranché : pas d'essai réseau). Flasheur web et manifeste à 2.4.4.
 
 **2.4.3 · publication (2026-12-16, tag `v2.4.3`, binaire SHA-256 `ebdfb121…2080`)** : corrections de la relecture
 du code de la 2.4.2 (Tune SWR « No clear dip », S21 au-dessus de 100 MHz et « S21 calibration required », port série USB
