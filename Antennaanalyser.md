@@ -536,7 +536,7 @@ Test navigateur mis à jour, à lancer. Aucun essai sur appareil.
 - Revue D01 a D13. Retrait des fonctions sans appel, des anciens blocs en commentaire et du diagnostic Si5351 inactif. Le minimum de ROS reste calcule sur les mesures. Format SD et version inchanges.
 - Compilation ARM OK, de 866 728 a 866 688 octets. Trois avertissements LTO connus. Tests DSP locaux OK. Aucun flash ni essai sur appareil.
 
-## 17 décembre 2026 — Settings simplifié (branche settings-simple, pas encore flashé)
+## 17 décembre 2026 — Settings simplifié (branche settings-simple, flashé et essayé sur l'appareil le 17/12, commit 41d08a2)
 
 Demande de Tom : moins de boutons dans Settings, l'étalonnage HW moins intimidant. Maquette validée
 (`captures-maquette/settings/` hors dépôt).
