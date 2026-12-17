@@ -535,3 +535,21 @@ Test navigateur mis à jour, à lancer. Aucun essai sur appareil.
 
 - Revue D01 a D13. Retrait des fonctions sans appel, des anciens blocs en commentaire et du diagnostic Si5351 inactif. Le minimum de ROS reste calcule sur les mesures. Format SD et version inchanges.
 - Compilation ARM OK, de 866 728 a 866 688 octets. Trois avertissements LTO connus. Tests DSP locaux OK. Aucun flash ni essai sur appareil.
+
+## 17 décembre 2026 — Settings simplifié (branche settings-simple, pas encore flashé)
+
+Demande de Tom : moins de boutons dans Settings, l'étalonnage HW moins intimidant. Maquette validée
+(`captures-maquette/settings/` hors dépôt).
+
+- **Settings** : deux tuiles (Configuration ; Calibration avec le fichier OSL en service), groupe Device
+  (Date/Time, Battery, Update), groupe Information (Info, USB Transfer, Help), Home et « Expert... ».
+  Retirés : Snapshots (déjà sur le menu principal, même écran) et DSP (passé dans Expert).
+- **Calibration** : OSL, |S21| Gain, Calibration files (ex-bouton « OSL files », trop étroit),
+  Kit and cable (ex-page 3 de Configuration). HW Calibration et Oscillator Test sortent de cet écran.
+- **Expert** (confirmation à l'entrée) : HW Calibration, Hardware values (les deux pages Expert de
+  Configuration, sans seconde confirmation), Oscillator Test, IF spectrum (ex-DSP, aide FFT).
+- **Configuration** : 3 pages au lieu de 6. `CFG_ParamWndSet(CFG_WND_MAIN | CFG_WND_CAL | CFG_WND_EXPERT)`
+  ouvre un jeu de pages ; `CFG_ParamWnd()` = jeu principal.
+- « Accu Settings » s'appelle maintenant « Battery » (bouton et titre).
+- Aide : SETTINGS, CALIB, CONFIG, FFT, ACCU, INDEX mises à jour, nouvelle page EXPERT (EN et FR).
+  Le manifeste `device/manifest.txt` sera régénéré à la publication.
