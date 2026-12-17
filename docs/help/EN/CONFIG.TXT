@@ -1,13 +1,13 @@
 # Configuration
-All the settings, grouped in pages.
+The everyday settings, in three pages.
 
 ## How to use it
 - Each line says what the setting does. The < and > arrows change the value. Keep a finger on an arrow to go faster.
 - Under the value, def. is the factory value. A changed value is shown in orange.
-- < Page and Page > go through the pages: Screen and sound (Beep first), Measurement, Calibration, Tools and files.
-- The Expert pages hold hardware values (Si5351, bridge, band limits, serial port). They open after a confirmation: change them only if you know why.
+- < Page and Page > go through the pages: Screen and sound (Beep first), Measurement, Tools and files.
+- The same window also opens from Calibration > Kit and cable (one page: kit, cable, file) and from Expert > Hardware values (Si5351, bridge, band limits, serial port).
 ---
 ## Buttons
 - Save keeps the changes. Back forgets them.
 - Reset puts back the factory values: of this page, or of all the settings. Calibration files, the clock and the battery calibration are kept. Press Save to apply.
-- Some Expert settings restart the device when saved.
+- Some hardware values restart the device when saved.

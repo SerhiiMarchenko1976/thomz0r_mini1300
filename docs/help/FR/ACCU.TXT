@@ -1,4 +1,4 @@
-# Accu Settings : batterie
+# Battery : batterie
 Règle l'affichage de la batterie dans la barre d'état.
 
 - Show battery voltage : affichage On ou Off.

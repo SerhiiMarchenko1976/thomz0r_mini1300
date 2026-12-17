@@ -1,14 +1,19 @@
 # Settings (réglages)
-Regroupe tous les réglages de l'appareil.
+Tous les réglages de l'appareil, en trois groupes.
 
-- Configuration : tous les réglages par pages, avec leur valeur d'usine ; aussi le bip des touches.
-- Calibration : les étalonnages (OSL, matériel, S21, test de l'oscillateur).
-- DSP : spectre du signal reçu par la carte de mesure (diagnostic).
-- Accu Settings : seuils d'affichage de la batterie.
+- Configuration : les réglages de tous les jours en trois pages (Screen and sound, Measurement, Tools and files), avec leur valeur d'usine ; aussi le bip des touches.
+- Calibration : la tuile montre l'étalonnage en service. Dedans : étalonnage OSL, gain |S21|, fichiers d'étalonnage, kit et câble.
+
+## Device (appareil)
 - Date/Time : date, heure, fuseau horaire, mise à l'heure par Internet.
-- Snapshots : voir et supprimer les captures d'écran.
-- USB Transfer : la carte microSD devient un disque sur l'ordinateur. Éjectez-le sur l'ordinateur, puis touchez Done.
+- Battery : seuils d'affichage de la batterie.
 - Update : aide, manuels et certificats depuis GitHub, annonce d'un nouveau firmware.
+
+## Information
 - Info : version du firmware, cartes, carte SD, étalonnages et état ; enregistre un rapport sur la carte pour un message de forum.
+- USB Transfer : la carte microSD devient un disque sur l'ordinateur. Éjectez-le sur l'ordinateur, puis touchez Done.
 - Help : le sommaire de l'aide.
-- Home : retour au menu principal.
+
+## Autres boutons
+- Expert... : réglages et tests du matériel (étalonnage HW, valeurs du Si5351 et du pont, test de l'oscillateur, spectre FI). Seulement pour construire ou réparer l'analyseur.
+- Home : retour au menu principal. Les captures (Snapshots) sont sur le menu principal.

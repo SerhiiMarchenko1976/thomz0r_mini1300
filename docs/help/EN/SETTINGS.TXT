@@ -1,14 +1,19 @@
 # Settings
-All the settings of the device.
+All the settings of the device, in three groups.
 
-- Configuration: all the settings in pages, with their factory value; key beep too.
-- Calibration: the calibrations (OSL, hardware, S21, oscillator test).
-- DSP: spectrum of the signal received by the measuring board (diagnostics).
-- Accu Settings: battery display thresholds.
+- Configuration: everyday settings in three pages (Screen and sound, Measurement, Tools and files), with their factory value; key beep too.
+- Calibration: the tile shows the calibration in use. Inside: OSL calibration, |S21| gain, calibration files, kit and cable.
+
+## Device
 - Date/Time: date, time, time zone, setting the clock from the Internet.
-- Snapshots: view and delete screenshots.
-- USB Transfer: the microSD card becomes a disk on the computer. Eject it on the computer, then tap Done.
+- Battery: battery display thresholds.
 - Update: help, manuals and certificates from GitHub, new firmware notice.
+
+## Information
 - Info: firmware version, boards, SD card, calibrations and status; saves a report to the card for a forum post.
+- USB Transfer: the microSD card becomes a disk on the computer. Eject it on the computer, then tap Done.
 - Help: the help contents.
-- Home: back to the main menu.
+
+## Other buttons
+- Expert...: hardware settings and tests (HW calibration, Si5351 and bridge values, oscillator test, IF spectrum). Only to build or repair the analyser.
+- Home: back to the main menu. Snapshots are on the main menu.

@@ -1,13 +1,13 @@
 # Configuration
-Tous les réglages, rangés par pages.
+Les réglages de tous les jours, en trois pages.
 
 ## Utilisation
 - Chaque ligne dit à quoi sert le réglage. Les flèches < et > changent la valeur. Gardez le doigt sur une flèche pour aller plus vite.
 - Sous la valeur, def. est la valeur d'usine. Une valeur modifiée s'affiche en orange.
-- < Page et Page > passent d'une page à l'autre : Screen and sound (Beep en premier), Measurement, Calibration, Tools and files.
-- Les pages Expert contiennent les valeurs matérielles (Si5351, pont, limites de bande, port série). Elles s'ouvrent après une confirmation : ne les changez que si vous savez pourquoi.
+- < Page et Page > passent d'une page à l'autre : Screen and sound (Beep en premier), Measurement, Tools and files.
+- La même fenêtre s'ouvre aussi depuis Calibration > Kit and cable (une page : kit, câble, fichier) et depuis Expert > Hardware values (Si5351, pont, limites de bande, port série).
 ---
 ## Boutons
 - Save garde les changements. Back les oublie.
 - Reset remet les valeurs d'usine : de cette page, ou de tous les réglages. Les fichiers de calibration, l'heure et la calibration de la batterie sont gardés. Appuyez sur Save pour appliquer.
-- Certains réglages Expert redémarrent l'appareil à l'enregistrement.
+- Certaines valeurs matérielles redémarrent l'appareil à l'enregistrement.

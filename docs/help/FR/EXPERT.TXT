@@ -1,0 +1,9 @@
+# Expert
+Réglages et tests du matériel. On n'en a pas besoin en usage normal : pour bien mesurer, le menu Calibration suffit. L'écran s'ouvre après une confirmation.
+
+- HW Calibration : correction matérielle du pont, avec le cavalier HW. Seulement pour un analyseur neuf ou réparé ; refaites l'étalonnage OSL ensuite.
+- Hardware values : deux pages de réglages (quartz et correction du Si5351, limites de bande, Rm et Radd du pont, port série). Une mauvaise valeur donne de mauvaises mesures. Certains redémarrent l'appareil à l'enregistrement.
+- Oscillator Test : fréquence la plus haute atteinte par le synthétiseur (après un changement de Si5351).
+- IF spectrum (DSP) : spectre des deux voies reçues par la carte de mesure, pour vérifier la carte.
+
+Chaque écran a sa propre touche « ? ». Back revient à Settings.

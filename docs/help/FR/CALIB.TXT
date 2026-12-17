@@ -1,13 +1,15 @@
 # Calibration : étalonnages
-Quatre étalonnages. Seul le premier est à refaire de temps en temps ; les autres sont faits en usine.
+Tout ce qu'il faut pour étalonner et mesurer juste. Seul l'étalonnage OSL est à refaire de temps en temps.
 
 [img:CALIB.PNG]
 
 - OSL Calibration : corrige le pont et le câble jusqu'au plan de mesure, avec le kit fourni.
 - |S21| Gain Calibration : référence 0 dB pour S21 Gain.
-- Oscillator Test : fréquence maximale du synthétiseur.
-- HW Calibration (tuile rouge) : étalonnage matériel, premier démarrage ou expert seulement. Ne le relancez pas sans raison.
+- Calibration files : les fichiers OSL A à P, un par câble ou adaptateur ; donnez-leur un nom, choisissez celui en service.
+- Kit and cable : valeurs des étalons charge, court-circuit et ouvert, moyenne pendant l'étalonnage, longueur de câble retirée des mesures, fichier en service.
 
 Chaque tuile montre son état. « Not calibrated » est en rouge. Sans étalonnage OSL, les écrans de mesure affichent d'abord un avertissement : Go calibrate ouvre ce menu, OK, got it mesure quand même.
+
+L'étalonnage HW et le test de l'oscillateur sont dans Settings > Expert : ils ne servent que pour un analyseur neuf ou réparé.
 
 Chaque écran d'étalonnage a sa propre touche « ? », à droite de Cancel ou Back. Back revient à Settings.

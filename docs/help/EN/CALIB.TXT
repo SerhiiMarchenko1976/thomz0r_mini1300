@@ -1,13 +1,15 @@
 # Calibration
-Four calibrations. Only the first one needs to be redone from time to time; the others are done at the factory.
+Everything you need to calibrate for true measurements. Only the OSL calibration needs to be redone from time to time.
 
 [img:CALIB.PNG]
 
 - OSL Calibration: corrects the bridge and the cable up to the measuring point, with the supplied kit.
 - |S21| Gain Calibration: 0 dB reference for S21 Gain.
-- Oscillator Test: maximum frequency of the synthesizer.
-- HW Calibration (red tile): hardware calibration, first run or expert only. Do not run it again without a reason.
+- Calibration files: the OSL files A to P, one per cable or adapter; give them a name, choose the one in use.
+- Kit and cable: values of the load, short and open standards, averaging during the calibration, cable length removed from the measures, file in use.
 
 Each tile shows its state. "Not calibrated" is in red. Without an OSL calibration, the measuring screens first show a warning: Go calibrate opens this menu, OK, got it measures anyway.
+
+The HW calibration and the oscillator test are in Settings > Expert: they are only needed for a new or repaired analyser.
 
 Each calibration screen has its own "?" key, right of Cancel or Back. Back goes back to Settings.
