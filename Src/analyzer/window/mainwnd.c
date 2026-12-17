@@ -114,20 +114,80 @@ static void usb_line(int y, const char *s, LCDColor c)
     FONT_Write(FONT_FRAN, c, UI_CARD, 18, y, s);
 }
 
+//2.4.4 : drawing of the Mini1300 seen from above, with the sockets of its front edge
+//(ST-Link, USB FS, USB HS, LAN, audio); USB HS in green with its cable to the computer.
+#define USB_GREEN LCD_RGB(102, 187, 106)
+
+static void usb_drawing(void)
+{
+    const LCDColor caseC = LCD_RGB(24, 24, 28), metal = LCD_RGB(160, 160, 165);
+    //ANT socket on the back edge
+    LCD_FillRect(LCD_MakePoint(110, 34), LCD_MakePoint(136, 46), LCD_RGB(190, 190, 190));
+    LCD_FillRect(LCD_MakePoint(115, 31), LCD_MakePoint(131, 34), LCD_RGB(150, 150, 150));
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 140, 31, "ANT");
+    //case and screen
+    LCD_FillRoundRect(LCD_MakePoint(14, 46), LCD_MakePoint(232, 176), 8, caseC);
+    LCD_RoundRect(LCD_MakePoint(14, 46), LCD_MakePoint(232, 176), 8, UI_TEXT2);
+    FONT_Write(FONT_FRAN, LCD_WHITE, caseC, 123 - FONT_GetStrPixelWidth(FONT_FRAN, "Mini1300") / 2, 49, "Mini1300");
+    LCD_FillRect(LCD_MakePoint(40, 67), LCD_MakePoint(206, 148), LCD_RGB(16, 32, 64));
+    LCD_Rectangle(LCD_MakePoint(40, 67), LCD_MakePoint(206, 148), UI_TEXT2);
+    //front edge, seen in perspective
+    for (int y = 176; y <= 196; y++)
+    {
+        int d = (y - 176) * 6 / 20;
+        LCD_HLine(LCD_MakePoint(14 + d, y), 218 - 2 * d + 1, LCD_RGB(40, 40, 46));
+    }
+    LCD_Line(LCD_MakePoint(14, 176), LCD_MakePoint(20, 196), UI_TEXT2);
+    LCD_Line(LCD_MakePoint(232, 176), LCD_MakePoint(226, 196), UI_TEXT2);
+    LCD_HLine(LCD_MakePoint(20, 196), 207, UI_TEXT2);
+    //sockets, with their name above them on the case
+    static const struct { const char *name; int x, w, h; } s[] = {
+        { "ST-Link", 30, 16, 6 }, { "FS", 72, 16, 6 }, { "HS", 104, 16, 6 }, { "LAN", 142, 24, 11 } };
+    for (int i = 0; i < 4; i++)
+    {
+        int y0 = 186 - s[i].h / 2;
+        LCDColor c = i == 0 ? LCD_RGB(212, 175, 55) : (i == 3 ? LCD_RGB(60, 60, 66) : metal);
+        LCD_FillRect(LCD_MakePoint(s[i].x, y0), LCD_MakePoint(s[i].x + s[i].w, y0 + s[i].h), c);
+        if (i == 3)
+            LCD_Rectangle(LCD_MakePoint(s[i].x, y0), LCD_MakePoint(s[i].x + s[i].w, y0 + s[i].h), metal);
+        int w = FONT_GetStrPixelWidth(FONT_FRAN, s[i].name);
+        FONT_Write(FONT_FRAN, i == 2 ? USB_GREEN : UI_TEXT2, caseC, s[i].x + s[i].w / 2 - w / 2, 155, s[i].name);
+    }
+    for (int x = 190; x <= 208; x += 18)
+    {
+        LCD_FillCircle(LCD_MakePoint(x, 186), 4, LCD_RGB(10, 10, 12));
+        LCD_Circle(LCD_MakePoint(x, 186), 4, UI_TEXT2);
+    }
+    FONT_Write(FONT_FRAN, UI_TEXT2, caseC, 199 - FONT_GetStrPixelWidth(FONT_FRAN, "Audio") / 2, 155, "Audio");
+    //USB HS framed in green, cable down to the computer
+    for (int k = 0; k < 2; k++)
+        LCD_RoundRect(LCD_MakePoint(98 - k, 178 - k), LCD_MakePoint(126 + k, 194 + k), 4, USB_GREEN);
+    LCD_FillRect(LCD_MakePoint(111, 196), LCD_MakePoint(113, 210), USB_GREEN);
+    LCD_FillRoundRect(LCD_MakePoint(90, 210), LCD_MakePoint(134, 228), 3, LCD_RGB(16, 32, 64));
+    LCD_RoundRect(LCD_MakePoint(90, 210), LCD_MakePoint(134, 228), 3, UI_TEXT2);
+    for (int y = 228; y <= 233; y++)
+        LCD_HLine(LCD_MakePoint(84 + (y - 228), y), 57 - 2 * (y - 228), LCD_RGB(60, 60, 66));
+    FONT_Write(FONT_FRAN, USB_GREEN, UI_BG, 142, 212, "to the computer");
+}
+
 static int usb_intro(void)
 {
+    const int x = 246;
     LCD_BeginFrame();
     LCD_FillAll(UI_BG);
     UI_HeaderH("USB Transfer", LCD_RGB(0, 188, 212), 479, 30);
-    LCD_FillRoundRect(LCD_MakePoint(4, 36), LCD_MakePoint(475, 230), 8, UI_CARD);
-    usb_line(44,  "The SD card becomes a drive on the computer.", UI_TEXT1);
-    usb_line(70,  "1. Plug a USB cable into the USB HS port of the", UI_TEXT1);
-    usb_line(88,  "    board (not the ST-Link port).", UI_TEXT1);
-    usb_line(114, "2. Tap Start USB: the drive appears on the computer.", UI_TEXT1);
-    usb_line(140, "3. Copy the help (HELP folder), get the snapshots and", UI_TEXT1);
-    usb_line(158, "    .s1p files, back up the calibration (aa folder).", UI_TEXT1);
-    usb_line(184, "4. Eject the drive on the computer, then tap Done.", UI_TEXT1);
-    usb_line(208, "Measurements stop during the transfer.", UI_TEXT2);
+    usb_drawing();
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 36, "The SD card becomes a drive");
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 52, "on the computer.");
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 72, "1. Plug the cable into the");
+    FONT_Write(FONT_FRAN, USB_GREEN, UI_BG, x, 88, "   USB HS socket (green).");
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 106, "2. Tap Start USB.");
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 124, "3. Copy HELP, snapshots,");
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 140, "   .s1p, calibration (aa).");
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 158, "4. Eject on the computer,");
+    FONT_Write(FONT_FRAN, UI_TEXT1, UI_BG, x, 174, "   then tap Done.");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 196, "ST-Link: firmware. FS: serial");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 212, "port for PC programs (AA-600).");
     UI_ButtonSel(0, 238, 120, 34, "Back", FONT_FRAN, UI_BTN, 0);
     UI_ButtonSel(330, 238, 150, 34, "Start USB", FONT_FRAN, LCD_GREEN, 0);
     LCD_EndFrame();
@@ -159,7 +219,8 @@ static void usb_state(int st)
     else
     {
         usb_line(48, "Waiting for the computer", UI_WARN);
-        usb_line(72, "Plug the cable into the USB HS port of the board.", UI_TEXT1);
+        usb_line(72, "Plug the cable into the USB HS socket (green on the", UI_TEXT1);
+        usb_line(90, "first screen), not into ST-Link nor FS.", UI_TEXT1);
     }
     usb_line(110, "When done: eject the drive on the computer,", UI_TEXT2);
     usb_line(128, "then tap Done.", UI_TEXT2);

@@ -1,10 +1,14 @@
 # USB Transfer
 The SD card of the analyser becomes a drive on the computer.
 
-- Plug a USB cable into the USB HS port of the board, not into the ST-Link port.
+- The drawing shows the sockets on the front edge of the case. Plug a USB cable into the USB HS socket (framed in green), not into FS nor ST-Link.
 - Tap Start USB. While the screen says Waiting for the computer, check the cable and the port.
 - When it says Connected, the drive is on the computer: copy the help (HELP folder), get the snapshots and the .s1p files, back up the calibration (aa folder).
 - Measurements stop during the transfer.
+---
+## The other sockets
+- ST-Link (mini-USB): firmware update, with pyOCD or the web flasher.
+- USB FS: serial port for VNA programs (NanoVNA-Saver, AA-600 programs), no driver needed. It answers when the main menu is shown.
 ---
 ## Leaving
 - First eject the drive on the computer, then tap Done.

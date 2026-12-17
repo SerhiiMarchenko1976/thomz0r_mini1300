@@ -1,10 +1,14 @@
 # USB Transfer
 La carte SD de l'analyseur devient un disque sur l'ordinateur.
 
-- Branchez un câble USB sur le port USB HS de la carte, pas sur le port du ST-Link.
+- Le dessin montre les prises de la tranche avant du boîtier. Branchez un câble USB sur la prise USB HS (entourée en vert), pas sur FS ni sur ST-Link.
 - Touchez Start USB. Tant que l'écran dit Waiting for the computer, vérifiez le câble et le port.
 - Quand il dit Connected, le disque est sur l'ordinateur : copiez l'aide (dossier HELP), récupérez les captures et les fichiers .s1p, sauvegardez la calibration (dossier aa).
 - Les mesures s'arrêtent pendant le transfert.
+---
+## Les autres prises
+- ST-Link (mini-USB) : mise à jour du firmware, avec pyOCD ou le flasheur web.
+- USB FS : port série pour les logiciels de VNA (NanoVNA-Saver, logiciels AA-600), sans pilote. Il répond quand le menu principal est affiché.
 ---
 ## Pour quitter
 - Éjectez d'abord le disque sur l'ordinateur, puis touchez Done.
