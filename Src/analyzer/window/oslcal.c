@@ -1125,7 +1125,7 @@ void OSL_CalWnd(void)
 static const uint32_t hwFq[] = { 1000000, 14000000, 50000000, 145000000, 435000000, 1000000000 };
 #define HWN (sizeof(hwFq) / sizeof(hwFq[0]))
 
-//2.4.3 : drawing of the RF board: bridge, JP8 (WORK row joined by a trace on clone boards,
+//2.4.4 : drawing of the RF board: bridge, JP8 (WORK row joined by a trace on clone boards,
 //HW CAL row unused), coax to the ANT socket with a 50 Ohm load screwed on it
 static void hw_drawing(void)
 {
@@ -1189,7 +1189,7 @@ static int hw_intro(void)
     return cal_wait();
 }
 
-//2.4.3 : before a scan with a load, read ANT without correction at 14 MHz.
+//2.4.4 : before a scan with a load, read ANT without correction at 14 MHz.
 //Returns 1 to start, 0 to go back.
 static int hw_check_load(void)
 {
