@@ -618,7 +618,7 @@ int counter11;
     //KD8CEC
     BSP_LCD_SelectLayer(1);
     LCD_ShowActiveLayerOnly();
-    LCD_DrawBitmap(LCD_MakePoint(0, 0), mainimg_bmp, mainimg_bmp_size);
+    LCD_DrawPng(LCD_MakePoint(0, 0), mainimg_png, mainimg_png_size);
 
 
     while (TOUCH_IsPressed());
@@ -757,7 +757,7 @@ int counter11;
                 Sleep(50);
                 //Redraw main window
                 BSP_LCD_SelectLayer(1);
-                LCD_DrawBitmap(LCD_MakePoint(0, 0), mainimg_bmp, mainimg_bmp_size);
+                LCD_DrawPng(LCD_MakePoint(0, 0), mainimg_png, mainimg_png_size);
                 TEXTBOX_DrawContext(&main_ctx);
                 LCD_ShowActiveLayerOnly();
                 PROTOCOL_Reset();
@@ -781,7 +781,7 @@ int counter11;
         if (HTTPD_Process())   //2.0 : measurements requested over the network and network audio
         {//redraw the main window after the network audio screen
             BSP_LCD_SelectLayer(1);
-            LCD_DrawBitmap(LCD_MakePoint(0, 0), mainimg_bmp, mainimg_bmp_size);
+            LCD_DrawPng(LCD_MakePoint(0, 0), mainimg_png, mainimg_png_size);
             TEXTBOX_DrawContext(&main_ctx);
             LCD_ShowActiveLayerOnly();
             PROTOCOL_Reset();

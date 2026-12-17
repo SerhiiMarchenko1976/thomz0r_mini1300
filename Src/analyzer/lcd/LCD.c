@@ -10,6 +10,7 @@
 #include "stm32746g_discovery.h"
 #include "stm32746g_discovery_lcd.h"
 #include "libnsbmp.h"
+#include "lodepng.h"
 #include "help.h" //2.3
 #include "crash.h"
 #include <math.h>
@@ -557,6 +558,86 @@ void LCD_DrawBitmap(LCDPoint origin, const uint8_t *bmpData, uint32_t bmpDataSiz
     }
 cleanup:
     bmp_finalise(&bmp);
+}
+
+//2.4.4 : full screen pictures stored in the firmware as PNG (boot screen, main menu) take 2 to 10
+//times less flash than the same BMP. Decoding is slow (the SDRAM is not cached: 0.17 s for the menu,
+//0.37 s for the boot screen), so the last full screen picture is kept decoded in pngCache and
+//drawn again with a plain copy (45 ms). LCD_PreparePng() decodes the menu while the boot screen is shown.
+extern void lodepng_free(void* ptr);
+static uint32_t __attribute__((section(".sdram_b1"), aligned(32))) pngCache[480 * 272];
+static const uint8_t *pngCacheSrc = 0;
+
+static int png_decode(const uint8_t *pngData, uint32_t pngDataSize, uint8_t **rgb, unsigned *w, unsigned *h)
+{
+    *rgb = 0;
+    if (lodepng_decode24(rgb, w, h, pngData, pngDataSize) != 0 || *rgb == 0)
+    {
+        if (*rgb)
+            lodepng_free(*rgb);
+        *rgb = 0;
+        CRASH("PNG decode failed");
+        return 0;
+    }
+    return 1;
+}
+
+int LCD_PreparePng(const uint8_t *pngData, uint32_t pngDataSize)
+{
+    if (pngData == pngCacheSrc)
+        return 1;
+    //Palette pictures are decoded to their colour indices only (no RGB copy, much faster)
+    LodePNGState st;
+    uint8_t *idx = 0;
+    unsigned w = 0, h = 0;
+    lodepng_state_init(&st);
+    st.decoder.color_convert = 0;
+    unsigned err = lodepng_decode(&idx, &w, &h, &st, pngData, pngDataSize);
+    int ok = (err == 0 && idx != 0 && w == 480 && h == 272 &&
+              st.info_png.color.colortype == LCT_PALETTE && st.info_png.color.bitdepth == 8);
+    if (ok)
+    {
+        uint32_t pal[256] = {0};
+        const uint8_t *c = st.info_png.color.palette;
+        for (unsigned i = 0; i < st.info_png.color.palettesize && i < 256; i++, c += 4)
+            pal[i] = LCD_RGB(c[0], c[1], c[2]);
+        const uint32_t *in = (const uint32_t*)idx; //4 indices per read (SDRAM is not cached)
+        uint32_t *o = pngCache;
+        for (uint32_t i = 0; i < 480 * 272 / 4; i++)
+        {
+            uint32_t v = in[i];
+            o[0] = pal[v & 0xFF];
+            o[1] = pal[(v >> 8) & 0xFF];
+            o[2] = pal[(v >> 16) & 0xFF];
+            o[3] = pal[v >> 24];
+            o += 4;
+        }
+        pngCacheSrc = pngData;
+    }
+    else
+        CRASH("PNG decode failed");
+    if (idx)
+        lodepng_free(idx);
+    lodepng_state_cleanup(&st);
+    return ok;
+}
+
+void LCD_DrawPng(LCDPoint origin, const uint8_t *pngData, uint32_t pngDataSize)
+{
+    if (origin.x == 0 && origin.y == 0 && LCD_PreparePng(pngData, pngDataSize))
+    {
+        BSP_LCD_CopyToActiveLayer((uint8_t*)pngCache);
+        return;
+    }
+    uint8_t *rgb;
+    unsigned w, h;
+    if (!png_decode(pngData, pngDataSize, &rgb, &w, &h))
+        return;
+    const uint8_t *p = rgb;
+    for (unsigned y = 0; y < h; y++)
+        for (unsigned x = 0; x < w; x++, p += 3)
+            LCD_SetPixel(LCD_MakePoint(origin.x + x, origin.y + y), LCD_RGB(p[0], p[1], p[2]));
+    lodepng_free(rgb);
 }
 
 //========================================================================================================

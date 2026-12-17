@@ -119,6 +119,8 @@ void LCD_WaitForRedraw(void);
 uint32_t LCD_IsOff(void);
 
 void LCD_DrawBitmap(LCDPoint origin, const uint8_t *bmpData, uint32_t bmpDataSize);
+void LCD_DrawPng(LCDPoint origin, const uint8_t *pngData, uint32_t pngDataSize); //2.4.4
+int LCD_PreparePng(const uint8_t *pngData, uint32_t pngDataSize); //2.4.4 : decode now, draw later
 
 void LCD_ShowActiveLayerOnly(void);
 

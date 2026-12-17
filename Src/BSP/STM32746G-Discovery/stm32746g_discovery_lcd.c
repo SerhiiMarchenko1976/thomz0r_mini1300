@@ -626,7 +626,11 @@ void BSP_LCD_CopyToActiveLayer(uint8_t* source)
   if(hLtdcHandler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888)
   {
     void *addr = (void*)hLtdcHandler.LayerCfg[ActiveLayer].FBStartAdress;
-    memcpy(addr, source, BSP_LCD_GetXSize() * BSP_LCD_GetYSize() * INCREASE_MEM);
+    /* 2.4.4: word copy, newlib's memcpy copies byte by byte (slow on the uncached SDRAM) */
+    volatile uint32_t *d = (volatile uint32_t*)addr;
+    const uint32_t *src = (const uint32_t*)(void*)source;
+    for (uint32_t i = 0; i < BSP_LCD_GetXSize() * BSP_LCD_GetYSize(); i++)
+      d[i] = src[i];
     SCB_CleanInvalidateDCache_by_Addr(addr, INCREASE_MEM * BSP_LCD_GetXSize() * BSP_LCD_GetYSize());
   }
 }

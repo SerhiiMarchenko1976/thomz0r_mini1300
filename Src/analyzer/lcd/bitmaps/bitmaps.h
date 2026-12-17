@@ -10,12 +10,13 @@
 
 //extern const unsigned char example_bmp[];
 //extern const unsigned int example_bmp_size;
-extern const unsigned char logo_bmp[];
-extern const unsigned int logo_bmp_size;
+//2.4.4 : boot screen and main menu stored as PNG, drawn with LCD_DrawPng()
+extern const unsigned char logo_png[];
+extern const unsigned int logo_png_size;
 
 //KD8CEC
-extern const unsigned char mainimg_bmp[];
-extern const unsigned int mainimg_bmp_size;
+extern const unsigned char mainimg_png[];
+extern const unsigned int mainimg_png_size;
 
 //Buttons
 extern const unsigned char imgbtn_home1[];  //using width imgbtn_emtp2y (same height)

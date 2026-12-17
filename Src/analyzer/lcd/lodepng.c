@@ -4538,6 +4538,10 @@ static void decodeGeneric(unsigned char** out, unsigned* w, unsigned* h,
   const unsigned char* chunk;
   size_t i;
   ucvector idat; /*the data from idat chunks*/
+  /*2.4.4 (Mini1300): a single IDAT chunk is decompressed in place, without a copy to the uncached SDRAM*/
+  const unsigned char* idat1 = 0;
+  size_t idat1size = 0;
+  unsigned nidat = 0;
   ucvector scanlines;
   size_t predict;
   size_t numpixels;
@@ -4599,9 +4603,19 @@ static void decodeGeneric(unsigned char** out, unsigned* w, unsigned* h,
     /*IDAT chunk, containing compressed image data*/
     if(lodepng_chunk_type_equals(chunk, "IDAT"))
     {
-      size_t oldsize = idat.size;
-      if(!ucvector_resize(&idat, oldsize + chunkLength)) CERROR_BREAK(state->error, 83 /*alloc fail*/);
-      for(i = 0; i != chunkLength; ++i) idat.data[oldsize + i] = data[i];
+      size_t oldsize;
+      if(nidat++ == 0) { idat1 = data; idat1size = chunkLength; }
+      else
+      {
+        if(nidat == 2)
+        {
+          if(!ucvector_resize(&idat, idat1size)) CERROR_BREAK(state->error, 83 /*alloc fail*/);
+          for(i = 0; i != idat1size; ++i) idat.data[i] = idat1[i];
+        }
+        oldsize = idat.size;
+        if(!ucvector_resize(&idat, oldsize + chunkLength)) CERROR_BREAK(state->error, 83 /*alloc fail*/);
+        for(i = 0; i != chunkLength; ++i) idat.data[oldsize + i] = data[i];
+      }
 #ifdef LODEPNG_COMPILE_ANCILLARY_CHUNKS
       critical_pos = 3;
 #endif /*LODEPNG_COMPILE_ANCILLARY_CHUNKS*/
@@ -4722,8 +4736,8 @@ static void decodeGeneric(unsigned char** out, unsigned* w, unsigned* h,
   if(!state->error && !ucvector_reserve(&scanlines, predict)) state->error = 83; /*alloc fail*/
   if(!state->error)
   {
-    state->error = zlib_decompress(&scanlines.data, &scanlines.size, idat.data,
-                                   idat.size, &state->decoder.zlibsettings);
+    state->error = zlib_decompress(&scanlines.data, &scanlines.size, nidat == 1 ? idat1 : idat.data,
+                                   nidat == 1 ? idat1size : idat.size, &state->decoder.zlibsettings);
     if(!state->error && scanlines.size != predict) state->error = 91; /*decompressed size doesn't match prediction*/
   }
   ucvector_cleanup(&idat);

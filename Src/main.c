@@ -125,8 +125,12 @@ int main(void)
 #ifndef _DEBUG_UART
     //1.0E: full screen boot image built into the firmware (mac/logo/genlogo.py). It replaces the
     //logo.bmp / logo.png that ShowLogo() used to load from the SD card.
-    LCD_DrawBitmap(LCD_MakePoint(0, 0), logo_bmp, logo_bmp_size);
-    Sleep(1000);
+    LCD_DrawPng(LCD_MakePoint(0, 0), logo_png, logo_png_size);
+    //2.4.4: the main menu picture is decoded while the boot screen is shown
+    uint32_t tlogo = HAL_GetTick();
+    LCD_PreparePng(mainimg_png, mainimg_png_size);
+    tlogo = HAL_GetTick() - tlogo;
+    Sleep(tlogo < 1000 ? 1000 - tlogo : 0);
 #endif
 
     //TODO : Remove comment before Release / by KD8CEC
