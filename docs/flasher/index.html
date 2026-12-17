@@ -43,8 +43,13 @@ img.photo{width:100%;height:auto;display:block;margin:10px 0 4px;border-radius:8
 .h2row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 10px}.h2row h2{margin:0}
 .counter{font-size:14px;color:var(--mut);background:#eef4fd;border:1px solid #c9dcf7;border-radius:20px;padding:3px 12px}
 .changes{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
-.changes summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:16px}
-.changes[open] summary{margin-bottom:6px}
+.changes>summary.top{font-size:16px;color:var(--blue)}
+.changes[open]>summary.top{margin-bottom:8px}
+.changes details details,.changes>details{border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:8px 12px}
+.changes details details[open]{background:#f8fafd}
+.changes summary{cursor:pointer;color:var(--blue);font-weight:700;font-size:15px}
+.changes summary span{color:var(--mut);font-weight:400;margin-left:6px}
+.changes details[open] summary{margin-bottom:6px}
 .changes ul{margin:0;padding-left:20px;font-size:14px;line-height:1.45}
 .changes li{margin:3px 0}
 .changes h4{margin:10px 0 2px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
@@ -74,56 +79,103 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
   <div class="fws" id="fws"></div>
   <div class="meta" id="meta"></div>
   <details class="changes">
-    <summary>What 2.4.4 adds over 1.0A and 1.05</summary>
-    <h4>Asked for by users</h4>
-    <ul>
-      <li>Sweep: after each sweep, the cursor and its point on the curve go to the minimum SWR.</li>
-    </ul>
-    <h4>Screen and help</h4>
-    <ul>
-      <li>New look on every screen: dark theme, smooth fonts and curves, large coloured SWR, no flicker.</li>
-      <li>Same bottom bar everywhere (Home, Back, ?), buttons coloured by function, aligned menu tiles.</li>
-      <li>Built-in help in English and French: the <b>?</b> key opens the page of the current screen.</li>
-      <li>Simple Settings: Configuration and Calibration tiles, Device and Information groups; hardware settings and tests in Calibration &gt; Expert.</li>
-      <li>New settings screens: Configuration on pages with factory values, Battery, USB Transfer with a drawing of the sockets, Settings &gt; Info.</li>
-    </ul>
-    <h4>Measurements</h4>
-    <ul>
-      <li>Tune SWR: finds the resonance and tells you to shorten or lengthen, in %. Says <i>No clear dip</i> when there is no resonance (antenna unplugged).</li>
-      <li>S21 Gain: attenuator setting (Att key, 0 to 60 dB) added to the gain.</li>
-      <li>Find Freq.: uses the One Band / Spectrum range, with hints on screen.</li>
-      <li>Cables: port extension, electrical length, Line Z0.</li>
-      <li>Calculations reviewed: TDR step response, median averaging, crystal Fs and Fp.</li>
-    </ul>
-    <h4>Calibration</h4>
-    <ul>
-      <li>Step-by-step OSL assistant with pictures, checks each standard.</li>
-      <li>Named OSL files, Calibration menu with the state of each calibration, warning when not calibrated.</li>
-      <li>HW calibration with backups: drawing of the RF board, done with a 50 Ohm load on clone boards (no jumper), load checked before the scan.</li>
-    </ul>
-    <h4>Connections</h4>
-    <ul>
-      <li>Ethernet: <code>mini1300.local</code>, live screen and remote touch, JSON API, RF diagnostics.</li>
-      <li>NanoVNA-Saver and AA-600 protocol over the network (TCP 5025), ST-Link serial and the native USB port.</li>
-      <li>Audio and PTT over the network. Clock set by NTP.</li>
-      <li>Updates from GitHub: help and pictures over Ethernet, notice when a new firmware is out, QR code to this page.</li>
-      <li>Desktop app for Mac and PC, in its own repository <a href="https://github.com/thomz0r/mini1300-app">mini1300-app</a>: sweeps, Smith chart, CSV and .s1p, live screen, RF diagnostics, network or USB.</li>
-    </ul>
-    <h4>Fixes</h4>
-    <ul>
-      <li>Crashes: drawings outside the screen no longer overwrite network memory; I2C bus recovery (Si5351, codec, touch).</li>
-      <li>SD card: no lock-up in DMA callbacks, file copies repaired, no stop without a card.</li>
-      <li>Measurements: phase averaging around ±180°, calibration interpolation inside its table (top of band too), bounded re-measure loop, no TDR hang.</li>
-      <li>Serial protocols: AA-600 CR+LF without false ERROR, limits on fq and frx, miniVNA amplitude and phase clamped, TCP 5025 timeout.</li>
-      <li>Memory: screen buffers in the SDRAM heap, settings copied safely, audio status flags, debug output overflow.</li>
-      <li>Display: drawing kept inside the screen, snapshots and BMP fixed, cursor frequency in MHz, labels too wide, keyboard backspace, kHz below 1 MHz.</li>
-      <li>Date and battery: 29 February accepted, battery limits saved, defaults 4.20 V / 3.30 V.</li>
-      <li>Other: Si5351 outputs off at start-up, no division by zero in matching, codec loopback off, network slots freed, requests from other websites refused.</li>
-      <li>2.4.3 code review: S21 keeps frequencies above 100 MHz and asks for its calibration instead of showing a made-up gain; USB serial port recovers at each connection; OSL backups and restores all-or-nothing, factory HW copy never erased; damaged settings on the SD card brought back within limits; OSL tables read within bounds.</li>
-      <li>2.4.4: 154 KB smaller firmware (menu and boot pictures stored as PNG).</li>
-      <li>Includes the fixes from EU1KY (1.04 and 1.05) and from KD8CEC / DH1AKF (1.0A).</li>
-      <li>And many more.</li>
-    </ul>
+    <summary class="top">What's new, version by version</summary>
+    <details open>
+      <summary>2.4.4 <span>Simpler settings, easier HW calibration</span></summary>
+      <ul>
+        <li>Settings in two tiles, Configuration and Calibration, then Device and Information groups.</li>
+        <li>Configuration in 3 pages instead of 6. Kit and cable values are in Calibration.</li>
+        <li>Expert screen in Calibration: HW calibration, hardware values, oscillator test, IF spectrum.</li>
+        <li>HW calibration: drawing of the RF board. Clone boards use a 50 Ohm load on ANT, no jumper. The load is checked first.</li>
+        <li>USB Transfer: drawing of the sockets.</li>
+        <li>Firmware 154 KB smaller, same look.</li>
+        <li>Help updated: update it on the SD card (step 3).</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2.4.3 <span>Code review fixes</span></summary>
+      <ul>
+        <li>Tune SWR says <i>No clear dip</i> when there is no resonance.</li>
+        <li>S21 keeps frequencies above 100 MHz and asks for its calibration.</li>
+        <li>USB serial port recovers at each connection.</li>
+        <li>OSL backups and restores all-or-nothing, factory HW copy never erased.</li>
+        <li>Damaged settings on the SD card brought back within limits.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2.4.2 <span>Tune SWR, named OSL files, USB port</span></summary>
+      <ul>
+        <li>Tune SWR: finds the resonance and tells you to shorten or lengthen, in %.</li>
+        <li>Sweep: the cursor goes to the minimum SWR (asked for by users).</li>
+        <li>S21 Gain: attenuator setting (Att key, 0 to 60 dB).</li>
+        <li>Named OSL calibration files, with backups.</li>
+        <li>Settings &gt; Info: firmware, boards, SD card, calibrations; report on the SD card.</li>
+        <li>Serial protocol on the board's USB FS socket. RF diagnostics over the network.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2.4.1 <span>Calibration menu</span></summary>
+      <ul>
+        <li>Calibration menu in tiles with their state, <i>Not calibrated</i> in red.</li>
+        <li>Warning before measuring when not calibrated.</li>
+        <li>OSL assistant shows the standard to screw on at each step.</li>
+        <li>Web flasher address and QR code when a new firmware is out.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2.4.0 <span>Updates from GitHub</span></summary>
+      <ul>
+        <li>Settings &gt; Update: help, pictures and certificates over Ethernet, checked before install.</li>
+        <li>Orange dot on the main menu when a new firmware is out.</li>
+        <li>Calculations reviewed: TDR, median averaging, crystal Fs and Fp.</li>
+        <li>Safer OSL assistant: checks each standard, the load value and the contacts.</li>
+        <li>New Configuration, Battery, USB Transfer and S21 calibration screens.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2.3 <span>New look, built-in help</span></summary>
+      <ul>
+        <li>New look on every screen: dark theme, smooth curves, large coloured SWR.</li>
+        <li>Built-in help in English and French: the <b>?</b> key opens the page of the screen.</li>
+        <li>Same bottom bar everywhere (Home, Back, ?), buttons coloured by function.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2.2 <span>Cable Z0, calibration assistant, NTP clock</span></summary>
+      <ul>
+        <li>Cable electrical length and Line Z0 measurement.</li>
+        <li>Step-by-step OSL calibration, checks each standard before saving.</li>
+        <li>Protected HW calibration with backups.</li>
+        <li>Clock set by NTP, with time zone and summer time.</li>
+        <li>I2C bus recovery (Si5351, codec, touch). Audio DSP heard on the computer.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2.1 <span>No more flicker</span></summary>
+      <ul>
+        <li>Screens drawn in a hidden layer: no more blinking.</li>
+        <li>Fixes from EU1KY 1.05 (reactance near zero).</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2.0 <span>Ethernet</span></summary>
+      <ul>
+        <li>Ethernet: DHCP, <code>mini1300.local</code>, address on the main menu.</li>
+        <li>NanoVNA-Saver and AA-600 protocol over the network (TCP 5025).</li>
+        <li>JSON API, live screen and remote touch, desktop app <a href="https://github.com/thomz0r/mini1300-app">mini1300-app</a>.</li>
+        <li>Audio and PTT over the network.</li>
+        <li>Fixes from EU1KY 1.04 (SD card lock-up, memory). No more crashes from drawings outside the screen.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>1.0B – 1.0G <span>First TomZ versions</span></summary>
+      <ul>
+        <li>1.0G: first Ethernet version.</li>
+        <li>1.0D to 1.0F: smooth Roboto fonts, new main menu with one colour per function, rounded buttons, boot screen.</li>
+        <li>1.0C: NanoVNA-Saver support, cable compensation (port extension).</li>
+        <li>1.0B: bug fixes of 1.0A: phase averaging near ±180°, calibration at the top of the band, endless re-measure loop, AA-600 and miniVNA protocols.</li>
+      </ul>
+    </details>
   </details>
 </div>
 
@@ -140,7 +192,16 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
 </div>
 
 <div class="card">
-  <h2>3. Flash</h2>
+  <h2>3. After flashing: update the help on the SD card</h2>
+  <p style="margin:0 0 8px">Do it after <b>every</b> new firmware: the help pages and pictures follow the screens.</p>
+  <ul style="margin:0;padding-left:22px">
+    <li><b>With Ethernet</b>: plug the cable, open <b>Settings &gt; Update</b>. It downloads the new help.</li>
+    <li><b>Without Ethernet</b>: unzip <a href="https://github.com/thomz0r/mini1300-firmware/releases/latest/download/help-en.zip">help-en.zip</a> or <a href="https://github.com/thomz0r/mini1300-firmware/releases/latest/download/help-fr.zip">help-fr.zip</a> at the root of the SD card (card reader, or <b>Settings &gt; USB Transfer</b>).</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>4. Flash</h2>
   <div class="btns">
     <button class="act b1" id="bconnect">Connect</button>
     <button class="act b4" id="bbackup" disabled>Back up current firmware</button>
@@ -321,6 +382,7 @@ async function flashData(data, name){
     for(let i=0;i<data.length;i++) if(back[i]!==data[i]) throw new Error(`mismatch at 0x${(FLASH_BASE+i).toString(16)}`);
     await stlink.reset(false);
     log(`Done in ${((Date.now()-t0)/1000).toFixed(0)} s. The analyzer restarts.`,'good');
+    if(/^2\./.test(name)) log('Now update the help on the SD card (step 3).','good');
     counter('hit');
   }catch(e){
     log('Flash failed: ' + (e.message||e), 'error');
