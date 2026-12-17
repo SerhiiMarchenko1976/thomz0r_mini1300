@@ -1624,9 +1624,8 @@ static void MenuHwValues(void)
 
 static void MenuIfSpectrum(void)
 {
-    HELP_SetTopic("FFT");
+    HELP_SetTopic(0); //l'écran a déjà sa touche « ? » (aide FFT)
     FFTWND_Proc();
-    HELP_SetTopic(0);
 }
 
 static const TEXTBOX_t tb_menu3[] = {

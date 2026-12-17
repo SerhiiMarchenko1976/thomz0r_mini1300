@@ -716,7 +716,7 @@ static const CFG_PAGE_t cfg_pages[] =
         { CFG_PARAM_SCREENSHOT_FORMAT, "Snapshot format", "Format of the screen snapshots", CU_NONE },
     ) },
     //2.4.4 : opened from Settings > Calibration > Kit and cable (CFG_WND_CAL)
-    { "Calibration", 0, 6, CFG_ITEMS(
+    { "Kit and cable", 0, 6, CFG_ITEMS(
         { CFG_PARAM_OSL_SELECTED,  "Calibration file",    "OSL set in use, one per cable", CU_NONE },
         { CFG_PARAM_OSL_RLOAD,     "Kit: load",           "Value of the load standard", CU_OHM },
         { CFG_PARAM_OSL_RSHORT,    "Kit: short",          "Value of the short standard", CU_OHM },
