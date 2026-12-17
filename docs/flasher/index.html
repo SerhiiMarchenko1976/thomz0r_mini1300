@@ -74,7 +74,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
   <div class="fws" id="fws"></div>
   <div class="meta" id="meta"></div>
   <details class="changes">
-    <summary>What 2.4.3 adds over 1.0A and 1.05</summary>
+    <summary>What 2.4.4 adds over 1.0A and 1.05</summary>
     <h4>Asked for by users</h4>
     <ul>
       <li>Sweep: after each sweep, the cursor and its point on the curve go to the minimum SWR.</li>
@@ -84,7 +84,8 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
       <li>New look on every screen: dark theme, smooth fonts and curves, large coloured SWR, no flicker.</li>
       <li>Same bottom bar everywhere (Home, Back, ?), buttons coloured by function, aligned menu tiles.</li>
       <li>Built-in help in English and French: the <b>?</b> key opens the page of the current screen.</li>
-      <li>New settings screens: Configuration on pages with factory values, Accu, USB Transfer, Settings &gt; Info.</li>
+      <li>Simple Settings: Configuration and Calibration tiles, Device and Information groups; hardware settings and tests in Calibration &gt; Expert.</li>
+      <li>New settings screens: Configuration on pages with factory values, Battery, USB Transfer with a drawing of the sockets, Settings &gt; Info.</li>
     </ul>
     <h4>Measurements</h4>
     <ul>
@@ -98,7 +99,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
     <ul>
       <li>Step-by-step OSL assistant with pictures, checks each standard.</li>
       <li>Named OSL files, Calibration menu with the state of each calibration, warning when not calibrated.</li>
-      <li>HW calibration with backups.</li>
+      <li>HW calibration with backups: drawing of the RF board, done with a 50 Ohm load on clone boards (no jumper), load checked before the scan.</li>
     </ul>
     <h4>Connections</h4>
     <ul>
@@ -119,6 +120,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
       <li>Date and battery: 29 February accepted, battery limits saved, defaults 4.20 V / 3.30 V.</li>
       <li>Other: Si5351 outputs off at start-up, no division by zero in matching, codec loopback off, network slots freed, requests from other websites refused.</li>
       <li>2.4.3 code review: S21 keeps frequencies above 100 MHz and asks for its calibration instead of showing a made-up gain; USB serial port recovers at each connection; OSL backups and restores all-or-nothing, factory HW copy never erased; damaged settings on the SD card brought back within limits; OSL tables read within bounds.</li>
+      <li>2.4.4: 154 KB smaller firmware (menu and boot pictures stored as PNG).</li>
       <li>Includes the fixes from EU1KY (1.04 and 1.05) and from KD8CEC / DH1AKF (1.0A).</li>
       <li>And many more.</li>
     </ul>
@@ -171,10 +173,10 @@ import * as libstlink from './webstlink/lib/package.js';
 
 // Firmwares proposés : fichier, empreinte attendue, sources (GPL v3)
 const FIRMWARES = [
-  {id:'2.4.3', file:'mini1300-2.4.3.bin', name:'2.4.3', by:'TomZ', tested:true,
-   sha:'ebdfb1212239a9711dde96bb67fb25a7abdcc787ebf10959adbb2ce172622080',
+  {id:'2.4.4', file:'mini1300-2.4.4.bin', name:'2.4.4', by:'TomZ', tested:true,
+   sha:'9ce9a1ee3fb1fe4d568f682a2cefd01c5c67f609eb29e4d2d0c8ce28a2e311fb',
    desc:'Latest. Recommended for every Mini1300. Your settings and calibration are kept.',
-   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.3'},
+   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.4'},
   {id:'1.05', file:'eu1ky-1.05.bin', name:'1.05', by:'EU1KY', tested:true,
    sha:'52231ca6c6e12d660878c51850e0e89e01a2a1620a01fe8423d9700a4352870f',
    desc:'Official EU1KY firmware (DH1AKF/KD8CEC base), latest upstream version. NanoVNA protocol, Bluetooth, no network. Choose it to compare with the upstream line.',
