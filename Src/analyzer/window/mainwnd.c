@@ -1707,7 +1707,7 @@ static void MenuExpert_Draw(void)
     FONT_Write(FONT_FRAN, UI_WARN, UI_BG, 10, 40, "Hardware settings and tests, to build or repair the analyser.");
     FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 10, 58, "Normal use never needs them. For the measures, use Calibration.");
     TEXTBOX_DrawContext(&menu3_ctx);
-    MenuTile(10, 88, grey, "HW Calibration", "Bridge correction (jumper)");
+    MenuTile(10, 88, grey, "HW Calibration", "Bridge: 50 Ohm load or jumper");
     MenuTile(245, 88, grey, "Hardware values", "Si5351, band, bridge, serial");
     MenuTile(10, 144, grey, "Oscillator Test", "Max frequency of the synthesizer");
     MenuTile(245, 144, grey, "IF spectrum (DSP)", "I and V channels, FFT");
