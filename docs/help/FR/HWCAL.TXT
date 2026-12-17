@@ -4,10 +4,12 @@
 [img:HWCAL.PNG]
 
 ## Déroulement
-- Mettez l'analyseur en mode étalonnage matériel (cavalier sur la carte).
-- Lancez la mesure : elle ne change rien tant que vous n'enregistrez pas.
-- L'appareil indique si les valeurs sont plausibles. Save enregistre, sinon rien n'est changé.
-- Retirez le cavalier, puis refaites l'étalonnage OSL.
+- Cartes clones (Mini1300 et autres) : WORK est une piste du circuit, il n'y a pas de cavalier à déplacer. Choisissez 50 Ohm load.
+- Laissez chauffer 15 minutes, puis vissez une bonne charge 50 Ohm sur ANT (51 Ohm convient).
+- L'appareil lit d'abord la charge. S'il ne trouve pas environ 50 Ohm, vérifiez la charge avant de lancer.
+- Carte EU1KY d'origine : choisissez Jumper, déplacez le cavalier de WORK vers HW CAL, rien sur ANT.
+- Lancez la mesure : elle ne change rien tant que vous n'enregistrez pas. L'appareil indique si les valeurs sont plausibles.
+- Retirez la charge (ou remettez le cavalier sur WORK), puis refaites l'étalonnage OSL.
 ---
 ## Copies de sécurité
 - Avant d'enregistrer, l'étalonnage en place est copié (errprev.osl), et la copie d'usine est gardée.

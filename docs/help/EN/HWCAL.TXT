@@ -4,10 +4,12 @@ Hardware calibration of the bridge: only for a new or repaired analyser. It repl
 [img:HWCAL.PNG]
 
 ## Steps
-- Put the analyser in hardware calibration mode (jumper on the board).
-- Start the scan: it changes nothing until you save.
-- The device tells you whether the values look plausible. Save stores them, otherwise nothing changes.
-- Remove the jumper, then redo the OSL calibration.
+- Clone boards (Mini1300 and others): WORK is a PCB trace, there is no jumper to move. Choose 50 Ohm load.
+- Warm up 15 minutes, then screw a good 50 Ohm load on ANT (51 Ohm is fine).
+- The device first reads the load. If it does not read about 50 Ohm, check the load before starting.
+- Original EU1KY board: choose Jumper, move the jumper from WORK to HW CAL, nothing on ANT.
+- Start the scan: it changes nothing until you save. The device tells you whether the values look plausible.
+- Remove the load (or put the jumper back on WORK), then redo the OSL calibration.
 ---
 ## Backups
 - Before saving, the current calibration is copied (errprev.osl), and the factory copy is kept.

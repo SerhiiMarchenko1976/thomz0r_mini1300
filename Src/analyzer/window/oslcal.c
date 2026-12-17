@@ -1125,28 +1125,102 @@ void OSL_CalWnd(void)
 static const uint32_t hwFq[] = { 1000000, 14000000, 50000000, 145000000, 435000000, 1000000000 };
 #define HWN (sizeof(hwFq) / sizeof(hwFq[0]))
 
-//0 exit, 1 continue, 2 restore previous
+//2.4.3 : drawing of the RF board: bridge, JP8 (WORK row joined by a trace on clone boards,
+//HW CAL row unused), coax to the ANT socket with a 50 Ohm load screwed on it
+static void hw_drawing(void)
+{
+    const LCDColor pcb = LCD_RGB(46, 125, 50), dark = LCD_RGB(27, 94, 32), cu = LCD_RGB(255, 179, 0);
+    const LCDColor pad = LCD_RGB(224, 192, 104), coax = LCD_RGB(184, 115, 51);
+    LCD_FillRoundRect(LCD_MakePoint(8, 36), LCD_MakePoint(204, 198), 6, UI_CARD);
+    LCD_FillRoundRect(LCD_MakePoint(14, 44), LCD_MakePoint(138, 160), 5, pcb);
+    FONT_Write(FONT_FRAN, LCD_WHITE, pcb, 20, 46, "RF board");
+    LCD_FillRoundRect(LCD_MakePoint(22, 68), LCD_MakePoint(72, 100), 3, dark);
+    LCD_RoundRect(LCD_MakePoint(22, 68), LCD_MakePoint(72, 100), 3, LCD_RGB(165, 214, 167));
+    FONT_Write(FONT_FRAN, LCD_WHITE, dark, 28, 76, "bridge");
+    //traces: bridge -> WORK left pad, WORK right pad -> coax
+    LCD_LineAA(72, 84, 88, 84, cu, 2.f);
+    LCD_LineAA(88, 84, 88, 118, cu, 2.f);
+    LCD_LineAA(106, 118, 106, 96, cu, 2.f);
+    LCD_LineAA(106, 96, 138, 96, cu, 2.f);
+    //JP8: WORK row joined, HW CAL row open
+    LCD_LineAA(88, 118, 106, 118, cu, 3.f);
+    LCD_FillCircle(LCD_MakePoint(88, 118), 4, pad);
+    LCD_FillCircle(LCD_MakePoint(106, 118), 4, pad);
+    LCD_Circle(LCD_MakePoint(88, 138), 4, LCD_WHITE);
+    LCD_Circle(LCD_MakePoint(106, 138), 4, LCD_WHITE);
+    FONT_Write(FONT_FRAN, LCD_WHITE, pcb, 86, 144, "JP8");
+    //coax, N socket, load
+    LCD_FillRect(LCD_MakePoint(138, 93), LCD_MakePoint(160, 99), coax);
+    LCD_FillRect(LCD_MakePoint(160, 86), LCD_MakePoint(175, 105), LCD_RGB(160, 160, 160));
+    LCD_FillRoundRect(LCD_MakePoint(176, 88), LCD_MakePoint(200, 103), 2, CAL_WARN);
+    FONT_Write(FONT_FRAN, LCD_BLACK, CAL_WARN, 180, 88, "50");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 158, 108, "ANT");
+    FONT_Write(FONT_FRAN, cu, UI_CARD, 14, 164, "WORK: PCB trace");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 14, 180, "HW CAL: not used");
+}
+
+//0 exit, 1 jumper method, 3 50 Ohm load method, 2 restore previous
 static int hw_intro(void)
 {
     char s[96];
     int fl = OSL_ErrCorrFiles();
-    cal_screen("HW Calibration  -  advanced", CAL_HWCOL);
-    cal_big(42, CAL_WARN, "Only for a new or repaired analyser!");
-    cal_text(76, LCD_WHITE, "It replaces the hardware correction used by every measurement");
-    cal_text(94, LCD_WHITE, "and by every OSL file. For normal use, run OSL Calibration.");
-    cal_text(118, LCD_WHITE, "Before you start: put the analyser in HW calibration mode");
-    cal_text(136, LCD_WHITE, "(jumper or bridge, see the build manual).");
-    cal_text(160, LCD_WHITE, "After a new HW calibration, redo the OSL calibration.");
-    sprintf(s, "Current: %s.   Backups on the SD card: factory %s, previous %s.",
+    const int x = 214;
+    cal_screen("HW Calibration  -  setup", CAL_HWCOL);
+    hw_drawing();
+    FONT_Write(FONT_FRAN, CAL_WARN, UI_BG, x, 40, "Clone boards: WORK is a PCB trace.");
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 56, "No jumper to move.");
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 78, "1. Warm up 15 minutes.");
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 94, "2. Screw a good 50 Ohm load on");
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 110, "    ANT (51 Ohm is fine).");
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 126, "3. Touch 50 Ohm load, do not move");
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 142, "    the load during the scan.");
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 158, "4. Then redo the OSL calibration.");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 178, "Original EU1KY board: move the");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x, 192, "jumper to HW CAL, no load.");
+    sprintf(s, "HW cal now: %s.   Backups: factory %s, previous %s.",
             (fl & 4) ? (OSL_IsErrCorrLoaded() ? "loaded" : "invalid") : "none",
             (fl & 1) ? "yes" : "no", (fl & 2) ? "yes" : "no");
-    cal_text(188, UI_TEXT2, s);
-    cal_text(206, UI_TEXT2, "Before saving, the current one is copied (factory copy kept once).");
+    cal_text(212, UI_TEXT2, s);
     cal_btn(0, 100, "Back", UI_EXIT, 0);
     if (fl & 2)
-        cal_btn(140, 180, "Restore previous", UI_BTN, 2);
-    cal_btn(360, 120, "Continue", CAL_WARN, 1);
+        cal_btn_at(104, BTN_Y, 80, BTN_H, "Restore", UI_BTN, 2);
+    cal_btn_at(188, BTN_Y, 150, BTN_H, "Jumper (orig. EU1KY)", UI_BTN, 1);
+    cal_btn_at(342, BTN_Y, 138, BTN_H, "50 Ohm load", CAL_WARN, 3);
     return cal_wait();
+}
+
+//2.4.3 : before a scan with a load, read ANT without correction at 14 MHz.
+//Returns 1 to start, 0 to go back.
+static int hw_check_load(void)
+{
+    char s[96];
+    cal_screen("HW Calibration  -  start", CAL_HWCOL);
+    cal_big(50, LCD_WHITE, "Checking the load on ANT...");
+    DSP_Measure(14000000, 0, 0, 3);
+    DSP_RX z = DSP_MeasuredZ();
+    GEN_SetMeasurementFreq(0);
+    float m = cabsf(z);
+    int ok = isfinite(m) && m > 20.f && m < 125.f;
+    cal_screen("HW Calibration  -  start", CAL_HWCOL);
+    if (ok)
+    {
+        cal_big(50, CAL_GOOD, "A load is on ANT.");
+        sprintf(s, "It reads about %.0f Ohm at 14 MHz before correction: fine.", m);
+    }
+    else
+    {
+        cal_big(50, CAL_WARN, "Is the 50 Ohm load on ANT?");
+        if (isfinite(m))
+            sprintf(s, "ANT reads %.0f Ohm at 14 MHz before correction (20 to 125 expected).", m);
+        else
+            strcpy(s, "ANT gives no reading at 14 MHz.");
+    }
+    cal_text(92, LCD_WHITE, s);
+    cal_text(116, UI_TEXT2, "Keep the load still during the scan.");
+    cal_text(134, UI_TEXT2, "The scan does not change anything until you press Save.");
+    cal_btn(0, 120, "Back", UI_BTN, 0);
+    cal_btn(330, 150, ok ? "Start" : "Start anyway", CAL_WARN, 1);
+    return cal_wait() == 1;
 }
 
 void OSL_CalErrCorr(void)
@@ -1178,13 +1252,23 @@ void OSL_CalErrCorr(void)
             continue;
         }
         //Confirm the mode
-        cal_screen("HW Calibration  -  start", CAL_HWCOL);
-        cal_big(60, LCD_WHITE, "Is the HW calibration jumper set?");
-        cal_text(100, UI_TEXT2, "The scan does not change anything until you press Save.");
-        cal_btn(0, 120, "Back", UI_BTN, 0);
-        cal_btn(360, 120, "Start", CAL_WARN, 1);
-        if (cal_wait() == 0)
-            continue;
+        int load = (r == 3);
+        if (load)
+        {
+            if (!hw_check_load())
+                continue;
+        }
+        else
+        {
+            cal_screen("HW Calibration  -  start", CAL_HWCOL);
+            cal_big(60, LCD_WHITE, "Is the HW calibration jumper set?");
+            cal_text(100, UI_TEXT2, "Nothing on ANT.");
+            cal_text(118, UI_TEXT2, "The scan does not change anything until you press Save.");
+            cal_btn(0, 120, "Back", UI_BTN, 0);
+            cal_btn(360, 120, "Start", CAL_WARN, 1);
+            if (cal_wait() == 0)
+                continue;
+        }
 
         for (unsigned i = 0; i < HWN; i++)
             oldOk[i] = OSL_GetErrCorrAt(hwFq[i], &oldDb[i], &oldDeg[i]);
@@ -1240,9 +1324,11 @@ void OSL_CalErrCorr(void)
         }
         y += 6;
         if (bad)
-            FONT_Write(FONT_FRAN, CAL_BAD, UI_BG, 12, y, "Values out of range: is the jumper set? Do not save.");
+            FONT_Write(FONT_FRAN, CAL_BAD, UI_BG, 12, y, load ? "Values out of range: is the load on ANT? Do not save."
+                                                              : "Values out of range: is the jumper set? Do not save.");
         else if (diff)
-            FONT_Write(FONT_FRAN, CAL_WARN, UI_BG, 12, y, "Very different from the current one: check the jumper.");
+            FONT_Write(FONT_FRAN, CAL_WARN, UI_BG, 12, y, load ? "Very different from the current one: check the load."
+                                                               : "Very different from the current one: check the jumper.");
         else
             FONT_Write(FONT_FRAN, CAL_GOOD, UI_BG, 12, y, "Values look plausible.");
         cal_btn(0, 140, "Discard", UI_EXIT, 0);
@@ -1254,7 +1340,8 @@ void OSL_CalErrCorr(void)
             cal_screen("HW Calibration", CAL_HWCOL);
             cal_big(70, CAL_GOOD, "HW calibration saved");
             cal_text(110, LCD_WHITE, "The previous one is kept as errprev.osl.");
-            cal_text(130, LCD_WHITE, "Remove the jumper, then redo the OSL calibration.");
+            cal_text(130, LCD_WHITE, load ? "Remove the load, then redo the OSL calibration."
+                                          : "Put the jumper back on WORK, then redo the OSL calibration.");
             Sleep(3000);
             break;
         }
