@@ -553,3 +553,20 @@ Demande de Tom : moins de boutons dans Settings, l'étalonnage HW moins intimida
 - « Accu Settings » s'appelle maintenant « Battery » (bouton et titre).
 - Aide : SETTINGS, CALIB, CONFIG, FFT, ACCU, INDEX mises à jour, nouvelle page EXPERT (EN et FR).
   Le manifeste `device/manifest.txt` sera régénéré à la publication.
+
+## 17 décembre 2026 — Menu et logo en PNG (branche settings-simple, commit 8b13428, flashé et essayé le 17/12)
+
+Analyse de taille : le .bin faisait 867 Ko sur 1 Mo de flash ; 30 % venaient des deux images plein écran
+(BMP 8 bits bruts de 128 Ko chacun). Les options de compilation sont déjà au mieux (-Os, LTO, gc-sections, nano).
+
+- `logo.h` et `mainimg.h` contiennent maintenant des PNG 8 bits à palette en un seul bloc IDAT
+  (`mac/png8.py`, appelé par `genlogo.py` et `genmenu.py`) : logo 92 Ko, menu 14 Ko, pixels identiques
+  (vérifié sur l'écran de l'appareil). Firmware : 867 556 → 713 848 octets (−154 Ko).
+- `LCD_DrawPng()` / `LCD_PreparePng()` (LCD.c) : décodage avec lodepng en indices de palette, image gardée
+  prête en ARGB dans `pngCache` (.sdram_b1, 510 Ko). La SDRAM n'est pas en cache : décodage logo 0,37 s,
+  menu 0,17 s (fait pendant l'affichage du logo), retour au menu 45 ms (copie par mots).
+- lodepng : un seul IDAT est décompressé en place (plus de copie en SDRAM) ; `BSP_LCD_CopyToActiveLayer`
+  copie par mots (memcpy de newlib-nano copie octet par octet), ce qui accélère aussi LCD_Pop.
+- Pistes restantes, notées pour plus tard (Tom) : accents de la grande police (~−20 Ko), mbedTLS
+  (ChaCha20/Poly1305, Curve25519, SHA-1, SHA-224, RSA-PSS : ~−10 Ko), 3 appels en double (pow, log10, sin : ~−9 Ko).
+  Passage des calculs de mesure en float : refusé par Tom.
