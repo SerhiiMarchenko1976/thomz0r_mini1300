@@ -1191,8 +1191,9 @@ static int hw_intro(void)
 
 //2.4.4 : before a scan with a load, read ANT at 14 MHz.
 //2.4.5 : the raw reading of the bridge is far from 50 Ohm on some boards (564 Ohm with a good
-//load on a MINI1300-V11): read it with the current HW calibration when there is one, after a
-//first reading that lets the generator settle. Without HW calibration, no verdict.
+//load on a MINI1300-V11). Read it as the measuring screens do (HW calibration and OSL file in
+//use), after a first reading that lets the generator settle. A wrong value usually means the
+//current calibration is old: no alarming number then, only what to check.
 //Returns 1 to start, 0 to go back.
 static int hw_check_load(void)
 {
@@ -1200,37 +1201,33 @@ static int hw_check_load(void)
     cal_screen("HW Calibration  -  start", CAL_HWCOL);
     cal_big(50, LCD_WHITE, "Checking the load on ANT...");
     int hw = OSL_IsErrCorrLoaded() ? 1 : 0;
-    DSP_Measure(14000000, hw, 0, 1); //the generator settles
-    DSP_Measure(14000000, hw, 0, 5);
+    int osl = hw && OSL_GetSelected() >= 0 && OSL_IsSelectedValid();
+    uint32_t cable = CFG_GetParam(CFG_PARAM_CABLE_LEN_CM);
+    CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, 0); //at the calibration plane
+    DSP_Measure(14000000, hw, osl, 1); //the generator settles
+    DSP_Measure(14000000, hw, osl, 5);
     DSP_RX z = DSP_MeasuredZ();
     GEN_SetMeasurementFreq(0);
-    float m = cabsf(z);
-    int ok = isfinite(m) && m > 20.f && m < 125.f;
+    CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, cable);
+    float ag = cabsf((z - 50.f) / (z + 50.f));
+    int ok = hw && isfinite(ag) && ag < 0.33f; //about 25 to 100 Ohm
     cal_screen("HW Calibration  -  start", CAL_HWCOL);
-    if (!hw)
+    if (ok)
     {
-        cal_big(50, LCD_WHITE, "Is the 50 Ohm load on ANT?");
-        strcpy(s, "No HW calibration yet: the reading cannot tell, check it by eye.");
-        ok = 1;
-    }
-    else if (ok)
-    {
-        cal_big(50, CAL_GOOD, "A load is on ANT.");
-        sprintf(s, "It reads about %.0f Ohm at 14 MHz (HW corrected): fine.", m);
+        cal_big(50, CAL_GOOD, "A 50 Ohm load is on ANT.");
+        sprintf(s, "It reads %.1f %+.1fj Ohm at 14 MHz with the calibration in use.", crealf(z), cimagf(z));
+        cal_text(92, LCD_WHITE, s);
     }
     else
     {
-        cal_big(50, CAL_WARN, "Is the 50 Ohm load on ANT?");
-        if (isfinite(m))
-            sprintf(s, "ANT reads %.0f Ohm at 14 MHz (HW corrected, 20 to 125 expected).", m);
-        else
-            strcpy(s, "ANT gives no reading at 14 MHz.");
+        cal_big(50, LCD_WHITE, "Screw the 50 Ohm load on ANT.");
+        cal_text(92, LCD_WHITE, hw ? "The calibration in use cannot confirm it (it may be old): check by eye."
+                                   : "No HW calibration yet: check it by eye.");
     }
-    cal_text(92, LCD_WHITE, s);
     cal_text(116, UI_TEXT2, "Keep the load still during the scan.");
     cal_text(134, UI_TEXT2, "The scan does not change anything until you press Save.");
     cal_btn(0, 120, "Back", UI_BTN, 0);
-    cal_btn(330, 150, ok ? "Start" : "Start anyway", CAL_WARN, 1);
+    cal_btn(330, 150, "Start", CAL_WARN, 1);
     return cal_wait() == 1;
 }
 
