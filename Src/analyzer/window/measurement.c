@@ -32,6 +32,9 @@
 
 extern void Sleep(uint32_t ms);
 extern void TRACK_Beep(int duration);
+extern volatile uint32_t autosleep_timer;
+static void MEAS_DrawScreen(void);
+static void MEAS_Loop(void);
 //==============================================================================
 static uint8_t MeasRqExit = 0;
 static uint8_t MeasRedrawWindow = 0;
@@ -445,14 +448,261 @@ static void MEASUREMENT_SetFreq(void)
     Sleep(200);
 }
 
-//2.4.5 : barre du bas dans une fonction, redessinée après une capture
+//=====================================================================
+//2.4.5 : page Cable : facteur de vélocité d'après une longueur connue, longueur des stubs 1/4 et 1/2 onde
+//et contrôle d'un stub coupé (bout libre). Mesures dans le plan de calibration (sans la longueur de câble
+//des réglages). Un câble ouvert au bout a son |Z| le plus bas quand il fait 1/4 d'onde.
+//---------------------------------------------------------------------
+#define CAB_C     299792458.f
+#define CAB_N     80     //points du balayage grossier
+#define CAB_NF    21     //points de l'affinage
+#define CAB_BTN_Y 190
+#define CAB_BTN_H 32
+
+static uint32_t cabLenCm = 1000; //longueur entrée pour mesurer le VF
+static float cabVfMeas = 0.f;    //VF mesuré, pas encore enregistré
+static uint32_t cabFq = 0;       //fréquence 1/4 d'onde trouvée
+static int cabStub = 0;          //0 : pas de contrôle, 1 : 1/4 onde, 2 : 1/2 onde, -1 : pas de creux
+static uint32_t cabStubF = 0;
+
+static float cab_absz(uint32_t f)
+{
+    autosleep_timer = 30000;
+    DSP_Measure(f, 1, 1, 1);
+    float a = cabsf(DSP_MeasuredZ());
+    return isfinite(a) ? a : 1e6f;
+}
+
+//Fréquence (Hz) du |Z| le plus bas entre fa et fb, 0 si pas de creux net dans la plage
+static uint32_t cab_find_min(uint32_t fa, uint32_t fb)
+{
+    uint32_t fmin = CFG_GetParam(CFG_PARAM_BAND_FMIN), fmax = CFG_GetParam(CFG_PARAM_BAND_FMAX);
+    if (fa < fmin) fa = fmin;
+    if (fb > fmax) fb = fmax;
+    if (fb <= fa + CAB_N)
+        return 0;
+    float zmin = 1e9f, za = 0.f, zb = 0.f;
+    int imin = 0;
+    for (int i = 0; i < CAB_N; i++)
+    {
+        float z = cab_absz(fa + (uint32_t)((uint64_t)(fb - fa) * i / (CAB_N - 1)));
+        if (i == 0) za = z;
+        if (i == CAB_N - 1) zb = z;
+        if (z < zmin) { zmin = z; imin = i; }
+    }
+    if (imin == 0 || imin == CAB_N - 1 || zmin > 25.f || za < 2.f * zmin || zb < 2.f * zmin)
+        return 0;
+    uint32_t step = (fb - fa) / (CAB_N - 1), f0 = fa + step * imin;
+    uint32_t ga = f0 - step, best = f0;
+    zmin = 1e9f;
+    for (int i = 0; i < CAB_NF; i++)
+    {
+        uint32_t f = ga + (uint32_t)((uint64_t)(2 * step) * i / (CAB_NF - 1));
+        float z = cab_absz(f);
+        if (z < zmin) { zmin = z; best = f; }
+    }
+    return best;
+}
+
+static void cab_busy(const char *t)
+{
+    LCD_FillRect(LCD_MakePoint(140, 120), LCD_MakePoint(340, 150), UI_CARD);
+    LCD_RoundRect(LCD_MakePoint(140, 120), LCD_MakePoint(340, 150), 6, UI_ACCENT);
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_CARD, 240 - FONT_GetStrPixelWidth(FONT_FRAN, t) / 2, 127, t);
+}
+
+static void cab_draw(void)
+{
+    char s[64];
+    uint32_t f = CFG_GetParam(CFG_PARAM_MEAS_F);
+    float vf = CFG_GetParam(CFG_PARAM_TDR_VF) / 100.f;
+    float q = vf * CAB_C / (4.f * f) * 100.f; //1/4 d'onde dans le câble, cm
+
+    LCD_BeginFrame();
+    LCD_FillAll(UI_BG);
+    UI_Header("Cable and stubs", UI_C_SINGLE, 479);
+    HELP_SetTopic("CABLE");
+
+    //Facteur de vélocité
+    UI_Card(6, 42, 236, 228);
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 16, 48, "Velocity factor (VF)");
+    sprintf(s, "%.2f", vf);
+    FONT_Write(FONT_FRANBIG, LCD_WHITE, UI_CARD, 16, 66, s);
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 90, 74, "in use");
+    if (cabVfMeas > 0.f)
+    {
+        sprintf(s, "%lu cm, 1/4 wave at %.3f MHz", (unsigned long)cabLenCm, cabFq / 1e6f);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 16, 104, s);
+        sprintf(s, "Measured VF: %.3f", cabVfMeas);
+        FONT_Write(FONT_FRAN, (cabVfMeas < 0.4f || cabVfMeas > 1.0f) ? UI_WARN : UI_GOOD, UI_CARD, 16, 124, s);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 16, 146, "Save: use it here, in TDR");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 16, 162, "and for the cable length.");
+    }
+    else if (cabFq == 1)
+        FONT_Write(FONT_FRAN, UI_WARN, UI_CARD, 16, 104, "No clear dip: is the far end open?");
+    else
+    {
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 16, 104, "Connect a cable of known length,");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 16, 120, "far end open (nothing on it),");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 16, 136, "then Measure VF.");
+    }
+    UI_Button(10, CAB_BTN_Y, 112, CAB_BTN_H, "Measure VF", FONT_FRAN, UI_F_RUN);
+    UI_Button(124, CAB_BTN_Y, 110, CAB_BTN_H, cabVfMeas > 0.f ? "Save VF" : "Enter VF", FONT_FRAN, cabVfMeas > 0.f ? UI_OK : UI_BTN);
+
+    //Stubs
+    UI_Card(242, 42, 474, 228);
+    sprintf(s, "Stubs at %.3f MHz", f / 1e6f);
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 252, 48, s);
+    sprintf(s, "1/4 wave: %.1f cm", q);
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_CARD, 252, 68, s);
+    sprintf(s, "1/2 wave: %.1f cm", 2.f * q);
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_CARD, 252, 86, s);
+    sprintf(s, "In air: 1/4 = %.1f cm", q / vf);
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 252, 104, s);
+    if (cabStub > 0)
+    {
+        float ft = cabStub == 1 ? (float)f : f / 2.f;
+        float cut = cabStub * vf * CAB_C / 4.f * (1.f / cabStubF - 1.f / ft) * 100.f; //cm de trop
+        sprintf(s, "%s stub: dip at %.3f MHz", cabStub == 1 ? "1/4" : "1/2", cabStubF / 1e6f);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 252, 128, s);
+        LCDColor c = UI_WARN;
+        if (fabsf(cut) < 0.003f * cabStub * q)
+        {
+            strcpy(s, "On frequency");
+            c = UI_GOOD;
+        }
+        else if (cut > 0.f)
+            sprintf(s, "Cut %.1f cm", cut);
+        else
+            sprintf(s, "Too short by %.1f cm", -cut);
+        FONT_Write(FONT_FRANBIG, c, UI_CARD, 252, 146, s);
+    }
+    else if (cabStub < 0)
+        FONT_Write(FONT_FRAN, UI_WARN, UI_CARD, 252, 128, "No dip within +/-40 %");
+    else
+    {
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 252, 128, "Connect the stub, far end open,");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, 252, 144, "then Check it.");
+    }
+    UI_Button(246, CAB_BTN_Y, 112, CAB_BTN_H, "Check 1/4", FONT_FRAN, UI_F_RUN);
+    UI_Button(360, CAB_BTN_Y, 112, CAB_BTN_H, "Check 1/2", FONT_FRAN, UI_F_RUN);
+
+    UI_Button(0, 237, 140, 35, "Back", FONT_FRANBIG, UI_EXIT);
+    UI_FamilyButton(160, 237, 120, 35, "Frequency", FONT_FRAN);
+    LCD_EndFrame();
+}
+
+static int cab_hit(LCDPoint p, int x, int y, int w, int h)
+{
+    return (int)p.x >= x && (int)p.x < x + w && (int)p.y >= y && (int)p.y < y + h;
+}
+
+static void MEAS_CableWnd(void)
+{
+    uint32_t cable = CFG_GetParam(CFG_PARAM_CABLE_LEN_CM);
+    CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, 0); //dans le plan de calibration, sans la longueur de câble
+    LCDPoint pt;
+    cabStub = 0;
+    while (TOUCH_IsPressed())
+        Sleep(10);
+    cab_draw();
+    for (;;)
+    {
+        Sleep(10);
+        if (!TOUCH_Poll(&pt))
+            continue;
+        while (TOUCH_IsPressed())
+            Sleep(10);
+        if (cab_hit(pt, 0, 237, 96, 35))
+            break; //Back (le « ? » à sa droite est géré par l'aide)
+        else if (cab_hit(pt, 10, CAB_BTN_Y, 112, CAB_BTN_H))
+        {   //Measure VF : longueur, puis recherche du 1/4 d'onde pour un VF entre 0,38 et 1,02
+            LCD_FillAll(UI_BG);
+            uint32_t l = NumKeypad(cabLenCm, 5, 99999, "Cable length, cm");
+            if (l >= 5)
+            {
+                cabLenCm = l;
+                cab_draw();
+                cab_busy("Measuring...");
+                float fq1 = CAB_C / (4.f * l / 100.f); //1/4 d'onde à VF 1
+                uint32_t fq = cab_find_min((uint32_t)(0.38f * fq1), (uint32_t)(1.02f * fq1));
+                GEN_SetMeasurementFreq(0);
+                cabFq = fq ? fq : 1;
+                cabVfMeas = fq ? 4.f * (l / 100.f) * fq / CAB_C : 0.f;
+            }
+            cab_draw();
+        }
+        else if (cab_hit(pt, 124, CAB_BTN_Y, 110, CAB_BTN_H))
+        {
+            if (cabVfMeas > 0.f)
+            {   //Save VF
+                int v = (int)lroundf(cabVfMeas * 100.f);
+                if (v >= 1 && v <= 100)
+                {
+                    CFG_SetParam(CFG_PARAM_TDR_VF, v);
+                    CFG_Flush();
+                }
+                cabVfMeas = 0.f;
+                cabFq = 0;
+            }
+            else
+            {   //Enter VF
+                LCD_FillAll(UI_BG);
+                uint32_t v = NumKeypad(CFG_GetParam(CFG_PARAM_TDR_VF), 1, 100, "VF, %");
+                if (v >= 1 && v <= 100)
+                {
+                    CFG_SetParam(CFG_PARAM_TDR_VF, v);
+                    CFG_Flush();
+                }
+            }
+            cab_draw();
+        }
+        else if (cab_hit(pt, 246, CAB_BTN_Y, 112, CAB_BTN_H) || cab_hit(pt, 360, CAB_BTN_Y, 112, CAB_BTN_H))
+        {   //Check 1/4 ou 1/2 : creux à F (1/4) ou à F/2 (1/2 onde = 1/4 d'onde à F/2)
+            int m = pt.x >= 360 ? 2 : 1;
+            uint32_t ft = CFG_GetParam(CFG_PARAM_MEAS_F) / m;
+            cab_busy("Measuring...");
+            uint32_t fq = cab_find_min((uint32_t)(0.6f * ft), (uint32_t)(1.4f * ft));
+            GEN_SetMeasurementFreq(0);
+            cabStub = fq ? m : -1;
+            cabStubF = fq;
+            cab_draw();
+        }
+        else if (cab_hit(pt, 160, 237, 120, 35))
+        {   //Frequency : même fréquence que Single Frequency
+            uint32_t fk = CFG_GetParam(CFG_PARAM_MEAS_F) / 1000;
+            BANDSPAN bs = BS400;
+            if (PanFreqWindow(&fk, &bs))
+            {
+                CFG_SetParam(CFG_PARAM_MEAS_F, fk * 1000);
+                CFG_Flush();
+                cabStub = 0;
+            }
+            cab_draw();
+        }
+    }
+    CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, cable);
+    HELP_SetTopic("SINGLE");
+}
+
+static void MEASUREMENT_Cable(void)
+{
+    MEAS_CableWnd();
+    LCD_FillRect(LCD_MakePoint(0,0), LCD_MakePoint(479,271), BackGrColor);
+    MEAS_DrawScreen();
+    freqOld = 0;
+    fChanged = 1;
+    MeasRedrawWindow = 1;
+}
+
+//2.4.5 : barre du bas dans une fonction, redessinée après une capture.
+//Boutons plus étroits pour faire place à Cable.
 static void MEAS_DrawBottomMenu(void)
 {
     UI_HomeButton(0, 237, (0) + 79, (237) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
-    UI_EmptyBtn(79, 237, "Set Frequency"); //2.3 : couleur de famille (était imgbtn_empty2)
-    FONT_Write(FONT_FRAN, TextColor, 0, 80 + 10, 237 + 10, "Set Frequency");
-    UI_EmptyBtn(178,237, "Save Snapshot"); //2.3 : couleur de famille (était imgbtn_empty2)
-    FONT_Write(FONT_FRAN, TextColor, 0, 180 + 10, 237 + 10, "Save Snapshot");
+    UI_FamilyButton(80, 237, 66, 35, "Freq", FONT_FRAN);
+    UI_FamilyButton(146, 237, 72, 35, "Snapshot", FONT_FRAN);
+    UI_Button(218, 237, 60, 35, "Cable", FONT_FRAN, UI_C_SINGLE);
 }
 
 static void MEASUREMENT_Screenshot(void)
@@ -476,8 +726,9 @@ static const struct HitRect MeasHitArr[] =// Set frequency...
 {
     //        x0,  y0, width, height, callback
     HITRECT(   0, 236,  80,  35, MEASUREMENT_Exit),
-    HITRECT(  80, 236,  100,  35, MEASUREMENT_SetFreq),
-    HITRECT( 180, 236,  100,  35, MEASUREMENT_Screenshot),
+    HITRECT(  80, 236,  66,  35, MEASUREMENT_SetFreq),
+    HITRECT( 146, 236,  72,  35, MEASUREMENT_Screenshot),
+    HITRECT( 218, 236,  60,  35, MEASUREMENT_Cable), //2.4.5
     HITRECT(   0,   0,  80, 35, MEASUREMENT_FDecr_500k),
     HITRECT(  80,   0,  80, 35, MEASUREMENT_FDecr_100k),
     HITRECT( 160,   0,  80, 35, MEASUREMENT_FDecr_10k),
@@ -550,6 +801,23 @@ void Single_Frequency_Proc(void)
         Sleep(200);
     }
 
+    MEAS_DrawScreen();
+
+    freqOld=0;//to ensure that frequency is shown in next step
+    ShowF();
+
+//   LCD_Rectangle(LCD_MakePoint(SCAN_ORIGIN_X - 1, SCAN_ORIGIN_Y-10), LCD_MakePoint(SCAN_ORIGIN_X + 201, SCAN_ORIGIN_Y + 22), LCD_BLUE);
+    firstRun=0;
+    InitScan500();
+    //ShowHitRect(MeasHitArr);
+    //ShowIncDec();
+
+    MEAS_Loop();
+}
+
+//2.4.5 : parties fixes de l'écran, redessinées au retour de la page Cable
+static void MEAS_DrawScreen(void)
+{
     //Changed Buttons Layout to Bitmap style for Users request
     //KD8CEC
     //Draw Bottom Menu (Main Menu)
@@ -576,17 +844,17 @@ void Single_Frequency_Proc(void)
     LCD_RoundRect(LCD_MakePoint(278, 65), LCD_MakePoint(278 + 99  -1, 58 + 30 -1),6,UI_GRID2);
     //LCD_Rectangle(LCD_MakePoint(0, 63), LCD_MakePoint(0 + 244 -1, 63 + 86 -1),LCD_RGB(150,150,150));
     //LCD_Rectangle(LCD_MakePoint(r->x1+1,r->y1+1), LCD_MakePoint(r->x2-2,r->y2-2),LCD_RGB(150,150,150));
+}
 
-
-    freqOld=0;//to ensure that frequency is shown in next step
-    ShowF();
-
-//   LCD_Rectangle(LCD_MakePoint(SCAN_ORIGIN_X - 1, SCAN_ORIGIN_Y-10), LCD_MakePoint(SCAN_ORIGIN_X + 201, SCAN_ORIGIN_Y + 22), LCD_BLUE);
-    firstRun=0;
-    InitScan500();
-    //ShowHitRect(MeasHitArr);
-    //ShowIncDec();
-
+static void MEAS_Loop(void)
+{
+    float delta, r, im;
+    uint32_t f_mess;
+    int l,k;
+    uint32_t speedcnt = 0;
+    bool first = true;
+    DSP_RX rx, rx0, rmid;
+    LCDPoint pt;
 //MEASUREMENT_REDRAW:
     for(;;){
         while (TOUCH_Poll(&pt))
