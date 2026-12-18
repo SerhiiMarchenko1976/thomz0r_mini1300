@@ -2826,7 +2826,11 @@ void DrawFootText(void){
     TEXTBOX_SetText(&SWR1, 4, loglog ? "LogLog" : "Log");
     DrawLoadStoreStatus();
     //2.4.5 : cadre gris clair quand une référence est figée
-    LCD_RoundRect(LCD_MakePoint(0, 66), LCD_MakePoint(24, 94), 6, refValid ? REF_COLOR : BackGrColor);
+    {
+        LCDColor rc = RefShown() ? UI_ACCENT : BackGrColor;
+        LCD_RoundRect(LCD_MakePoint(0, 66), LCD_MakePoint(24, 94), 6, rc);
+        LCD_RoundRect(LCD_MakePoint(1, 67), LCD_MakePoint(23, 93), 5, rc);
+    }
 
 }
 
@@ -3132,7 +3136,7 @@ static void DrawHelp(void)
 static void Ref_Btn(void)
 {
     autofast = 0;
-    if (refValid)
+    if (RefShown()) //une référence d'une autre plage est remplacée, pas effacée
         refValid = 0;
     else if (isMeasured)
     {

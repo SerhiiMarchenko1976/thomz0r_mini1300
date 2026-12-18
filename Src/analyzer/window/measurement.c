@@ -575,7 +575,7 @@ static void cab_draw(void)
             sprintf(s, "Cut %.1f cm", cut);
         else
             sprintf(s, "Too short by %.1f cm", -cut);
-        FONT_Write(FONT_FRANBIG, c, UI_CARD, 252, 146, s);
+        FONT_Write(FONT_GetStrPixelWidth(FONT_FRANBIG, s) > 214 ? FONT_FRAN : FONT_FRANBIG, c, UI_CARD, 252, 146, s);
     }
     else if (cabStub < 0)
         FONT_Write(FONT_FRAN, UI_WARN, UI_CARD, 252, 128, "No dip within +/-40 %");
@@ -700,8 +700,15 @@ static void MEASUREMENT_Cable(void)
 static void MEAS_DrawBottomMenu(void)
 {
     UI_HomeButton(0, 237, (0) + 79, (237) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
-    UI_FamilyButton(80, 237, 66, 35, "Freq", FONT_FRAN);
-    UI_FamilyButton(146, 237, 72, 35, "Snapshot", FONT_FRAN);
+    //couleurs de famille dessinées directement (UI_Button prend l'orange des fichiers pour un rouge voulu)
+    static const char *const lb[2] = { "Freq", "Snapshot" };
+    static const int bx[2] = { 80, 146 }, bw[2] = { 66, 72 };
+    for (int b = 0; b < 2; b++)
+    {
+        UI_FamilyFace(bx[b] + 2, 239, bx[b] + bw[b] - 3, 269, UI_FamilyColor(lb[b]));
+        FONT_Write(FONT_FRAN, LCD_WHITE, 0, bx[b] + (bw[b] - FONT_GetStrPixelWidth(FONT_FRAN, lb[b])) / 2,
+                   254 - FONT_GetHeight(FONT_FRAN) / 2, lb[b]);
+    }
     UI_Button(218, 237, 60, 35, "Cable", FONT_FRAN, UI_C_SINGLE);
 }
 
