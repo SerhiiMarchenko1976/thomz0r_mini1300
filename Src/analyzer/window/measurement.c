@@ -592,6 +592,14 @@ static void cab_draw(void)
     LCD_EndFrame();
 }
 
+//Enregistre les réglages avec la vraie longueur de câble (elle est à 0 pendant la page Cable)
+static void cab_flush(uint32_t cable)
+{
+    CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, cable);
+    CFG_Flush();
+    CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, 0);
+}
+
 static int cab_hit(LCDPoint p, int x, int y, int w, int h)
 {
     return (int)p.x >= x && (int)p.x < x + w && (int)p.y >= y && (int)p.y < y + h;
@@ -640,7 +648,7 @@ static void MEAS_CableWnd(void)
                 if (v >= 1 && v <= 100)
                 {
                     CFG_SetParam(CFG_PARAM_TDR_VF, v);
-                    CFG_Flush();
+                    cab_flush(cable);
                 }
                 cabVfMeas = 0.f;
                 cabFq = 0;
@@ -652,7 +660,7 @@ static void MEAS_CableWnd(void)
                 if (v >= 1 && v <= 100)
                 {
                     CFG_SetParam(CFG_PARAM_TDR_VF, v);
-                    CFG_Flush();
+                    cab_flush(cable);
                 }
             }
             cab_draw();
@@ -672,12 +680,13 @@ static void MEAS_CableWnd(void)
         {   //Frequency : même fréquence que Single Frequency
             uint32_t fk = CFG_GetParam(CFG_PARAM_MEAS_F) / 1000;
             BANDSPAN bs = BS400;
-            if (PanFreqWindow(&fk, &bs))
-            {
+            CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, cable); //PanFreqWindow enregistre aussi les réglages
+            int ok = PanFreqWindow(&fk, &bs);
+            if (ok)
                 CFG_SetParam(CFG_PARAM_MEAS_F, fk * 1000);
-                CFG_Flush();
+            cab_flush(cable);
+            if (ok)
                 cabStub = 0;
-            }
             cab_draw();
         }
     }
