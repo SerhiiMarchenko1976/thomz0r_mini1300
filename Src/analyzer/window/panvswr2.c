@@ -138,6 +138,12 @@ static float fcur;// frequency at cursor position in kHz
 static char buf[64];
 static LCDPoint pt;
 static float complex values[WWIDTH+1];
+//2.4.5 : courbe de référence (bouton Ref), figée en gris pour comparer avant et après un réglage
+static float complex refValues[WWIDTH+1];
+static int refValid = 0;
+static uint32_t refF1, refCenter;
+static BANDSPAN refSpan;
+#define REF_COLOR LCD_RGB(125, 130, 140)
 
 //modified by KD8CEC for reduce memory usage rate
 /*
@@ -670,6 +676,20 @@ static void DrawGrid(GRAPHTYPE grType)  //
             FONT_Write(FONT_FRAN, CurvColor, BackGrColor, 4, 190, "Log");
             */
     }
+    //2.4.5 : petit trait orange sur l'axe là où le Si5351 passe à l'harmonique 3 puis 5
+    //(la mesure peut y faire un petit saut)
+    {
+        uint32_t fsw = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
+        for (int h = 0; h < 2; h++, fsw *= 3)
+        {
+            float pos = ((float)fsw - (float)fstart) / 1000.f * WWIDTH / BSVALUES[span];
+            if (pos < 0.f || pos > WWIDTH)
+                continue;
+            int x = X0 + (int)roundf(pos);
+            LCD_FillRect(LCD_MakePoint(x - 1, Y0 + WHEIGHT - 8), LCD_MakePoint(x, Y0 + WHEIGHT), UI_WARN);
+            LCD_FillRect(LCD_MakePoint(x - 1, Y0), LCD_MakePoint(x, Y0 + 5), UI_WARN);
+        }
+    }
     LCD_FillRect((LCDPoint){X0 ,Y0+WHEIGHT+1},(LCDPoint){X0 + WWIDTH+2,Y0+WHEIGHT+3},BackGrColor);
 }
 
@@ -909,6 +929,84 @@ static float complex SmoothRX(int idx, int useHighSmooth)
 }
 static uint32_t MinIndex;
 
+//2.4.5 : la référence n'est tracée que sur la même plage de fréquences
+static int RefShown(void)
+{
+    return refValid && refF1 == f1 && refSpan == span && refCenter == CFG_GetParam(CFG_PARAM_PAN_CENTER_F);
+}
+
+static int SwrOffsetOf(float swr)
+{
+    return loglog ? swroffset(14 * log10f(swr) + 1) : swroffset(swr);
+}
+
+static void DrawRefVSWR(void)
+{
+    int last = 0;
+    for (int i = 0; i <= WWIDTH; i++)
+    {
+        float s = DSP_CalcVSWR(refValues[i]);
+        if (isnan(s))
+            s = 99.f;
+        int o = SwrOffsetOf(s);
+        if (i > 0)
+            LCD_LineAA(X0 + i - 1, WY(last), X0 + i, WY(o), REF_COLOR, 1.4f);
+        last = o;
+    }
+}
+
+//2.4.5 : largeur de bande (kHz) où le ROS reste sous s, autour du minimum imin.
+//*open = 1 si la courbe sort de l'écran avant de repasser au-dessus de s (largeur réelle plus grande).
+static float SwrAt(int i)
+{
+    float s = DSP_CalcVSWR(values[i]);
+    return isnan(s) ? 99.f : s;
+}
+
+static float SwrBandwidth(int imin, float s, int *open)
+{
+    *open = 0;
+    if (!(SwrAt(imin) < s))
+        return 0.f;
+    float lo, hi;
+    int i;
+    for (i = imin; i > 0 && SwrAt(i - 1) < s; i--)
+        ;
+    if (i == 0)
+    {
+        lo = 0.f;
+        *open = 1;
+    }
+    else
+    {
+        float a = SwrAt(i - 1), b = SwrAt(i);
+        lo = (i - 1) + ((a > b) ? (a - s) / (a - b) : 1.f);
+    }
+    for (i = imin; i < WWIDTH && SwrAt(i + 1) < s; i++)
+        ;
+    if (i == WWIDTH)
+    {
+        hi = WWIDTH;
+        *open = 1;
+    }
+    else
+    {
+        float a = SwrAt(i), b = SwrAt(i + 1);
+        hi = i + ((b > a) ? (s - a) / (b - a) : 0.f);
+    }
+    return (hi - lo) * BSVALUES[span] / WWIDTH;
+}
+
+static void FormatBw(char *t, const char *label, float bw, int open)
+{
+    if (bw <= 0.f)
+        sprintf(t, "%s: --", label);
+    else if (bw >= 1000.f)
+        sprintf(t, "%s: %s%.3f MHz", label, open ? ">" : "", bw / 1000.f);
+    else
+        sprintf(t, "%s: %s%.1f kHz", label, open ? ">" : "", bw);
+}
+
 static void DrawVSWR(void)
 {
     FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, X0 -48, Y0+2, "SWR");
@@ -923,6 +1021,8 @@ static void DrawVSWR(void)
     int offset_log, offset_log_sm;
     int offset;
     int offset_sm;
+    if (RefShown())
+        DrawRefVSWR(); //2.4.5 : sous la courbe mesurée
     for(i = 0; i <= WWIDTH; i++)
     {
         swr_float=DSP_CalcVSWR(values[i]);
@@ -961,17 +1061,36 @@ static void DrawVSWR(void)
         float mswr = DSP_CalcVSWR(values[MinIndex]);
         uint32_t fs = (CFG_GetParam(CFG_PARAM_PAN_CENTER_F) == 0) ? f1 : f1 - 500 * BSVALUES[span];
         float fmin = (fs / 1000.f + (float)MinIndex * BSVALUES[span] / WWIDTH) / 1000.f;
-        char t[24];
-        int bx = X0 + WWIDTH - 120, by = Y0 + 4;
-        LCD_FillRoundRect(LCD_MakePoint(bx, by), LCD_MakePoint(bx + 116, by + 44), 6, UI_CARD);
+        char t[32];
+        //2.4.5 : bloc agrandi : largeur de bande ROS < 2 et < 1,5 autour du minimum, et Q de l'antenne
+        int bx = X0 + WWIDTH - 160, by = Y0 + 4;
+        int open2, open15;
+        float bw2 = SwrBandwidth(MinIndex, 2.0f, &open2);
+        float bw15 = SwrBandwidth(MinIndex, 1.5f, &open15);
+        LCD_FillRoundRect(LCD_MakePoint(bx, by), LCD_MakePoint(bx + 156, by + 78), 6, UI_CARD);
         if (mswr > 99.f)
             strcpy(t, ">99");
         else
             sprintf(t, "%.2f", mswr);
         FONT_Write(FONT_FRANBIG, UI_SwrColor(mswr), UI_CARD, bx + 8, by + 1, t);
         FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, bx + 74, by + 6, "min");
+        //Q = f0 (s - 1) / (BW sqrt(s)) : circuit résonant adapté, largeur prise à ROS s
+        float q = 0.f;
+        if (bw2 > 0.f && !open2)
+            q = fmin * 1000.f * (2.0f - 1.f) / (bw2 * sqrtf(2.0f));
+        else if (bw15 > 0.f && !open15)
+            q = fmin * 1000.f * (1.5f - 1.f) / (bw15 * sqrtf(1.5f));
+        if (q > 0.f)
+        {
+            sprintf(t, "Q %.0f", q);
+            FONT_Write(FONT_FRAN, UI_TEXT1, UI_CARD, bx + 104, by + 6, t);
+        }
         sprintf(t, "%.4f MHz", fmin);
-        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, bx + 8, by + 28, t);
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_CARD, bx + 8, by + 27, t);
+        FormatBw(t, "SWR<2", bw2, open2);
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_CARD, bx + 8, by + 44, t);
+        FormatBw(t, "SWR<1.5", bw15, open15);
+        FONT_Write(FONT_FRAN, UI_TEXT1, UI_CARD, bx + 8, by + 60, t);
     }
     if(grType==GRAPH_VSWR_Z){
         float impedance;
@@ -1597,10 +1716,30 @@ void SWR_Exit(void){
 }
 
 int Tone;
+//2.4.5 : sens du son. 0 : plus grave quand le ROS baisse (comme avant) ; 1 : plus aigu quand le ROS baisse
+static int toneUp = 0;
+static float tuneSwr = 1.f; //dernier ROS mesuré par Tune SWR
+
+//Hauteur du son (Hz) pour un ROS donné
+static uint32_t TuneToneFreq(float swr)
+{
+    if (isnan(swr) || swr > 99.f)
+        swr = 99.f;
+    if (swr < 1.f)
+        swr = 1.f;
+    float f = 6.0f * 200.0f * log10f(10.0f * log10f(swr) + 5.0f) - 250.0f; //590 Hz (ROS 1) ... 1160 Hz (ROS 10)
+    if (toneUp)
+        f = 1750.f - f; //1160 Hz (ROS 1) ... 590 Hz (ROS 10)
+    if (f < 200.f)
+        f = 200.f;
+    return (uint32_t)f;
+}
 
 void DrawTuneButtonText(void)
 {
-    FONT_Write(FONT_FRAN, TextColor, 0, 180 + 20, 237 + 10, "Gen Tone");
+    //2.4.5 : le bouton du son a trois états : Sound Down, Sound Up, Sound Off
+    LCD_DrawBitmap(LCD_MakePoint(180,237), imgbtn_empty2, imgbtn_empty2_size);
+    FONT_Write(FONT_FRAN, TextColor, 0, 180 + 20, 237 + 10, !Tone ? "Sound Off" : toneUp ? "Sound Up" : "Sound Down");
     LCD_FillRoundRect(LCD_MakePoint(180 + 5, 237 + 8),
                  LCD_MakePoint(180 + 15, 237 + 27), 4, Tone ? UI_C_SINGLE : LCD_RGB(70, 76, 90)); //2.3 (maquette)
 
@@ -1615,21 +1754,26 @@ void DrawTuneButtonText(void)
 }
 
 void SWR_Mute(void){
+    //2.4.5 : Sound Down -> Sound Up -> Sound Off -> Sound Down
     if(Tone==0){
         Tone=1;//tone
-        //FONT_Write(FONT_FRANBIG, M_FGCOLOR, M_BGCOLOR, 198, 212, " Tone ");
-        //FONT_Write(FONT_FRAN, TextColor, BUTTON_BACKCOLOR, 180 + 10, 237 + 10, "Tone");
-
+        toneUp=0;
         SWRLimit=1;
-
+        last_TuneFreq = TuneToneFreq(tuneSwr);
+        UB_TIMER2_Init_FRQ(last_TuneFreq);
+        UB_TIMER2_Start();
+    }
+    else if (!toneUp) {
+        toneUp=1;
+        last_TuneFreq = TuneToneFreq(tuneSwr);
         UB_TIMER2_Init_FRQ(last_TuneFreq);
         UB_TIMER2_Start();
     }
     else {
         Tone=0;//no tone
-        //FONT_Write(FONT_FRANBIG, M_FGCOLOR, M_BGCOLOR, 198, 212, " Mute ");
-        //FONT_Write(FONT_FRAN, LCD_RED, BUTTON_BACKCOLOR, 180 + 10, 237 + 10, "Mute");
+        UB_TIMER2_Stop();
     }
+    while(TOUCH_IsPressed());
     DrawTuneButtonText();
 }
 
@@ -1912,12 +2056,13 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
 
     GPIO_PinState OUTGpio;
     char str[20];
-    float vswrf, vswLogf, vswrf_old, SwrDiff;
+    float vswrf, vswrf_old, SwrDiff;
     uint32_t vswLog=0, Timer;
     uint32_t vswr10, vsw_old, k=0;
     TEXTBOX_CTX_t SWR1_ctx;
 
     Tone=1;//tone on
+    //2.4.5 : toneUp garde le choix fait lors de la dernière visite (Sound Down au démarrage)
     SWRLimit=1;
     setup_GPIO();// GPIO I Pin 2 for buzzer
     freqChg=0;
@@ -1937,7 +2082,8 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
     uint32_t trNext = 0; //2.4.2 : recherche de la résonance tout de suite
     vswrf_old = -1.f;
 
-    last_TuneFreq = (uint32_t)(400);
+    tuneSwr = 1.f;
+    last_TuneFreq = TuneToneFreq(1.f); //2.4.5 : était 400 Hz
     UB_TIMER2_Init_FRQ(last_TuneFreq); //100...1000 Hz
     UB_TIMER2_Start();
 
@@ -1957,7 +2103,6 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
     UI_HomeButton(0, 237, (0) + 79, (237) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
     UI_EmptyBtn(80, 237, "Set Frequency"); //2.3 : couleur de famille (était imgbtn_empty2)
     FONT_Write(FONT_FRAN, TextColor, 0, 80 + 10, 237 + 10, "Set Frequency");
-    LCD_DrawBitmap(LCD_MakePoint(180,237), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(280,237), imgbtn_empty2, imgbtn_empty2_size);
     LCD_DrawBitmap(LCD_MakePoint(380,237), imgbtn_empty2, imgbtn_empty2_size);
     DrawTuneButtonText();
@@ -2024,9 +2169,8 @@ void Tune_SWR_Proc(void){// ----------------------------------------------------
                     else Tone=0;
                 }
 
-                vswLogf= 200.0*log10f(10.0*log10f(vswrf)+5.0);
-
-                last_TuneFreq = (uint32_t)(6.0 * vswLogf - 250.0);
+                tuneSwr = vswrf;
+                last_TuneFreq = TuneToneFreq(vswrf); //2.4.5 : sens au choix (Sound Down / Up)
                 if(Tone==1)
                 {
                     UB_TIMER2_Init_FRQ(last_TuneFreq); //100...1000 Hz
@@ -2083,6 +2227,71 @@ const int msMenus[msMenus_Length][4] = {
 
  #define XX0 230
  #define YY0 42
+
+//2.4.5 : note de 1 à 5 étoiles par bande, d'après le pire ROS entre les bords de la bande
+static uint8_t multiStars[5]; //0 = pas encore mesurée
+
+static int SwrStars(float s)
+{
+    if (isnan(s) || s > 3.0f) return 1;
+    if (s > 2.0f) return 2;
+    if (s > 1.5f) return 3;
+    if (s > 1.2f) return 4;
+    return 5;
+}
+
+static void DrawStar(int cx, int cy, int r, LCDColor c, int filled)
+{
+    float vx[10], vy[10];
+    for (int k = 0; k < 10; k++)
+    {
+        float a = -1.5707963f + k * 0.6283185f;
+        float rr = (k & 1) ? r * 0.45f : (float)r;
+        vx[k] = cx + rr * cosf(a);
+        vy[k] = cy + rr * sinf(a);
+    }
+    if (!filled)
+    {
+        for (int k = 0; k < 10; k++)
+            LCD_LineAA(vx[k], vy[k], vx[(k + 1) % 10], vy[(k + 1) % 10], c, 1.0f);
+        return;
+    }
+    for (int y = cy - r; y <= cy + r; y++)
+    {
+        float xs[10], fy = y + 0.5f;
+        int n = 0;
+        for (int k = 0; k < 10; k++)
+        {
+            int j = (k + 1) % 10;
+            if ((vy[k] <= fy) != (vy[j] <= fy))
+                xs[n++] = vx[k] + (fy - vy[k]) * (vx[j] - vx[k]) / (vy[j] - vy[k]);
+        }
+        for (int a = 1; a < n; a++) //tri par insertion (10 points au plus)
+            for (int b = a; b > 0 && xs[b - 1] > xs[b]; b--)
+            {
+                float t = xs[b]; xs[b] = xs[b - 1]; xs[b - 1] = t;
+            }
+        for (int a = 0; a + 1 < n; a += 2)
+        {
+            int xa = (int)ceilf(xs[a] - 0.5f), xb = (int)floorf(xs[a + 1] - 0.5f);
+            if (xb >= xa)
+                LCD_HLine(LCD_MakePoint(xa, y), xb - xa + 1, c);
+        }
+    }
+}
+
+static void DrawStars(int line)
+{
+    int y = YY0 + 22 + line * MULTISWR_LINEHEIGHT;
+    LCD_FillRect(LCD_MakePoint(146, y - 7), LCD_MakePoint(220, y + 7), BackGrColor);
+    int n = multiStars[line];
+    if (n == 0 || multi_fr[line] == 0)
+        return;
+    static const float sw[6] = { 0, 4.f, 2.5f, 1.8f, 1.4f, 1.1f };
+    LCDColor c = UI_SwrColor(sw[n]);
+    for (int k = 0; k < 5; k++)
+        DrawStar(158 + k * 14, y, 6, k < n ? c : UI_GRID2, k < n);
+}
 
 int TouchTest()
 {
@@ -2156,6 +2365,18 @@ int Scan200(uint8_t line, int index1)
         }
         if(rMax<100)rMax=100;
         if(xMax<100)xMax=100;
+        {   //2.4.5 : étoiles d'après le pire ROS de la bande
+            float worst = 1.f;
+            for (idx = 0; idx < 21; idx++)
+            {
+                if ((int)multi_fr[line] * 1000 + (idx - 10) * (int)multi_bw[line] * 50 <= 0)
+                    continue;
+                float s = DSP_CalcVSWR(z200[idx]);
+                if (isnan(s) || s > worst)
+                    worst = isnan(s) ? 99.f : s;
+            }
+            multiStars[line] = SwrStars(worst);
+        }
         r=(int32_t)((crealf(z200[0])-50.0)*20.0/rMax);
         //if(r<0) r=-r;
         //if(r>40) r=40;
@@ -2196,6 +2417,7 @@ int Scan200(uint8_t line, int index1)
         LCD_FillRoundRect(LCD_MakePoint(XX0-5, YY0-9+lineOffset), LCD_MakePoint(XX0+135, YY0 + 29 + lineOffset), 5, UI_CARD);
         LCD_HLine(LCD_MakePoint(XX0-2, YY0+10+lineOffset), 135, UI_GRID2);
         LCD_VLine(LCD_MakePoint(XX0+70, YY0-6+lineOffset), 33, UI_GRID2);
+        DrawStars(line); //2.4.5
         LCD_EndFrame();
     }
     else
@@ -2301,6 +2523,7 @@ void ShowResult(int indx)
     LCD_BeginFrame();
     ShowFreq(indx);
     FONT_Write_RightAlign(FONT_FRANBIG, UI_SwrColor(VSWR), BackGrColor, 145, YY0 - 10 + indx * MULTISWR_LINEHEIGHT, 210, str); //2.3 : ROS coloré
+    DrawStars(indx); //2.4.5 : dernière note, mise à jour après le balayage de la bande
     LCD_EndFrame();
 }
 
@@ -2312,6 +2535,7 @@ void SetFreAndBandByAntennaIndex(uint32_t antIndex)
     sprintf(tmpBuff, "ANT:%d", antIndex + 1);
     LCD_FillRect((LCDPoint){380,0}, (LCDPoint){478,29}, BACK_COLOR);
     FONT_Write(FONT_FRANBIG, TextColor, 0, 380, 0, tmpBuff);
+    memset(multiStars, 0, sizeof(multiStars)); //2.4.5 : autre antenne, notes à refaire
 
     if (antIndex == 0)
     {
@@ -2503,6 +2727,7 @@ void MultiSWR_Proc(void){// WK *************************************************
                     multi_fr[touch] = fx;
                     multi_bwNo[touch] = span;
                     multi_bw[touch] = BSVALUES[span];
+                    multiStars[touch] = 0; //2.4.5 : nouvelle bande, note à refaire
 
                     uint32_t antIndex = CFG_GetParam(CFG_PARAM_MULTI_ANT);
                     switch (touch){
@@ -2600,6 +2825,8 @@ void DrawFootText(void){
     //2.3 : une seule barre (plus de pages Menu1 / Menu2)
     TEXTBOX_SetText(&SWR1, 4, loglog ? "LogLog" : "Log");
     DrawLoadStoreStatus();
+    //2.4.5 : cadre gris clair quand une référence est figée
+    LCD_RoundRect(LCD_MakePoint(0, 66), LCD_MakePoint(24, 94), 6, refValid ? REF_COLOR : BackGrColor);
 
 }
 
@@ -2901,6 +3128,22 @@ static void DrawHelp(void)
 #define SWB_H 33
 #define SWB_W 61
 #define SWB_X(i) (92 + (i) * 65)
+//2.4.5 : Ref fige la courbe à l'écran (grise) ; un second appui l'efface
+static void Ref_Btn(void)
+{
+    autofast = 0;
+    if (refValid)
+        refValid = 0;
+    else if (isMeasured)
+    {
+        memcpy(refValues, values, sizeof(refValues));
+        refF1 = f1;
+        refSpan = span;
+        refCenter = CFG_GetParam(CFG_PARAM_PAN_CENTER_F);
+        refValid = 1;
+    }
+    redrawRequired = 1;
+}
 static void Log_Btn(void)
 {
     autofast = 0;
@@ -2931,7 +3174,9 @@ static const TEXTBOX_t tb_PANVSWR[] = {
    (TEXTBOX_t){.x0 = 454, .y0 = 127, .text ="M2", .font = FONT_FRAN,.width = 24, .height = 25, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Mem2 , .cbparam = 1, .next = (void*)&tb_PANVSWR[11] },
    (TEXTBOX_t){.x0 = 454, .y0 = 154, .text ="M3", .font = FONT_FRAN,.width = 24, .height = 25, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Mem3 , .cbparam = 1,  },
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Mem3 , .cbparam = 1, .next = (void*)&tb_PANVSWR[12] },
+   (TEXTBOX_t){.x0 = 0, .y0 = 66, .text ="Ref", .font = FONT_FRAN,.width = 24, .height = 28, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = M_BGCOLOR, .cb = Ref_Btn , .cbparam = 1, },
 
 };
 
