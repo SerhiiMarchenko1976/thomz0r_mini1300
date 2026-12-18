@@ -587,3 +587,9 @@ Analyse de taille : le .bin faisait 867 Ko sur 1 Mo de flash ; 30 % venaient des
   verdict SHORT / OPEN / LOAD selon |Γ50| (< 0,6 : charge) et le signe de Re(Γ), « Not sure » si la phase
   est proche de ±90°. Longueur de câble mise à 0 pendant la lecture. Aide `IDENTIFY.TXT` (EN, FR).
 - Pas encore essayé à l'écran (Ethernet injoignable au moment du flash). Version toujours 2.4.4 dans config.h.
+- Home lent après Snap : `DrawSavedText()` attendait 2 s ; retiré.
+- HW Calibration, contrôle de la charge au départ : la lecture brute du pont vaut 564 Ω (−564j, une capacité)
+  avec une bonne charge sur la MINI1300-V11 ; le contrôle mesure maintenant avec la calibration en service
+  (HW + OSL, câble à 0) et n'affiche plus de valeur (demande de Tom : un chiffre douteux inquiète).
+- 18/12 : HW Calibration refaite à distance (charge 50 Ω de Tom), deux scans identiques à 0,01 dB / 0,1° :
+  l'appareil est stable, les écarts venaient du contact / du changement de charge. Enregistrée. OSL à refaire.
