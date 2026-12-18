@@ -445,6 +445,16 @@ static void MEASUREMENT_SetFreq(void)
     Sleep(200);
 }
 
+//2.4.5 : barre du bas dans une fonction, redessinée après une capture
+static void MEAS_DrawBottomMenu(void)
+{
+    UI_HomeButton(0, 237, (0) + 79, (237) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
+    UI_EmptyBtn(79, 237, "Set Frequency"); //2.3 : couleur de famille (était imgbtn_empty2)
+    FONT_Write(FONT_FRAN, TextColor, 0, 80 + 10, 237 + 10, "Set Frequency");
+    UI_EmptyBtn(178,237, "Save Snapshot"); //2.3 : couleur de famille (était imgbtn_empty2)
+    FONT_Write(FONT_FRAN, TextColor, 0, 180 + 10, 237 + 10, "Save Snapshot");
+}
+
 static void MEASUREMENT_Screenshot(void)
 {
     char* fname = 0;
@@ -458,6 +468,8 @@ static void MEASUREMENT_Screenshot(void)
         SCREENSHOT_SavePNG(fname);
     else
         SCREENSHOT_Save(fname);
+    SCREENSHOT_ClearStamp(); //2.4.5 : la date et le nom du fichier effaçaient les boutons du bas
+    MEAS_DrawBottomMenu();
 }
 
 static const struct HitRect MeasHitArr[] =// Set frequency...
@@ -541,11 +553,7 @@ void Single_Frequency_Proc(void)
     //Changed Buttons Layout to Bitmap style for Users request
     //KD8CEC
     //Draw Bottom Menu (Main Menu)
-    UI_HomeButton(0, 237, (0) + 79, (237) + 34); //2.3 : bouton Home commun (était imgbtn_home2)
-    UI_EmptyBtn(79, 237, "Set Frequency"); //2.3 : couleur de famille (était imgbtn_empty2)
-    FONT_Write(FONT_FRAN, TextColor, 0, 80 + 10, 237 + 10, "Set Frequency");
-    UI_EmptyBtn(178,237, "Save Snapshot"); //2.3 : couleur de famille (était imgbtn_empty2)
-    FONT_Write(FONT_FRAN, TextColor, 0, 180 + 10, 237 + 10, "Save Snapshot");
+    MEAS_DrawBottomMenu();
 
     //Draw Top Menu
     LCD_DrawBitmap(LCD_MakePoint(  0, 0), imgbtn_empty80, imgbtn_empty80_size);
