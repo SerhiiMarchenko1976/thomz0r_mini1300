@@ -11,7 +11,7 @@ The help lives on the microSD card, one folder per language:
 Settings > Update downloads every language from GitHub. You can also copy a folder into /HELP yourself (card reader, or Settings > USB Transfer). File names use the short 8.3 format, in capitals.
 ---
 ## Screens
-- Single Freq.: measurement at one frequency
+- Single Freq.: measurement at one frequency; Cable: velocity factor and stubs
 - Sweep: sweep and Smith chart
 - Multi SWR: five frequencies at once
 - Tune SWR: tuning by ear

@@ -3,6 +3,7 @@ Surveille le ROS et l'impédance sur cinq fréquences à la fois, par exemple le
 
 ## Utilisation
 - Chaque ligne montre la fréquence, le ROS, une petite courbe et R + jX.
+- Les étoiles sous le ROS notent toute la bande de la ligne (pire ROS entre ses bords) : 5 étoiles jusqu'à 1,2, 4 jusqu'à 1,5, 3 jusqu'à 2, 2 jusqu'à 3, 1 au-delà de 3.
 - Touchez une fréquence, ou une ligne vide, pour la changer.
 - Cancel dans la fenêtre de fréquence supprime la ligne.
 - Les fréquences sont enregistrées. Antenna Prior et Antenna Next passent d'un jeu de fréquences à l'autre : un jeu par antenne.

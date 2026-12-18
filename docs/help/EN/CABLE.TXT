@@ -1,0 +1,18 @@
+# Cable and stubs
+From Single Freq., touch Cable. Measures the velocity factor (VF) of a coax and gives the length of a 1/4 or 1/2 wave stub.
+
+## Velocity factor
+- Cut a piece of the coax, measure its length, leave the far end open (nothing on it).
+- Connect it to ANT and touch Measure VF, then type the length in cm.
+- The analyser looks for the first frequency where the cable is 1/4 wave long (lowest |Z|) and computes VF.
+- Save VF keeps it: it is then used here, by TDR and for the cable length removed from the measures. Enter VF types a value from the datasheet (66 % for solid PE, about 80 % for foam).
+---
+## Stubs
+- The right card gives, at the frequency of Single Freq., the length of a 1/4 wave and a 1/2 wave stub in this coax, and the 1/4 wave in air.
+- Frequency changes it.
+- Check 1/4 or Check 1/2: connect the stub you cut, far end open, and touch the button. The analyser finds its resonance and says how much to cut, or how much it is too short. Cut a little at a time.
+
+## Good to know
+- The measures are at the calibration plane: the cable length of Kit and cable is not applied here.
+- A cut stub is always a bit longer than the computed length: cut long, check, then trim.
+- A 1/4 wave stub open at the end is a short circuit at its frequency; shorted at the end, it is an open circuit.

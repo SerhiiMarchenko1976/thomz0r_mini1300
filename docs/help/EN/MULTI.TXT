@@ -3,6 +3,7 @@ Monitors the SWR and impedance on five frequencies at once, for example the band
 
 ## How to use it
 - Each row shows the frequency, the SWR, a small curve and R + jX.
+- The stars under the SWR rate the whole band of the row (worst SWR between its edges): 5 stars up to 1.2, 4 up to 1.5, 3 up to 2, 2 up to 3, 1 above 3.
 - Touch a frequency, or an empty row, to change it.
 - Cancel in the frequency window deletes the row.
 - The frequencies are saved. Antenna Prior and Antenna Next switch between sets of frequencies: one set per antenna.

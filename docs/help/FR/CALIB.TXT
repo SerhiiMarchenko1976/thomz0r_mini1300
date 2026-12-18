@@ -10,6 +10,8 @@ Tout ce qu'il faut pour étalonner et mesurer juste. Seul l'étalonnage OSL est 
 
 Chaque tuile montre son état. « Not calibrated » est en rouge. Sans étalonnage OSL, les écrans de mesure affichent d'abord un avertissement : Go calibrate ouvre ce menu, OK, got it mesure quand même.
 
+Une ligne orange sous les tuiles prévient quand les limites de bande ou l'étalonnage HW ont changé depuis le fichier OSL en service (refaites l'étalonnage OSL), ou quand l'analyseur est allumé depuis moins de 15 minutes (laissez-le chauffer d'abord : les valeurs dérivent pendant la chauffe).
+
 Identify (en bas) : dit quel étalon est branché, SHORT, OPEN ou LOAD 50 Ohm, avec la valeur lue.
 
 Expert... (en bas à droite) : réglages et tests du matériel, avec l'étalonnage HW et le test de l'oscillateur. Ils ne servent que pour un analyseur neuf ou réparé.

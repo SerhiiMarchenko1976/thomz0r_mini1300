@@ -2,9 +2,9 @@
 Pour régler une antenne ou une boîte d'accord sans regarder l'écran.
 
 ## Utilisation
-- Une barre suit le ROS, et un son est émis : plus le ROS est bas, plus le son est grave.
-- SWR > 2.0 ou SWR > 3.0 choisit le seuil : la barre est verte sous le seuil, rouge au-dessus.
-- Gen Tone coupe ou remet le son.
+- Une barre suit le ROS, et un son est émis.
+- Le bouton du son a trois états, touchez-le pour changer : Sound Down (plus le ROS est bas, plus le son est grave), Sound Up (plus le ROS est bas, plus le son est aigu, comme un détecteur de métaux), Sound Off (muet).
+- SWR > 2.0 ou SWR > 3.0 choisit le seuil : le son n'est émis qu'au-dessus.
 
 ## Raccourcir ou rallonger
 Toutes les quelques secondes, l'analyseur fait un petit balayage de +/-10 % autour

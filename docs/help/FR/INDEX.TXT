@@ -12,7 +12,7 @@ L'aide est sur la carte microSD, un dossier par langue :
 Settings > Update télécharge toutes les langues depuis GitHub. On peut aussi copier un dossier dans /HELP soi-même (lecteur de carte, ou Settings > USB Transfer). Les noms de fichiers sont au format court 8.3, en majuscules.
 ---
 ## Sommaire des écrans
-- Single Freq. : mesure sur une fréquence
+- Single Freq. : mesure sur une fréquence ; Cable : facteur de vélocité et stubs
 - Sweep : balayage et abaque de Smith
 - Multi SWR : cinq fréquences à la fois
 - Tune SWR : réglage à l'oreille

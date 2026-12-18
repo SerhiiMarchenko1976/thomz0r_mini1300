@@ -7,6 +7,15 @@ Plots a quantity over a frequency range: SWR, R and X, |Z|, return loss or Smith
 - < and > move the cursor; its values are shown below the graph.
 - After each sweep the cursor goes to the lowest SWR (setting Cursor on min. SWR, in Configuration > Screen and sound). In Auto mode, a cursor moved with < > stays where you put it until the next Scan.
 - Z- and Z+ zoom in frequency.
+- Ref (left) freezes the curve on screen in grey: tune, sweep again and compare before and after. Touch Ref again to clear it. The grey curve shows only on the same range.
+---
+## The box at the top right
+- The lowest SWR and its frequency, and Q, the quality factor of the antenna.
+- SWR<2 and SWR<1.5: width of the band where the SWR stays below 2 (or 1.5) around the dip. ">" means the curve leaves the screen first: zoom out (Z+) to read the whole width.
+- Q comes from the width at SWR 2 (or 1.5): high Q = narrow band (short or loaded antenna), low Q = wide band.
+
+## Orange marks on the axis
+Small orange marks at the top and bottom of the graph show where the generator changes harmonic (Si5351 limit, then 3 times it). A small step in the curve there comes from the analyser, not from the antenna.
 ---
 ## The bottom bar
 - Home goes back to the main menu; "?" opens this help.

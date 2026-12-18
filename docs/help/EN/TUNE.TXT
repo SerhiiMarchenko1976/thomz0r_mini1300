@@ -2,9 +2,9 @@
 For tuning an antenna or an antenna tuner without looking at the screen.
 
 ## How to use it
-- A bar follows the SWR and a tone is played: the lower the SWR, the lower the tone.
-- SWR > 2.0 or SWR > 3.0 sets the threshold: the bar is green below it, red above.
-- Gen Tone turns the tone off or on.
+- A bar follows the SWR and a tone is played.
+- The sound button has three states, touch it to change: Sound Down (the lower the SWR, the lower the tone), Sound Up (the lower the SWR, the higher the tone, like a metal detector), Sound Off.
+- SWR > 2.0 or SWR > 3.0 sets the threshold: the tone is played only above it.
 
 ## Shorten or lengthen
 Every few seconds the analyser makes a small sweep of +/-10 % around the frequency

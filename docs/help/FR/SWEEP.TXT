@@ -7,6 +7,15 @@ Trace une grandeur sur une plage de fréquences : ROS, R et X, |Z|, pertes de re
 - < et > déplacent le curseur ; ses valeurs sont affichées sous le graphique.
 - Après chaque balayage, le curseur se place sur le ROS le plus bas (réglage Cursor on min. SWR, dans Configuration > Screen and sound). En mode Auto, un curseur déplacé avec < > reste où vous l'avez mis jusqu'au prochain Scan.
 - Z- et Z+ zooment en fréquence.
+- Ref (à gauche) fige la courbe à l'écran, en gris : réglez, refaites un balayage et comparez l'avant et l'après. Touchez Ref à nouveau pour l'effacer. La courbe grise ne s'affiche que sur la même plage.
+---
+## Le bloc en haut à droite
+- Le ROS le plus bas et sa fréquence, et Q, le facteur de qualité de l'antenne.
+- SWR<2 et SWR<1.5 : largeur de la bande où le ROS reste sous 2 (ou 1,5) autour du creux. « > » veut dire que la courbe sort de l'écran avant : élargissez (Z+) pour lire toute la largeur.
+- Q se déduit de la largeur à ROS 2 (ou 1,5) : Q élevé = bande étroite (antenne courte ou chargée), Q faible = large bande.
+
+## Traits orange sur l'axe
+De petits traits orange en haut et en bas du graphique montrent où le générateur change d'harmonique (limite du Si5351, puis 3 fois cette limite). Une petite marche de la courbe à cet endroit vient de l'analyseur, pas de l'antenne.
 ---
 ## La barre du bas
 - Home revient au menu principal ; « ? » ouvre cette aide.

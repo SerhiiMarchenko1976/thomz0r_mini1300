@@ -3,11 +3,12 @@ Continuously shows, at one frequency, the SWR, the resistance R and reactance X,
 
 ## How to use it
 - The top row shifts the frequency by ±10 kHz, ±100 kHz or ±500 kHz.
-- Set Frequency opens the keypad to type a frequency.
+- Freq opens the window to choose a frequency.
 - Touching the values switches between the series and parallel equivalent circuits.
 - LC match (or touching the Smith chart) computes the two L-C networks that bring the impedance to 50 ohms.
 - The small curve at the bottom plots the SWR over ±500 kHz around the frequency.
-- Save Snapshot saves the screen to the microSD card.
+- Snapshot saves the screen to the microSD card.
+- Cable opens the cable page: velocity factor and stubs (see its own help).
 ---
 ## The top right corner
 - Signal OK: the measuring signal is received.

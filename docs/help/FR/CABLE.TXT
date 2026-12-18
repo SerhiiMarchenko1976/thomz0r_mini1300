@@ -1,0 +1,18 @@
+# Câble et stubs
+Depuis Single Freq., touchez Cable. Mesure le facteur de vélocité (VF) d'un coaxial et donne la longueur d'un stub 1/4 ou 1/2 onde.
+
+## Facteur de vélocité
+- Coupez un morceau du coaxial, mesurez sa longueur, laissez l'autre bout ouvert (rien dessus).
+- Branchez-le sur ANT et touchez Measure VF, puis tapez la longueur en cm.
+- L'analyseur cherche la première fréquence où le câble fait 1/4 d'onde (|Z| le plus bas) et calcule le VF.
+- Save VF le garde : il sert alors ici, au TDR et pour la longueur de câble retirée des mesures. Enter VF tape une valeur de la fiche technique (66 % pour du PE plein, environ 80 % pour du mousse).
+---
+## Stubs
+- Le bloc de droite donne, à la fréquence de Single Freq., la longueur d'un stub 1/4 d'onde et 1/2 onde dans ce coaxial, et le 1/4 d'onde dans l'air.
+- Frequency la change.
+- Check 1/4 ou Check 1/2 : branchez le stub coupé, bout ouvert, et touchez le bouton. L'analyseur trouve sa résonance et dit combien couper, ou de combien il est trop court. Coupez peu à la fois.
+
+## Bon à savoir
+- Les mesures sont faites au plan d'étalonnage : la longueur de câble de Kit and cable n'est pas appliquée ici.
+- Un stub coupé est toujours un peu plus long que la longueur calculée : coupez long, vérifiez, puis raccourcissez.
+- Un stub 1/4 d'onde ouvert au bout est un court-circuit à sa fréquence ; en court-circuit au bout, c'est un circuit ouvert.

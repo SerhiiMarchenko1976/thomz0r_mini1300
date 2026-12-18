@@ -10,6 +10,8 @@ Everything you need to calibrate for true measurements. Only the OSL calibration
 
 Each tile shows its state. "Not calibrated" is in red. Without an OSL calibration, the measuring screens first show a warning: Go calibrate opens this menu, OK, got it measures anyway.
 
+A line in orange under the tiles warns when the band limits or the HW calibration changed since the OSL file in use was made (redo the OSL calibration), or when the analyser has been on for less than 15 minutes (let it warm up first: the values drift while it warms).
+
 Identify (bottom): tells which standard is connected, SHORT, OPEN or LOAD 50 Ohm, with the value read.
 
 Expert... (bottom right): hardware settings and tests, with the HW calibration and the oscillator test. They are only needed for a new or repaired analyser.
