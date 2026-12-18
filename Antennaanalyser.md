@@ -1,7 +1,13 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-17 (2.4.4).
+Dernière mise à jour : 2026-12-18 (2.4.5).
+
+**2.4.5 · publication (2026-12-18, tag `v2.4.5`, binaire SHA-256 `2f20c5ec…06ef`)** : Sweep (Ref, largeur de bande
+ROS < 2 / < 1,5 et Q, traits d'harmonique Si5351), étoiles Multi SWR, son Tune SWR Down / Up / Off, page Cable
+(facteur de vélocité, stubs), Calibration > Identify, alertes de calibration (bande, HW, chauffe), contrôle de charge
+HW avec la calibration en service, corrections Snapshot ; relecture : la page Cable ne met plus la longueur de câble à 0 sur la carte SD quand on enregistre le VF ou la fréquence. Branches boutons-sweep + nouvelles-mesures (essayées sur
+l'appareil le 18/12). Flasheur web, manifeste et README à 2.4.5 ; l'appli n'a pas changé (API identique).
 
 **2.4.4 · publication (2026-12-17, tag `v2.4.4`, binaire SHA-256 `9ce9a1ee…11fb`)** : Settings simplifié (tuiles
 Configuration et Calibration, groupes Device et Information, Expert dans Calibration), HW Calibration avec une charge
