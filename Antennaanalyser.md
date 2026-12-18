@@ -616,5 +616,7 @@ Demandé par Tom (« ok ajoute ça ») ; pas le thème plein soleil, la rotation
 - Aide EN/FR : SWEEP, MULTI, TUNE, SINGLE, CALIB, INFO, INDEX, nouvelle page CABLE. Manifeste non régénéré
   (à faire à la publication).
 - Flashé et essayé le 18/12 (commit 04090b2) : tous les écrans vus par /api/screen. Retouches ensuite
-  (425e097 : cadre Ref, couleurs Freq / Snapshot, texte du résultat Cable) : compilées, pas encore flashées.
+  (425e097 : cadre Ref, couleurs Freq / Snapshot, texte du résultat Cable) : flashées le 18/12 avec l'accord de Tom, relues à l'identique.
+- Captures pour le prochain manuel : `docs/manual/img-2.4.5/` (toutes les captures de la session dans
+  `Analyser_EU1KY/nouvelles-mesures/captures/`, hors dépôt).
 - Version toujours 2.4.4 dans config.h.
