@@ -643,6 +643,7 @@ static void save_snapshot(void)
     //DrawSavedText();
     //static const char* txt = "  Snapshot saved  ";
     FONT_Write(FONT_FRAN, LCD_WHITE, UI_OK, 165,  Y0 + WHEIGHT + 16 + 16, "  Snapshot saved  ");
+    SCREENSHOT_ClearStamp(); //2.4.5
     TRACK_DrawFootText();
     DrawAutoText();
 

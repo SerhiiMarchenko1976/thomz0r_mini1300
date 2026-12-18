@@ -316,6 +316,8 @@ static void DisplayCalInfo()
 //static uint32_t fxkHz;//Scan range start frequency, in kHz
 static BANDSPAN pBs1;
 
+static void lcMenuDraw(void);
+
 static void MEASUREMENT_Screenshot(void)
 {
     char* fname = 0;
@@ -329,6 +331,8 @@ static void MEASUREMENT_Screenshot(void)
         SCREENSHOT_SavePNG(fname);
     else
         SCREENSHOT_Save(fname);
+    SCREENSHOT_ClearStamp(); //2.4.5 : la date et le nom du fichier effaçaient les boutons du bas
+    lcMenuDraw();
 }
 
 

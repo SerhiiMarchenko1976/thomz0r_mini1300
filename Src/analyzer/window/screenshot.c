@@ -341,6 +341,13 @@ short AMPM1;
 
 }
 
+//2.4.5 : efface la date, l'heure et le nom de fichier écrits dans la barre du bas pour la capture,
+// avant de redessiner les boutons (sinon des bouts de texte restent visibles entre les boutons)
+void SCREENSHOT_ClearStamp(void)
+{
+    LCD_FillRect((LCDPoint){0,241}, (LCDPoint){479,271}, BackGrColor);
+}
+
 void SCREENSHOT_Save(const char *fname)
 {
     char path[64];

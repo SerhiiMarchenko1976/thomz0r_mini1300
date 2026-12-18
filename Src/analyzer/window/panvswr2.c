@@ -423,6 +423,7 @@ static void DrawSavedText(void)
     static const char* txt = "  Snapshot saved  ";
     FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(0, 60, 0), 165, 100, txt);
     Sleep(2000);
+    SCREENSHOT_ClearStamp(); //2.4.5
     DrawFootText();
     //DrawAutoText();
 }
@@ -2387,6 +2388,7 @@ static void save_MultiSwrSnapShot(void)
         SCREENSHOT_Save(fname);
 
     Sleep(500);
+    SCREENSHOT_ClearStamp(); //2.4.5
     DrawMultiSWRMenus();
 }
 

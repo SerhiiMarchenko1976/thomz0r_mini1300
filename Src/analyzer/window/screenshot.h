@@ -19,5 +19,6 @@ void SCREENSHOT_SavePNG(const char *fname);
 void SCREENSHOT_ShowPicture(uint16_t Pointer1);
 void SCREENSHOT_DeleteFile(uint16_t Pointer1);
 void Date_Time_Stamp(void);
+void SCREENSHOT_ClearStamp(void);
 int32_t ShowLogo(void);
 #endif
