@@ -576,3 +576,14 @@ Analyse de taille : le .bin faisait 867 Ko sur 1 Mo de flash ; 30 % venaient des
 - Pistes restantes, notées pour plus tard (Tom) : accents de la grande police (~−20 Ko), mbedTLS
   (ChaCha20/Poly1305, Curve25519, SHA-1, SHA-224, RSA-PSS : ~−10 Ko), 3 appels en double (pow, log10, sin : ~−9 Ko).
   Passage des calculs de mesure en float : refusé par Tom.
+
+## 18 décembre 2026 — Snap et bouton Identify (branche boutons-sweep, base v2.4.4, flashé le 18/12)
+
+- Snap : `Date_Time_Stamp()` écrit date, heure et nom de fichier dans la barre du bas pour la capture ;
+  les écrans redessinaient leurs boutons sans effacer cette bande (texte visible entre les boutons).
+  Nouvelle `SCREENSHOT_ClearStamp()` appelée avant de redessiner : Sweep, Multi SWR, S21, L/C, Single Frequency
+  (sur ces deux derniers les boutons n'étaient pas redessinés du tout). TDR était déjà correct.
+- Calibration > Identify (`OSL_IdentifyWnd`, oslcal.c) : mesure en boucle à 3,6 / 7,1 / 14,1 MHz,
+  verdict SHORT / OPEN / LOAD selon |Γ50| (< 0,6 : charge) et le signe de Re(Γ), « Not sure » si la phase
+  est proche de ±90°. Longueur de câble mise à 0 pendant la lecture. Aide `IDENTIFY.TXT` (EN, FR).
+- Pas encore essayé à l'écran (Ethernet injoignable au moment du flash). Version toujours 2.4.4 dans config.h.
