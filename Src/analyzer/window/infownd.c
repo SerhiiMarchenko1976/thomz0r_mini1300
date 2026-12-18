@@ -322,7 +322,11 @@ static void collect(void)
         uint32_t rc = BSP_I2C_GetRecoveries();
         LINE(rc ? K_WARN : K_TEXT, "I2C recov.", "%lu%s", (unsigned long)rc, rc ? " (bus unblocked, see help)" : "");
         uint32_t up = HAL_GetTick() / 1000;
-        LINE(K_TEXT, "Uptime", "%lu h %02lu min", (unsigned long)(up / 3600), (unsigned long)(up / 60 % 60));
+        if (up < 15 * 60) //2.4.5 : temps de chauffe avant une calibration
+            LINE(K_WARN, "Uptime", "%lu min (warming up, %lu min left)", (unsigned long)(up / 60),
+                 (unsigned long)(15 - up / 60));
+        else
+            LINE(K_GOOD, "Uptime", "%lu h %02lu min (warm)", (unsigned long)(up / 3600), (unsigned long)(up / 60 % 60));
     }
     pageStart[npages] = nlines;
 }

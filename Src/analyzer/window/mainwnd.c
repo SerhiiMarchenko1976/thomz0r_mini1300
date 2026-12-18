@@ -1671,6 +1671,11 @@ static void MenuCalibration_Draw(void)
     MenuTile(10, 160, teal, "Calibration files", "OSL files A to P, one per cable");
     sprintf(st, "Load, short, open, cable %u cm", (unsigned)CFG_GetParam(CFG_PARAM_CABLE_LEN_CM));
     MenuTile(245, 160, teal, "Kit and cable", st);
+    {   //2.4.5 : bande changée depuis la calibration, ou appareil allumé depuis moins de 15 min
+        char w[100];
+        if (OSL_CalWarning(w))
+            FONT_Write(FONT_FRAN, UI_WARN, UI_BG, 10, 209, w);
+    }
 }
 
 static void MenuCalibration(void){

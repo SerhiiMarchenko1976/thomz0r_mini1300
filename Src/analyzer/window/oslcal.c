@@ -26,6 +26,7 @@
 #include "ff.h"
 #include "help.h" //2.3
 #include "keyboard.h" //2.4.2
+#include "oslcal.h" //2.4.5
 
 extern void Sleep(uint32_t);
 extern uint32_t HAL_GetTick(void);
@@ -112,6 +113,25 @@ static void cal_text(int y, LCDColor c, const char *s)
 static void cal_big(int y, LCDColor c, const char *s)
 {   //2.4.1 : smaller font if the big one does not fit the screen
     FONT_Write(FONT_GetStrPixelWidth(FONT_FRANBIG, s) > 456 ? FONT_FRAN : FONT_FRANBIG, c, UI_BG, 12, y, s);
+}
+
+extern uint32_t HAL_GetTick(void);
+
+const char *OSL_CalWarning(char *s)
+{
+    int sel = OSL_GetSelected();
+    int st = sel >= 0 ? OSL_SlotState(sel, 0) : OSL_SLOT_EMPTY;
+    uint32_t t = HAL_GetTick();
+    if (st == OSL_SLOT_OTHERCFG)
+        sprintf(s, "Band limits changed since file %s was made: redo the OSL calibration.", OSL_GetSelectedName());
+    else if (st == OSL_SLOT_OTHERHW)
+        sprintf(s, "HW calibration changed since file %s was made: redo the OSL calibration.", OSL_GetSelectedName());
+    else if (t < CAL_WARMUP_MS)
+        sprintf(s, "On for %lu min only: let it warm up %lu min more before calibrating.",
+                (unsigned long)(t / 60000), (unsigned long)((CAL_WARMUP_MS - t) / 60000 + 1));
+    else
+        return 0;
+    return s;
 }
 
 //Waits for a touch on one of the buttons, returns its id
@@ -555,7 +575,13 @@ static int osl_intro(void)
         ohm_txt(c, CFG_GetParam(CFG_PARAM_OSL_ROPEN));
         sprintf(s, "Open: %s", c);
         cal_btn_at(248, 100, 220, 30, s, oddO ? KIT_ODD : UI_BTN, 13);
-        cal_text(136, UI_TEXT2, "Tap a value to change it: it must match your calibration kit.");
+        {   //2.4.5 : appareil encore froid, ou bande changée depuis le fichier : à la place de l'aide
+            char w[100];
+            if (OSL_CalWarning(w))
+                cal_text(136, CAL_WARN, w);
+            else
+                cal_text(136, UI_TEXT2, "Tap a value to change it: it must match your calibration kit.");
+        }
         ohm_txt(b, CFG_GetParam(CFG_PARAM_OSL_RLOAD));
         sprintf(s, "Check your LOAD with an ohmmeter: it must read %s.", b);
         cal_text(154, oddL ? CAL_WARN : LCD_WHITE, s);
@@ -1169,7 +1195,13 @@ static int hw_intro(void)
     hw_drawing();
     FONT_Write(FONT_FRAN, CAL_WARN, UI_BG, x, 40, "Clone boards: WORK is a PCB trace.");
     FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 56, "No jumper to move.");
-    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 78, "1. Warm up 15 minutes.");
+    if (HAL_GetTick() < CAL_WARMUP_MS)
+    {   //2.4.5 : temps passé depuis l'allumage
+        sprintf(s, "1. Warm up 15 min (now: %lu min).", (unsigned long)(HAL_GetTick() / 60000));
+        FONT_Write(FONT_FRAN, CAL_WARN, UI_BG, x, 78, s);
+    }
+    else
+        FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 78, "1. Warm up 15 minutes.");
     FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 94, "2. Screw a good 50 Ohm load on");
     FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 110, "    ANT (51 Ohm is fine).");
     FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x, 126, "3. Touch 50 Ohm load, do not move");
