@@ -1,4 +1,4 @@
-# Mini1300 firmware 2.4.4
+# Mini1300 firmware 2.4.5
 
 **English** · [Français](README.fr.md)
 
@@ -11,9 +11,9 @@ Based on EU1KY AA v3, DH1AKF and KD8CEC 1.0A, the version shipped on the commerc
 
 ## Download
 
-- **Firmware 2.4.4**: [mini1300-2.4.4.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.4/mini1300-2.4.4.bin) · [release notes](https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.4)
-- **Help for the SD card**: [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.4/help-en.zip) · [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.4/help-fr.zip), or Settings > Update
-- **[Web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge): installs 2.4.4, or goes back to 1.05 or 1.0A.
+- **Firmware 2.4.5**: [mini1300-2.4.5.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.5/mini1300-2.4.5.bin) · [release notes](https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.5)
+- **Help for the SD card**: [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.5/help-en.zip) · [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.5/help-fr.zip), or Settings > Update
+- **[Web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge): installs 2.4.5, or goes back to 1.05 or 1.0A.
 - **Manual** (2.4.2, PDF): [English](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/mini1300-2.4.2-manual-en.pdf) · [Français](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/manuel-mini1300-2.4.2-fr.pdf). The built-in help covers every screen.
 - **Desktop app** (Mac, Linux, Windows): [mini1300-app](https://github.com/thomz0r/mini1300-app), sweeps, Smith chart, live screen, network or USB.
 
@@ -23,22 +23,24 @@ A **microSD card is required**: settings and calibrations are kept in `/aa`, the
 
 1. Get the card on a computer: take it out and use a card reader, or open **Settings > USB Transfer**, plug a USB
    cable into the board's **USB HS** port (not the ST-Link port) and tap *Start USB*.
-2. Unzip [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.4/help-en.zip) or [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.4/help-fr.zip) at the root of the card. It creates `HELP/EN` or `HELP/FR`.
+2. Unzip [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.5/help-en.zip) or [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.5/help-fr.zip) at the root of the card. It creates `HELP/EN` or `HELP/FR`.
 3. Eject the drive, then tap *Done* (or put the card back). Choose the language in **Settings > Help**.
 
 The `/aa` folder (settings, calibrations, snapshots) is created at start-up: don't delete it, back it up.
 
-## New in 2.4.4
+## New in 2.4.5
 
-Simpler settings and an easier HW calibration. Your settings and calibration are kept.
+New measurements and calibration helps. Your settings and calibration are kept.
 
-- **Settings**: two tiles, *Configuration* and *Calibration* (it shows the calibration in use), then the *Device* group (Date/Time, Battery, Update) and the *Information* group (Info, USB Transfer, Help). Snapshots stay on the main menu.
-- **Configuration**: three pages instead of six. The kit and cable values moved to *Calibration > Kit and cable*.
-- **Expert** (in Calibration, after a confirmation): HW Calibration, hardware values, Oscillator Test, IF spectrum.
-- **HW Calibration**: a drawing of the RF board explains the JP8 jumper. On clone boards WORK is a PCB trace: calibrate with a 50 Ohm load on ANT, the load is read before the scan. Original EU1KY boards still use the jumper.
-- **USB Transfer**: a drawing shows which socket to use (USB HS).
-- **Smaller firmware**: 154 KB less, the main menu and boot pictures are stored as PNG (same picture).
-- Help pages updated (Settings, Calibration, Configuration, Expert, HW Calibration, USB, Battery, IF spectrum).
+- **Sweep**: *Ref* freezes the curve in grey to compare before and after a change. The minimum box gives the bandwidth at SWR < 2 and < 1.5, and the Q of the antenna. Orange marks show where the generator changes harmonic.
+- **Multi SWR**: 1 to 5 stars for each band, from the worst SWR in the band.
+- **Tune SWR**: sound *Down*, *Up* (higher tone as the SWR drops) or *Off*.
+- **Single Frequency > Cable** (new): velocity factor measured on a known length, 1/4 and 1/2 wave stub lengths, check of a cut stub.
+- **Calibration > Identify** (new): tells whether SHORT, OPEN or LOAD 50 Ohm is connected.
+- **Calibration warnings**: band or HW calibration changed since the OSL file, or analyser on for less than 15 minutes (warm-up).
+- **HW Calibration**: the load is checked with the calibration in use, no doubtful value shown.
+- **Snapshot**: no more text left between the bottom buttons; buttons answer at once.
+- Help pages updated (Sweep, Multi SWR, Tune SWR, Single Frequency, Cable, Calibration, Identify, Info).
 
 ## Highlights
 
@@ -51,6 +53,20 @@ Simpler settings and an easier HW calibration. Your settings and calibration are
 - **Cables**: port extension, electrical length, Line Z0.
 
 ## History
+
+<details><summary><b>Simpler settings, easier HW calibration (2.4.4)</b></summary>
+
+Simpler settings and an easier HW calibration. Your settings and calibration are kept.
+
+- **Settings**: two tiles, *Configuration* and *Calibration* (it shows the calibration in use), then the *Device* group (Date/Time, Battery, Update) and the *Information* group (Info, USB Transfer, Help). Snapshots stay on the main menu.
+- **Configuration**: three pages instead of six. The kit and cable values moved to *Calibration > Kit and cable*.
+- **Expert** (in Calibration, after a confirmation): HW Calibration, hardware values, Oscillator Test, IF spectrum.
+- **HW Calibration**: a drawing of the RF board explains the JP8 jumper. On clone boards WORK is a PCB trace: calibrate with a 50 Ohm load on ANT, the load is read before the scan. Original EU1KY boards still use the jumper.
+- **USB Transfer**: a drawing shows which socket to use (USB HS).
+- **Smaller firmware**: 154 KB less, the main menu and boot pictures are stored as PNG (same picture).
+- Help pages updated (Settings, Calibration, Configuration, Expert, HW Calibration, USB, Battery, IF spectrum).
+
+</details>
 
 <details><summary><b>Code review fixes (2.4.3)</b></summary>
 
@@ -328,7 +344,8 @@ Calibration tables and work buffers moved from internal RAM to SDRAM, freeing 26
 | 2.4.1 | Calibration menu in four tiles with their state; *not calibrated* warning before measuring; OSL assistant drawings, no false jump warning; web flasher address and QR code when a new firmware is out; calibration drawings in the help |
 | 2.4.2 | Tune SWR: shorten or lengthen; cursor on the minimum SWR; S21 attenuator; named OSL files; Settings > Info; USB serial port; RF diagnostics over the network |
 | 2.4.3 | code review fixes: Tune SWR *No clear dip*; S21 above 100 MHz and *calibration required*; USB serial port recovery; safe OSL backups and restores; SD settings bounded; old code removed |
-| **2.4.4** | simpler Settings; Expert in Calibration; HW calibration with a 50 Ohm load on clone boards; USB Transfer drawing; firmware 154 KB smaller |
+| 2.4.4 | simpler Settings; Expert in Calibration; HW calibration with a 50 Ohm load on clone boards; USB Transfer drawing; firmware 154 KB smaller |
+| **2.4.5** | Sweep Ref curve, bandwidth and Q, harmonic marks; Multi SWR stars; Tune SWR sound up or down; Cable page (velocity factor, stubs); Calibration Identify and warnings; Snapshot fixes |
 
 Each version has a git tag. Binaries are attached to the GitHub releases. Branch `upstream-fixes` holds the
 generic fixes only, on top of the original 1.0A.
@@ -337,7 +354,7 @@ generic fixes only, on top of the original 1.0A.
 
 **Easiest: the [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge on a computer, nothing to install):
 it shows where to plug the cable, backs up the installed firmware, flashes the firmware and checks the write. It offers
-2.4.4, EU1KY 1.05 and the original 1.0A. Keep the
+2.4.5, EU1KY 1.05 and the original 1.0A. Keep the
 Mini1300 on its charger during the whole operation.
 
 From the command line:
@@ -345,7 +362,7 @@ From the command line:
 **Back up the original flash first** (for example `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 backup.bin"`). Then:
 
 ```bash
-pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.4.4.bin
+pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.4.5.bin
 ```
 
 Copying the `.bin` onto the ST-Link `DIS_F746NG` (or `ST-LINK`) drive gave us an incomplete write: always read the flash back to
@@ -372,6 +389,6 @@ Requires ARM GCC 10.3-2021.10, by default in `../outils/`, otherwise set `ARM_TO
 - LwIP 2.1.3 (Adam Dunkels and contributors), BSD licence (`Src/net/lwip/COPYING`)
 - SD, memory, BMP, snapshot and Touchstone fixes taken from EU1KY firmware 1.04
 - Mbed TLS 3.6 (Arm and contributors), Apache 2.0 licence, for the HTTPS updates
-- 1.0B–2.4.4 changes: TomZ
+- 1.0B–2.4.5 changes: TomZ
 
 Licence: GNU GPL v3 (see `LICENSE`). Some original files also carry their author's WTFPL licence.
