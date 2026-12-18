@@ -1,0 +1,16 @@
+# Identify : reconnaître un étalon
+Dit quel étalon est branché : SHORT (court-circuit), OPEN (ouvert) ou LOAD 50 Ohm (charge). Pratique quand les trois se ressemblent ou que leur marquage est effacé.
+
+## Comment faire
+- Vissez un étalon sur ANT, ou au bout du câble avec lequel vous étalonnez.
+- Le verdict et le dessin s'affichent tout seuls, et suivent quand vous changez d'étalon.
+- Back revient à Calibration.
+
+## Ce qu'on lit
+- SHORT (rouge), OPEN (orange), LOAD 50 Ohm (vert).
+- « LOAD, about ... Ohm » : une résistance, mais pas de 50 Ohm (ou l'étalonnage est faux).
+- « Not sure » : ni un court-circuit ni un ouvert franc. Souvent un câble long ou un adaptateur sans étalonnage, ou rien de bien vissé.
+- Le tableau : R, X et ROS à 3,6, 7,1 et 14,1 MHz. Une bonne charge lit environ 50 Ohm, X proche de 0, ROS proche de 1,0.
+- La dernière ligne dit si les valeurs utilisent le fichier d'étalonnage OSL en service. Sans étalonnage elles sont approximatives, mais les trois étalons sont si différents que le verdict reste juste.
+
+La longueur de câble réglée dans Kit and cable n'est pas appliquée ici : la lecture se fait au plan d'étalonnage.

@@ -1,0 +1,16 @@
+# Identify a standard
+Tells you which standard is connected: SHORT, OPEN or LOAD 50 Ohm. Handy when the three standards look alike or their marking is worn.
+
+## How to use it
+- Screw a standard on ANT, or at the end of the cable you calibrate with.
+- The verdict and the drawing appear by themselves, and follow when you swap the standard.
+- Back returns to Calibration.
+
+## What you read
+- SHORT (red), OPEN (orange), LOAD 50 Ohm (green).
+- "LOAD, about ... Ohm": a resistor, but not 50 Ohm (or the calibration is wrong).
+- "Not sure": neither a clear SHORT nor OPEN. Often a long cable or an adapter without calibration, or nothing well screwed.
+- The table: R, X and SWR at 3.6, 7.1 and 14.1 MHz. A good LOAD reads about 50 Ohm, X near 0, SWR near 1.0.
+- The last line says whether the values use the OSL calibration file in use. Without calibration they are approximate, but the three standards are so different that the verdict stays right.
+
+The cable length set in Kit and cable is not applied here: the reading is at the calibration plane.
