@@ -1215,8 +1215,7 @@ static int hw_check_load(void)
     if (ok)
     {
         cal_big(50, CAL_GOOD, "A 50 Ohm load is on ANT.");
-        sprintf(s, "It reads %.1f %+.1fj Ohm at 14 MHz with the calibration in use.", crealf(z), cimagf(z));
-        cal_text(92, LCD_WHITE, s);
+        cal_text(92, LCD_WHITE, "Seen by the calibration in use. Keep it screwed tight."); //no number: not reliable before the scan
     }
     else
     {
