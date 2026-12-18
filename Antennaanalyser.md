@@ -593,3 +593,28 @@ Analyse de taille : le .bin faisait 867 Ko sur 1 Mo de flash ; 30 % venaient des
   (HW + OSL, câble à 0) et n'affiche plus de valeur (demande de Tom : un chiffre douteux inquiète).
 - 18/12 : HW Calibration refaite à distance (charge 50 Ω de Tom), deux scans identiques à 0,01 dB / 0,1° :
   l'appareil est stable, les écarts venaient du contact / du changement de charge. Enregistrée. OSL à refaire.
+
+## 18 décembre 2026 — nouvelles fonctions de mesure (branche nouvelles-mesures, sur boutons-sweep)
+
+Demandé par Tom (« ok ajoute ça ») ; pas le thème plein soleil, la rotation ni le schéma RLC.
+- Sweep (panvswr2.c) : bouton Ref (x 0, y 66, 24 × 28) qui copie `values` dans `refValues`, tracé gris sous la
+  courbe, seulement sur la même plage (f1, span, centre) ; cadre bleu quand il est affiché. Le bloc du minimum
+  (160 × 78) donne aussi la largeur à ROS < 2 et < 1,5 (interpolée, « > » si la courbe sort de l'écran) et
+  Q = f0 (s − 1) / (BW √s), pris à ROS 2 sinon 1,5. Traits orange en haut et en bas du graphique à
+  SI5351_MAX_FREQ et 3 × cette valeur (changement d'harmonique).
+  La largeur est dans le bloc et pas sous le graphique : la ligne du curseur occupe déjà la place.
+- Multi SWR : 1 à 5 étoiles sous le ROS (pire ROS des 21 points de la bande : ≤ 1,2 / 1,5 / 2 / 3), gardées
+  par ligne et redessinées à chaque tour, remises à zéro au changement d'antenne ou de fréquence.
+- Tune SWR : le bouton du son passe Sound Down (comme avant) → Sound Up (f = 1750 − f) → Sound Off.
+- Single Frequency : barre du bas Freq / Snapshot / Cable. Page Cable (measurement.c, `MEAS_CableWnd`) :
+  VF mesuré sur une longueur connue, bout ouvert (premier |Z| minimum entre VF 0,38 et 1,02, 80 points puis
+  21 points d'affinage), Save VF écrit CFG_PARAM_TDR_VF ; longueurs 1/4 et 1/2 onde à la fréquence de mesure ;
+  Check 1/4 / 1/2 cherche le creux à F (ou F/2) ± 40 % et dit combien couper. Longueur de câble mise à 0.
+- Calibration : `OSL_CalWarning()` (oslcal.c) — fichier OSL d'une autre bande ou d'une autre calibration HW,
+  ou appareil allumé depuis moins de 15 min (HAL_GetTick) ; ligne orange sous les tuiles et dans l'assistant
+  OSL, étape « Warm up » en orange dans l'écran HW. Info : Uptime en orange pendant la chauffe.
+- Aide EN/FR : SWEEP, MULTI, TUNE, SINGLE, CALIB, INFO, INDEX, nouvelle page CABLE. Manifeste non régénéré
+  (à faire à la publication).
+- Flashé et essayé le 18/12 (commit 04090b2) : tous les écrans vus par /api/screen. Retouches ensuite
+  (425e097 : cadre Ref, couleurs Freq / Snapshot, texte du résultat Cable) : compilées, pas encore flashées.
+- Version toujours 2.4.4 dans config.h.
