@@ -1189,29 +1189,40 @@ static int hw_intro(void)
     return cal_wait();
 }
 
-//2.4.4 : before a scan with a load, read ANT without correction at 14 MHz.
+//2.4.4 : before a scan with a load, read ANT at 14 MHz.
+//2.4.5 : the raw reading of the bridge is far from 50 Ohm on some boards (564 Ohm with a good
+//load on a MINI1300-V11): read it with the current HW calibration when there is one, after a
+//first reading that lets the generator settle. Without HW calibration, no verdict.
 //Returns 1 to start, 0 to go back.
 static int hw_check_load(void)
 {
     char s[96];
     cal_screen("HW Calibration  -  start", CAL_HWCOL);
     cal_big(50, LCD_WHITE, "Checking the load on ANT...");
-    DSP_Measure(14000000, 0, 0, 3);
+    int hw = OSL_IsErrCorrLoaded() ? 1 : 0;
+    DSP_Measure(14000000, hw, 0, 1); //the generator settles
+    DSP_Measure(14000000, hw, 0, 5);
     DSP_RX z = DSP_MeasuredZ();
     GEN_SetMeasurementFreq(0);
     float m = cabsf(z);
     int ok = isfinite(m) && m > 20.f && m < 125.f;
     cal_screen("HW Calibration  -  start", CAL_HWCOL);
-    if (ok)
+    if (!hw)
+    {
+        cal_big(50, LCD_WHITE, "Is the 50 Ohm load on ANT?");
+        strcpy(s, "No HW calibration yet: the reading cannot tell, check it by eye.");
+        ok = 1;
+    }
+    else if (ok)
     {
         cal_big(50, CAL_GOOD, "A load is on ANT.");
-        sprintf(s, "It reads about %.0f Ohm at 14 MHz before correction: fine.", m);
+        sprintf(s, "It reads about %.0f Ohm at 14 MHz (HW corrected): fine.", m);
     }
     else
     {
         cal_big(50, CAL_WARN, "Is the 50 Ohm load on ANT?");
         if (isfinite(m))
-            sprintf(s, "ANT reads %.0f Ohm at 14 MHz before correction (20 to 125 expected).", m);
+            sprintf(s, "ANT reads %.0f Ohm at 14 MHz (HW corrected, 20 to 125 expected).", m);
         else
             strcpy(s, "ANT gives no reading at 14 MHz.");
     }
