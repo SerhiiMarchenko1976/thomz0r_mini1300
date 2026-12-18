@@ -422,7 +422,9 @@ static void DrawSavedText(void)
 {
     static const char* txt = "  Snapshot saved  ";
     FONT_Write(FONT_FRAN, LCD_WHITE, LCD_RGB(0, 60, 0), 165, 100, txt);
-    Sleep(2000);
+    //2.4.5 : the buttons come back at once; the message stays on the graph until the next redraw
+    //(before: 2 s during which Home and the other buttons did not answer)
+    autosleep_timer = CFG_GetParam(CFG_PARAM_LOWPWR_TIME); //the save took a while: no sleep right after
     SCREENSHOT_ClearStamp(); //2.4.5
     DrawFootText();
     //DrawAutoText();
