@@ -81,6 +81,20 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
   <details class="changes">
     <summary class="top">What's new, version by version</summary>
     <details open>
+      <summary>2.4.5 <span>New measurements, calibration helps</span></summary>
+      <ul>
+        <li>Sweep: Ref keeps the curve in grey to compare before and after. Bandwidth at SWR &lt; 2 and &lt; 1.5, and Q.</li>
+        <li>Sweep: orange marks where the generator changes harmonic.</li>
+        <li>Multi SWR: 1 to 5 stars for each band.</li>
+        <li>Tune SWR: sound Down, Up or Off.</li>
+        <li>Single Frequency: new Cable page, velocity factor and stub lengths.</li>
+        <li>Calibration: Identify tells SHORT, OPEN or LOAD. Warnings when the band changed or the analyser is still warming up.</li>
+        <li>Snapshot: clean bottom buttons, no wait.</li>
+        <li>Help updated: update it on the SD card (step 3).</li>
+        <li>And many more.</li>
+      </ul>
+    </details>
+    <details>
       <summary>2.4.4 <span>Simpler settings, easier HW calibration</span></summary>
       <ul>
         <li>Settings in two tiles, Configuration and Calibration, then Device and Information groups.</li>
@@ -234,10 +248,10 @@ import * as libstlink from './webstlink/lib/package.js';
 
 // Firmwares proposés : fichier, empreinte attendue, sources (GPL v3)
 const FIRMWARES = [
-  {id:'2.4.4', file:'mini1300-2.4.4.bin', name:'2.4.4', by:'TomZ', tested:true,
-   sha:'9ce9a1ee3fb1fe4d568f682a2cefd01c5c67f609eb29e4d2d0c8ce28a2e311fb',
+  {id:'2.4.5', file:'mini1300-2.4.5.bin', name:'2.4.5', by:'TomZ', tested:true,
+   sha:'2f20c5ec52a7c1ba3030d1ebb5d6c429dcff4e4416cb67dc07ed56c4ed8306ef',
    desc:'Latest. Recommended for every Mini1300. Your settings and calibration are kept.',
-   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.4'},
+   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.5'},
   {id:'1.05', file:'eu1ky-1.05.bin', name:'1.05', by:'EU1KY', tested:true,
    sha:'52231ca6c6e12d660878c51850e0e89e01a2a1620a01fe8423d9700a4352870f',
    desc:'Official EU1KY firmware (DH1AKF/KD8CEC base), latest upstream version. NanoVNA protocol, Bluetooth, no network. Choose it to compare with the upstream line.',
