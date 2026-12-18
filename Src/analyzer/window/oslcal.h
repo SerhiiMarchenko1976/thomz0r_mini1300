@@ -13,5 +13,6 @@ void OSL_CalErrCorr(void);
 void OSL_CalTXCorr(void);
 void OSL_ProfilesWnd(int pick); //2.4.2 : named OSL files A to P (pick = choose one for the assistant)
 void OSL_ProfilesMenu(void);
+void OSL_IdentifyWnd(void); //2.4.5 : which standard is connected
 
 #endif

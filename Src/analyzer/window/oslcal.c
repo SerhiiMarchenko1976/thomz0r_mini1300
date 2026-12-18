@@ -1514,3 +1514,145 @@ void OSL_CalTXCorr(void)
     }
     HELP_SetTopic(0);
 }
+
+//=====================================================================
+//2.4.5 : Identify: tells which standard is connected (SHORT, OPEN or LOAD) and what it reads.
+//Measured again and again at 3 low frequencies, where a cable turns the phase little.
+//---------------------------------------------------------------------
+#define ID_NF 3
+
+//0 short, 1 load, 2 open, -1 unclear (phase near +/-90 degrees: long cable without calibration)
+static int id_kind(float complex z)
+{
+    float complex g = (z - 50.f) / (z + 50.f);
+    float ag = cabsf(g);
+    if (!isfinite(ag))
+        return -1;
+    if (ag < 0.6f)
+        return 1;
+    if (fabsf(crealf(g)) < 0.5f * ag)
+        return -1;
+    return crealf(g) < 0.f ? 0 : 2;
+}
+
+static float id_swr(float complex z)
+{
+    float ag = cabsf((z - 50.f) / (z + 50.f));
+    return (isfinite(ag) && ag < 0.999f) ? (1.f + ag) / (1.f - ag) : 999.f;
+}
+
+void OSL_IdentifyWnd(void)
+{
+    static const uint32_t fq0[ID_NF] = { 3600000, 7100000, 14100000 };
+    uint32_t fq[ID_NF];
+    uint32_t fmin = CFG_GetParam(CFG_PARAM_BAND_FMIN), fmax = CFG_GetParam(CFG_PARAM_BAND_FMAX);
+    for (int i = 0; i < ID_NF; i++)
+    {
+        fq[i] = fq0[i];
+        if (fq[i] < fmin) fq[i] = fmin;
+        if (fq[i] > fmax) fq[i] = fmax;
+    }
+    uint32_t cable = CFG_GetParam(CFG_PARAM_CABLE_LEN_CM);
+    CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, 0); //read at the calibration plane, without port extension
+    int osl = OSL_GetSelected() >= 0 && OSL_IsSelectedValid();
+    char s[96];
+    LCDPoint pt;
+    while (TOUCH_IsPressed())
+        Sleep(10);
+    for (;;)
+    {
+        float complex z[ID_NF];
+        int kind[ID_NF];
+        for (int i = 0; i < ID_NF; i++)
+        {
+            autosleep_timer = 30000;
+            DSP_Measure(fq[i], 1, 1, 3);
+            z[i] = DSP_MeasuredZ();
+            kind[i] = id_kind(z[i]);
+        }
+        int k = kind[0];
+        for (int i = 1; i < ID_NF; i++)
+            if (kind[i] != k)
+                k = -2; //readings do not agree
+        float swr = id_swr(z[1]);
+
+        LCD_BeginFrame();
+        cal_screen("Identify a standard", CAL_TEAL);
+        HELP_SetTopic("IDENTIFY");
+        const int X = 204, W = 470 - 204;
+        LCDColor vc;
+        const char *v;
+        if (k == 0)       { v = "SHORT"; vc = CAL_BAD; }
+        else if (k == 2)  { v = "OPEN"; vc = CAL_WARN; }
+        else if (k == 1)
+        {
+            if (swr <= 1.2f) { v = "LOAD 50 Ohm"; vc = CAL_GOOD; }
+            else
+            {
+                sprintf(s, "LOAD, about %.0f Ohm", crealf(z[1]));
+                v = s; vc = CAL_WARN;
+            }
+        }
+        else              { v = "Not sure"; vc = LCD_WHITE; }
+        if (k >= 0)
+            osl_drawing(k);
+        else
+        {
+            int y = 60;
+            osl_text_wrap(16, &y, 170, UI_TEXT2, "Screw a standard on ANT, or at the end of your cable.");
+        }
+        FONT_Write(FONT_FRANBIG, vc, UI_BG, X, 40, v);
+        int y = 78;
+        if (k == 1 && swr > 1.2f)
+            osl_text_wrap(X, &y, W, LCD_WHITE, "It is a load, but not 50 Ohm (or the calibration is wrong).");
+        else if (k == -1)
+            osl_text_wrap(X, &y, W, LCD_WHITE, "Very high or very low, but neither a clear SHORT nor OPEN: long cable, adapter, or nothing well connected.");
+        else if (k == -2)
+            osl_text_wrap(X, &y, W, LCD_WHITE, "The readings do not agree between frequencies: tighten the connector.");
+        else
+            osl_text_wrap(X, &y, W, UI_TEXT2, "Swap the standard: the reading follows by itself.");
+        y = y < 120 ? 120 : y + 4;
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, X, y, "MHz");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, X + 60, y, "R");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, X + 130, y, "X");
+        FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, X + 200, y, "SWR");
+        y += 16;
+        for (int i = 0; i < ID_NF; i++)
+        {
+            float r = crealf(z[i]), x = cimagf(z[i]), sw = id_swr(z[i]);
+            sprintf(s, "%.1f", fq[i] / 1e6f);
+            FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, X, y, s);
+            if (fabsf(r) >= 10000.f) strcpy(s, ">10k"); else sprintf(s, "%.1f", r);
+            FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, X + 60, y, s);
+            if (fabsf(x) >= 10000.f) strcpy(s, x < 0 ? "<-10k" : ">10k"); else sprintf(s, "%.1f", x);
+            FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, X + 130, y, s);
+            if (sw > 99.f) strcpy(s, ">99"); else sprintf(s, "%.2f", sw);
+            FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, X + 200, y, s);
+            y += 16;
+        }
+        if (osl)
+            sprintf(s, "With calibration file %c.", 'A' + (int)OSL_GetSelected());
+        else
+            strcpy(s, "No OSL calibration: values are approximate.");
+        FONT_Write(FONT_FRAN, osl ? UI_TEXT2 : CAL_WARN, UI_BG, X, y + 4, s);
+        cal_btn(0, 140, "Back", UI_EXIT, 0);
+        LCD_EndFrame();
+
+        //about 0.3 s between readings; Back leaves
+        int quit = 0;
+        for (int t = 0; t < 15 && !quit; t++)
+        {
+            if (TOUCH_Poll(&pt) && (int)pt.x < btns[0].w && (int)pt.y >= BTN_Y)
+                quit = 1;
+            else
+                Sleep(20);
+        }
+        if (quit)
+            break;
+    }
+    GEN_SetMeasurementFreq(0);
+    CFG_SetParam(CFG_PARAM_CABLE_LEN_CM, cable);
+    while (TOUCH_IsPressed())
+        Sleep(10);
+    HELP_SetTopic(0);
+}
