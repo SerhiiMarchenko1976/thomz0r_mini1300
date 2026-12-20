@@ -81,6 +81,19 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
   <details class="changes">
     <summary class="top">What's new, version by version</summary>
     <details open>
+      <summary>2.4.6 <span>Multi SWR band sets, Find Freq. redone, frequency calibration</span></summary>
+      <ul>
+        <li>Multi SWR: 8 ready-made band sets (HAM HF, LF, VHF-UHF, CB, PMR / LPD, LoRa / ISM, marine and air, broadcast) and up to 10 sets of your own.</li>
+        <li>Multi SWR: each set of yours keeps its OSL file and its last check, shown in grey. Curves or list view.</li>
+        <li>Find Freq. redone: My range, Band set, All HF, Repeat, Show spectrum, Self-test.</li>
+        <li>New: Settings &gt; Calibration &gt; Frequency calibration trims the crystal with a known signal, for example a PMR446 talkie.</li>
+        <li>Find Freq. reminds you while the frequency is not calibrated.</li>
+        <li>Fixed: a negative Si5351 correction is read right.</li>
+        <li>Help updated: update it on the SD card (step 3).</li>
+        <li>And many more.</li>
+      </ul>
+    </details>
+    <details>
       <summary>2.4.5 <span>New measurements, calibration helps</span></summary>
       <ul>
         <li>Sweep: Ref keeps the curve in grey to compare before and after. Bandwidth at SWR &lt; 2 and &lt; 1.5, and Q.</li>
@@ -248,10 +261,10 @@ import * as libstlink from './webstlink/lib/package.js';
 
 // Firmwares proposés : fichier, empreinte attendue, sources (GPL v3)
 const FIRMWARES = [
-  {id:'2.4.5', file:'mini1300-2.4.5.bin', name:'2.4.5', by:'TomZ', tested:true,
-   sha:'2f20c5ec52a7c1ba3030d1ebb5d6c429dcff4e4416cb67dc07ed56c4ed8306ef',
+  {id:'2.4.6', file:'mini1300-2.4.6.bin', name:'2.4.6', by:'TomZ', tested:true,
+   sha:'7d5ef022ac8f23f4964d030aacdda644bb8d5ad33cd8f9cae687c1a36fa5591b',
    desc:'Latest. Recommended for every Mini1300. Your settings and calibration are kept.',
-   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.5'},
+   src:'https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.6'},
   {id:'1.05', file:'eu1ky-1.05.bin', name:'1.05', by:'EU1KY', tested:true,
    sha:'52231ca6c6e12d660878c51850e0e89e01a2a1620a01fe8423d9700a4352870f',
    desc:'Official EU1KY firmware (DH1AKF/KD8CEC base), latest upstream version. NanoVNA protocol, Bluetooth, no network. Choose it to compare with the upstream line.',
