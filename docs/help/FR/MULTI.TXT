@@ -1,9 +1,19 @@
-# Multi SWR : plusieurs fréquences
-Surveille le ROS et l'impédance sur cinq fréquences à la fois, par exemple les bandes d'une antenne multibande.
+# Multi SWR : jeux de bandes
+Contrôle le ROS sur des bandes entières à la fois : les bandes d'une antenne multibande, la CB, le PMR446, le LoRa...
 
-## Utilisation
-- Chaque ligne montre la fréquence, le ROS, une petite courbe et R + jX.
-- Les étoiles sous le ROS notent toute la bande de la ligne (pire ROS entre ses bords) : 5 étoiles jusqu'à 1,2, 4 jusqu'à 1,5, 3 jusqu'à 2, 2 jusqu'à 3, 1 au-delà de 3.
-- Touchez une fréquence, ou une ligne vide, pour la changer.
-- Cancel dans la fenêtre de fréquence supprime la ligne.
-- Les fréquences sont enregistrées. Antenna Prior et Antenna Next passent d'un jeu de fréquences à l'autre : un jeu par antenne.
+## L'écran
+- Chaque ligne est une bande, de sa fréquence de début à sa fréquence de fin, mesurée sur 21 points.
+- Grand chiffre : pire ROS de la bande. Étoiles : 5 jusqu'à 1,2, 4 jusqu'à 1,5, 3 jusqu'à 2, 2 jusqu'à 3, 1 au-delà de 3.
+- Courbe : ROS sur toute la bande (trait = ROS 2). À droite : meilleur ROS et sa fréquence.
+- Touchez une ligne pour couper ou remettre la bande (une bande coupée n'est pas mesurée).
+- View : courbes (5 bandes par page) ou liste (10 bandes par page). Le bouton de page est en haut à droite.
+---
+## Jeux de bandes
+- Jeux intégrés : HAM HF, HAM VHF / UHF, HAM LF / MF, CB 27 MHz, PMR / LPD, LoRa / ISM, Marine and Air, Broadcast RX. Les bandes qui ne sont pas autorisées partout (4 m, CB 80 canaux, CB anglaise, 915 MHz) sont coupées au départ.
+- My sets : jusqu'à 10 jeux de 12 bandes, par exemple un par antenne. New set, Edit, Copy, Delete. Copy to mine fait votre copie d'un jeu intégré.
+- Edit : touchez le nom, le début ou la fin d'une bande pour les changer. + From built-in ajoute des bandes des jeux intégrés. OSL choisit le fichier d'étalonnage utilisé avec cette antenne.
+- Les jeux sont des fichiers texte sur la carte SD (/aa/multi/SET01.TXT ...), modifiables sur un ordinateur.
+---
+## Contrôle enregistré
+- Save check garde le résultat du jour comme référence du jeu : date et pire ROS sous les étoiles, courbe grise.
+- Au contrôle suivant, une bande moins bonne affiche sa date en orange : regardez le coax, les connecteurs, la météo.

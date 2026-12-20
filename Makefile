@@ -116,6 +116,7 @@ SRC :=   Src/analyzer/config/config.c \
         Src/analyzer/window/generator.c \
         Src/analyzer/window/keyboard.c \
         Src/analyzer/window/mainwnd.c \
+        Src/analyzer/window/multiswr.c \
         Src/analyzer/window/measurement.c \
         Src/analyzer/window/num_keypad.c \
         Src/analyzer/window/oslcal.c \

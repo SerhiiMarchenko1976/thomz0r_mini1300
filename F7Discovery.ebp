@@ -680,6 +680,9 @@
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="Src\analyzer\window\num_keypad.h" />
+		<Unit filename="Src\analyzer\window\multiswr.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="Src\analyzer\window\oslcal.c">
 			<Option compilerVar="CC" />
 		</Unit>

@@ -1,9 +1,19 @@
-# Multi SWR: several frequencies
-Monitors the SWR and impedance on five frequencies at once, for example the bands of a multiband antenna.
+# Multi SWR: band sets
+Checks the SWR over whole bands at once: the bands of a multiband antenna, the CB, PMR446, LoRa...
 
-## How to use it
-- Each row shows the frequency, the SWR, a small curve and R + jX.
-- The stars under the SWR rate the whole band of the row (worst SWR between its edges): 5 stars up to 1.2, 4 up to 1.5, 3 up to 2, 2 up to 3, 1 above 3.
-- Touch a frequency, or an empty row, to change it.
-- Cancel in the frequency window deletes the row.
-- The frequencies are saved. Antenna Prior and Antenna Next switch between sets of frequencies: one set per antenna.
+## The screen
+- Each row is a band, from its start to its stop frequency, measured on 21 points.
+- Big number: worst SWR in the band. Stars: 5 up to 1.2, 4 up to 1.5, 3 up to 2, 2 up to 3, 1 above 3.
+- Curve: SWR across the band (line = SWR 2). Right: best SWR and its frequency.
+- Touch a row to switch the band off or on (off bands are not measured).
+- View: curves (5 bands a page) or list (10 bands a page). The page button is at the top right.
+---
+## Band sets
+- Built-in sets: HAM HF, HAM VHF / UHF, HAM LF / MF, CB 27 MHz, PMR / LPD, LoRa / ISM, Marine and Air, Broadcast RX. Bands not allowed everywhere (4 m, CB 80 channels, UK CB, 915 MHz) are off at first.
+- My sets: up to 10 sets of 12 bands, for example one per antenna. New set, Edit, Copy, Delete. Copy to mine makes your own copy of a built-in set.
+- Edit: touch the name, start or stop of a band to change it. + From built-in adds bands of the built-in sets. OSL chooses the calibration file used with this antenna.
+- The sets are text files on the SD card (/aa/multi/SET01.TXT ...), editable on a computer.
+---
+## Saved check
+- Save check keeps today's result of your set as its reference: date and worst SWR under the stars, grey curve.
+- At the next check, a worse band shows its date in orange: look at the coax, the connectors, the weather.

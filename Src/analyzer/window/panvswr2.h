@@ -19,7 +19,6 @@ extern const char* BSSTR[];
 extern const char* BSSTR_HALF[];
 extern const uint32_t BSVALUES[];
 extern float DSP_CalcX(void);
-static uint32_t multi_fr[5];
 void PANVSWR2_Proc(void);
 typedef struct
 {
