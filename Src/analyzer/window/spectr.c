@@ -196,7 +196,8 @@ static void ff_btn(int n, const char *label, LCDColor fill, int id)
 }
 
 static void fmt_hz(char *s, unsigned long hz)
-{   //MHz, 3 decimals
+{   //MHz, 3 decimals, rounded to the nearest kHz (as the old One Band)
+    hz += 500ul;
     sprintf(s, "%lu.%03lu", hz / 1000000ul, (hz / 1000ul) % 1000ul);
 }
 
