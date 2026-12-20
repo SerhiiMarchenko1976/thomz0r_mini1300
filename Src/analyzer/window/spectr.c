@@ -35,6 +35,7 @@
 #include "uitheme.h" //2.3 (maquette)
 #include "help.h" //2.3
 #include "multiswr.h" //2.4.6
+extern void NET_Poll(void);
 
 extern void Beep(int duration);
 extern uint32_t HAL_GetTick(void);
@@ -286,6 +287,7 @@ static void ff_draw(void)
 //Called by SpectrumExec(0) during a search
 static void FF_Progress(unsigned long f)
 {
+    NET_Poll(); //keeps the network alive during a long search
     uint32_t t = HAL_GetTick();
     if (t - ffLastProg < 150)
         return;
@@ -365,7 +367,17 @@ static void ff_result(int ok, unsigned long fsig, float mag)
     if (p > 1.f) p = 1.f;
     LCD_FillRoundRect(LCD_MakePoint(178, 168), LCD_MakePoint(460, 180), 4, LCD_RGB(40, 44, 56));
     LCD_FillRoundRect(LCD_MakePoint(178, 168), LCD_MakePoint(178 + (int)(282 * p), 180), 4, dbm > -10.f ? UI_BAD : UI_WARN);
-    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 184, "-60       -40       -20        0 dBm");
+    {   //scale under the bar : -60 at the left end, 0 dBm at the right end
+        static const int dv[4] = { -60, -40, -20, 0 };
+        for (int k = 0; k < 4; k++)
+        {
+            char l[12];
+            sprintf(l, k == 3 ? "%d dBm" : "%d", dv[k]);
+            int x = 178 + 282 * (dv[k] + 60) / 60, w = FONT_GetStrPixelWidth(FONT_FRAN, l);
+            x = k == 0 ? x : (k == 3 ? x - w : x - w / 2);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, x, 184, l);
+        }
+    }
     FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 206, "Level not calibrated: to compare only");
     LCD_EndFrame();
 }
@@ -424,6 +436,10 @@ static int ff_run(void)
                 hi = c + 10000ul;
             }
             ffWhat = ffList.bname[k];
+            lower = lo;
+            upper = hi;
+            ffLastProg = 0;
+            FF_Progress(hi + 18000ul); //shows the band before its search starts
             r = ff_search(lo, hi, &f, &m);
             if (r < 0)
                 return -1;
@@ -440,6 +456,9 @@ static int ff_run(void)
         ffNBands = 1;
         ffBand = 0;
         ffWhat = ffMode == FF_ALLHF ? "All HF" : "My range";
+        lower = ffMode == FF_ALLHF ? 500000ul : rLo;
+        upper = ffMode == FF_ALLHF ? 30000000ul : rHi;
+        FF_Progress(upper + 18000ul);
         r = ffMode == FF_ALLHF ? ff_search(500000ul, 30000000ul, &fbest, &mbest) : ff_search(rLo, rHi, &fbest, &mbest);
         if (r < 0)
             return -1;
@@ -715,7 +734,7 @@ unsigned long MaxiFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
             }
             else{
                 k++;
-                if(k>20){
+                if(k>3){ //2.4.6 : FF_Progress limits itself to ~7 updates a second
                     k=0;
                     FF_Progress(actFreq); //2.4.6
                 }
@@ -771,7 +790,7 @@ unsigned long MaxiFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
             }
             else{
                 k++;
-                if(k>20){
+                if(k>3){ //2.4.6 : FF_Progress limits itself to ~7 updates a second
                     k=0;
                     FF_Progress(actFreq); //2.4.6
                 }
@@ -893,7 +912,11 @@ void SPECTR_FindFreq(void)
                 if (ffSpectrum)
                     ff_bar();
                 else
-                    ff_result(0, 0, 0);
+                {
+                    ff_panel();
+                    FONT_Write(FONT_FRANBIG, UI_TEXT2, 0, 178, 60, "Stopped");
+                    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 110, "Tap a search on the left to start again.");
+                }
                 while (TOUCH_IsPressed())
                     Sleep(10);
                 continue;

@@ -23,4 +23,7 @@ uint32_t KeyboardWindow(char* buffer, uint32_t max_len, const char* header_text)
 //2.4.2 : same, with space - / . keys, cursor at the end, empty text allowed (names)
 uint32_t KeyboardWindowEx(char* buffer, uint32_t max_len, const char* header_text);
 
+//2.4.6 : 1 if the last keyboard window was closed with Cancel
+uint32_t KeyboardCancelled(void);
+
 #endif

@@ -362,6 +362,22 @@ static void header(const char *title, const char *sub)
         FONT_Write(FONT_FRAN, UI_TEXT2, 0, 18 + FONT_GetStrPixelWidth(FONT_FRAN, title), 7, sub);
 }
 
+static void name_clean(char *dst, const char *src, int max);
+
+//Keyboard for a name. 0 if Cancel; buf keeps its text if OK without change
+static int ask_name(char *buf, int max, const char *title)
+{
+    char nb[MS_SETLEN + 1];
+    strncpy(nb, buf, MS_SETLEN);
+    nb[MS_SETLEN] = 0;
+    KeyboardWindowEx(nb, max, title);
+    if (KeyboardCancelled())
+        return 0;
+    if (nb[0])
+        name_clean(buf, nb, max);
+    return 1;
+}
+
 static void message(LCDColor c, const char *l1, const char *l2)
 {
     LCD_FillAll(UI_BG);
@@ -1001,10 +1017,7 @@ static int edit_set(int slot, MS_SET *src)
         }
         else if (id == 2)
         {
-            char nb[MS_SETLEN + 1];
-            strcpy(nb, e.name);
-            if (KeyboardWindowEx(nb, MS_SETLEN, "Name of the set") && nb[0])
-                name_clean(e.name, nb, MS_SETLEN);
+            ask_name(e.name, MS_SETLEN, "Name of the set");
         }
         else if (id == 3)
         {
@@ -1221,10 +1234,8 @@ static int sets_screen(void)
             memset(&t, 0, sizeof(t));
             t.osl = MS_NOOSL;
             sprintf(t.name, "Antenna %d", slot);
-            char nb[MS_SETLEN + 1];
-            strcpy(nb, t.name);
-            if (KeyboardWindowEx(nb, MS_SETLEN, "Name of the new set") && nb[0])
-                name_clean(t.name, nb, MS_SETLEN);
+            if (!ask_name(t.name, MS_SETLEN, "Name of the new set"))
+                continue;
             if (edit_set(slot, &t))
             {
                 focus = slot - 1;
@@ -1257,13 +1268,8 @@ static int sets_screen(void)
                 continue;
             }
             builtin_to(focus, &t);
-            char nb[MS_SETLEN + 1];
-            strcpy(nb, t.name);
-            if (!KeyboardWindowEx(nb, MS_SETLEN, "Name of your copy") || !nb[0])
-            {
-                strcpy(nb, t.name);
-            }
-            name_clean(t.name, nb, MS_SETLEN);
+            if (!ask_name(t.name, MS_SETLEN, "Name of your copy"))
+                continue;
             if (edit_set(slot, &t))
             {
                 cur = t;
@@ -1297,12 +1303,10 @@ static int sets_screen(void)
                     message(UI_WARN, "No room", "10 sets already. Delete one first.");
                     continue;
                 }
-                char nb[MS_SETLEN + 1];
-                strncpy(nb, t.name, MS_SETLEN - 2);
-                nb[MS_SETLEN - 2] = 0;
-                strcat(nb, " 2");
-                if (KeyboardWindowEx(nb, MS_SETLEN, "Name of the copy") && nb[0])
-                    name_clean(t.name, nb, MS_SETLEN);
+                t.name[MS_SETLEN - 2] = 0;
+                strcat(t.name, " 2");
+                if (!ask_name(t.name, MS_SETLEN, "Name of the copy"))
+                    continue;
                 if (!slot_save(ns, &t))
                     message(UI_BAD, "Not saved", "Check the SD card.");
                 sum_all(sum);
@@ -1669,10 +1673,8 @@ static void copy_builtin(void)
         return;
     }
     t = cur;
-    char nb[MS_SETLEN + 1];
-    strcpy(nb, t.name);
-    if (KeyboardWindowEx(nb, MS_SETLEN, "Name of your copy") && nb[0])
-        name_clean(t.name, nb, MS_SETLEN);
+    if (!ask_name(t.name, MS_SETLEN, "Name of your copy"))
+        return;
     if (edit_set(slot, &t))
     {
         cur = t;

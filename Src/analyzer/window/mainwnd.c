@@ -574,7 +574,7 @@ static void MainBadge(void)
 static void DateTime(void){
 uint32_t mon;
 short AMPM1;
-char text1[20];
+char text1[32];
 
     //2.4.6 : network state first, also when the clock has no date (the IP was missing then)
     const char *ns = NET_StatusString();

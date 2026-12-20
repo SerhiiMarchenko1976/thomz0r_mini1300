@@ -25,6 +25,7 @@ static char *presult;
 static uint32_t maxlen;
 static uint32_t lenTxt;
 static uint32_t isChanged;
+static uint32_t kbdCancelled; //2.4.6
 static uint32_t CurPos;
 static uint32_t iCount;
 uint32_t color = UI_TEXT1;
@@ -135,6 +136,7 @@ static void KeybHitCancelCb(void)
 {
     txtbuf[0] = '\0';
     isChanged=0;
+    kbdCancelled = 1;
     kbdRqExit = 1;
 }
 
@@ -226,7 +228,7 @@ static const TEXTBOX_t tb_keybal[] = {
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_GRAY, .cb = KeybHitLeftCb, .next = (void*)&tb_keybal[39] },
     (TEXTBOX_t){ .x0 = KBDX(6), .y0 = KBDY(4)+4, .text = ">", .font = FONT_FRANBIG, .width =  KEYW, .height = 30, .center = 1,
                  .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_GRAY, .cb = KeybHitRightCb, .next = (void*)&tb_keybal[40] },
-    (TEXTBOX_t){ .x0 = KBDX(0), .y0 = KBDY(4) + 4, .text = "Cancel", .font = FONT_FRANBIG, .border = 1, .center = 1, .width = 90, .height = 32,
+    (TEXTBOX_t){ .x0 = KBDX(0), .y0 = KBDY(4) + 4, .text = "Cancel", .font = FONT_FRAN, .border = 1, .center = 1, .width = 90, .height = 32,
                  .fgcolor = LCD_BLUE, .bgcolor = LCD_YELLOW, .cb = KeybHitCancelCb, .next = (void*)&tb_keybal[41] },
     (TEXTBOX_t){ .x0 = KBDX(7), .y0 = KBDY(4) + 4, .text = "OK", .font = FONT_FRANBIG, .border = 1, .center = 1, .width = 90, .height = 32,
                  .fgcolor = LCD_YELLOW, .bgcolor = LCD_RGB(0,128,0), .cb = KeybHitOKCb, },
@@ -249,6 +251,11 @@ static const TEXTBOX_t tb_keyextra[] = {
 
 
 
+uint32_t KeyboardCancelled(void)
+{
+    return kbdCancelled;
+}
+
 uint32_t KeyboardWindowEx(char* buffer, uint32_t max_len, const char* header_text)
 {
     kbdEx = 1;
@@ -265,6 +272,7 @@ uint32_t CursorPosition;
 
     kbdRqExit = 0;
     isChanged = 0;
+    kbdCancelled = 0;
     if (max_len > (sizeof(txtbuf) - 1))
         maxlen = sizeof(txtbuf) - 1;
     else maxlen = max_len;
