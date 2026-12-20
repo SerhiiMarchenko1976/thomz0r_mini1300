@@ -1327,6 +1327,8 @@ static int sets_screen(void)
                     slot_path(path, slot);
                     if (f_unlink(path) != FR_OK)
                         message(UI_BAD, "Not deleted", "Check the SD card.");
+                    strcpy(strrchr(path, '.'), ".OLD"); //else slot_load would bring the set back
+                    f_unlink(path);
                     if (curBuiltin < 0 && curSlot == slot)
                     {
                         builtin_load(0);
