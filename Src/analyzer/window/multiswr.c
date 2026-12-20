@@ -30,6 +30,7 @@
 #include "oslfile.h"
 #include "screenshot.h"
 #include "panfreq.h"
+#include "multiswr.h"
 
 extern void Sleep(uint32_t);
 extern volatile uint32_t autosleep_timer;
@@ -136,6 +137,7 @@ static int curSlot = -1;        //user set 1..MS_MAXU when curBuiltin < 0
 static int listView = 0;        //0 : curves, 5 bands a page ; 1 : list, 10 bands a page
 static int page = 0;
 static uint16_t builtinOn[16];  //on/off of the bands of the built-in sets (bit = band)
+static int stateLoaded = 0;     //STATE.TXT read since power on
 
 //Results of the last scan of each band
 static float mSwr[MS_MAXB][MS_NPT];
@@ -691,6 +693,7 @@ static void builtin_defaults(void)
 //Reads STATE.TXT (and copies the old groups the first time) and loads the last set
 static void state_load(void)
 {
+    stateLoaded = 1;
     builtin_defaults();
     int last = 0, lastU = 0;
     if (f_stat(MS_DIR, NULL) != FR_OK)
@@ -726,6 +729,19 @@ static void state_load(void)
         return;
     }
     builtin_load(last >= 0 && last < NPSETS ? last : 0);
+}
+
+static void state_load_once(void)
+{
+    if (stateLoaded)
+        return;
+    int b = curBuiltin, sl = curSlot;
+    static MS_SET keep;
+    keep = cur;
+    state_load();
+    cur = keep;
+    curBuiltin = b;
+    curSlot = sl;
 }
 
 static void results_clear(void)
@@ -1752,4 +1768,160 @@ void MultiSWR_Proc(void)
         if (redraw)
             draw_screen(oslMissing);
     }
+}
+
+//=====================================================================
+// 2.4.6 : band sets for other screens (Find Freq.)
+//---------------------------------------------------------------------
+int MS_GetBands(int idx, MS_BANDLIST *bl)
+{
+    static MS_SET t;
+    memset(bl, 0, sizeof(*bl));
+    if (idx >= 0 && idx < NPSETS)
+    {
+        state_load_once();
+        builtin_to(idx, &t);
+    }
+    else if (idx > 100 && idx <= 100 + MS_MAXU)
+    {
+        if (!slot_load(idx - 100, &t))
+            return 0;
+    }
+    else
+        return 0;
+    strcpy(bl->name, t.name);
+    bl->n = t.n > MS_LIST_MAX ? MS_LIST_MAX : t.n;
+    for (int k = 0; k < bl->n; k++)
+    {
+        strcpy(bl->bname[k], t.b[k].name);
+        bl->f0[k] = t.b[k].f0;
+        bl->f1[k] = t.b[k].f1;
+        bl->on[k] = t.b[k].on;
+    }
+    return 1;
+}
+
+int MS_ChooseSet(const char *title, int idx)
+{
+    static MS_SUM sum[MS_MAXU];
+    int ids[NPSETS + MS_MAXU], n = 0, pg = 0;
+    sum_all(sum);
+    for (int i = 0; i < NPSETS; i++)
+        ids[n++] = i;
+    for (int i = 0; i < MS_MAXU; i++)
+        if (sum[i].used)
+            ids[n++] = 101 + i;
+    for (int k = 0; k < n; k++)
+        if (ids[k] == idx)
+            pg = k / 8;
+    int focus = idx;
+    for (;;)
+    {
+        int npg = (n + 7) / 8;
+        char s[40];
+        LCD_FillAll(UI_BG);
+        header(title, "");
+        nhits = 0;
+        if (npg > 1)
+        {
+            sprintf(s, "%d/%d  >", pg + 1, npg);
+            btn(400, 0, 80, 30, s, LCD_RGB(0, 121, 107), 9);
+        }
+        for (int k = 0; k < 8 && pg * 8 + k < n; k++)
+        {
+            int id = ids[pg * 8 + k];
+            int x = 4 + (k % 2) * 238, y = 34 + (k / 2) * 50;
+            const char *nm, *sub;
+            char d[40];
+            LCDColor col;
+            if (id < 100)
+            {
+                nm = pSets[id].name;
+                sub = pSets[id].sub;
+                col = pSets[id].col;
+            }
+            else
+            {
+                MS_SUM *u = &sum[id - 101];
+                nm = u->name;
+                sprintf(d, "my set, %d band%s", u->n, u->n > 1 ? "s" : "");
+                sub = d;
+                col = UI_ACCENT;
+            }
+            LCD_FillRoundRect(LCD_MakePoint(x, y), LCD_MakePoint(x + 233, y + 46), 6, UI_CARD);
+            LCD_RoundRect(LCD_MakePoint(x, y), LCD_MakePoint(x + 233, y + 46), 6, id == focus ? UI_ACCENT : UI_GRID2);
+            if (id == focus)
+                LCD_RoundRect(LCD_MakePoint(x + 1, y + 1), LCD_MakePoint(x + 232, y + 45), 5, UI_ACCENT);
+            LCD_FillRect(LCD_MakePoint(x + 3, y + 7), LCD_MakePoint(x + 6, y + 39), col);
+            FONT_Write(FONT_FRAN, UI_TEXT1, 0, x + 14, y + 5, nm);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, x + 14, y + 25, sub);
+            hit_add(x, y, 234, 47, 1000 + id);
+        }
+        bar_back("Back", 100, 0);
+        btn(330, 237, 150, 35, "Search", UI_OK, 1);
+        int r = ms_wait();
+        if (r == 0)
+            return -1;
+        if (r == 9)
+            pg = (pg + 1) % npg;
+        else if (r == 1 && focus >= 0)
+            return focus;
+        else if (r >= 1000)
+        {
+            if (r - 1000 == focus)
+                return focus;
+            focus = r - 1000;
+        }
+    }
+}
+
+static const uint16_t cbCh[40] = { //kHz - 26000
+    965, 975, 985, 1005, 1015, 1025, 1035, 1055, 1065, 1075, 1085, 1105, 1115, 1125, 1135, 1155,
+    1165, 1175, 1185, 1205, 1215, 1225, 1255, 1235, 1245, 1265, 1275, 1285, 1295, 1305, 1315, 1325,
+    1335, 1345, 1355, 1365, 1375, 1385, 1395, 1405 };
+
+void MS_BandName(uint32_t hz, char *out)
+{
+    out[0] = 0;
+    //channels first
+    if (hz >= 26960000 && hz <= 27410000)
+        for (int k = 0; k < 40; k++)
+        {
+            int32_t d = (int32_t)hz - (int32_t)(26000000 + cbCh[k] * 1000);
+            if (d > -4000 && d < 4000)
+            {
+                sprintf(out, "CB  ch %d", k + 1);
+                return;
+            }
+        }
+    if (hz >= 446000000 && hz <= 446200000)
+    {
+        int c = (int)(((int64_t)hz - 446006250 + 6250) / 12500) + 1;
+        if (c >= 1 && c <= 16)
+            sprintf(out, "PMR446  ch %d", c);
+        else
+            strcpy(out, "PMR446");
+        return;
+    }
+    if (hz >= 433062500 && hz <= 434787500)
+    {
+        int c = (int)(((int64_t)hz - 433075000 + 12500) / 25000) + 1;
+        if (c >= 1 && c <= 69)
+        {
+            sprintf(out, "LPD433  ch %d", c);
+            return;
+        }
+    }
+    //narrowest built-in band that contains hz
+    uint32_t best = 0xFFFFFFFF;
+    for (int i = 0; i < NPSETS; i++)
+        for (int k = 0; k < pSets[i].n; k++)
+        {
+            const MS_PBAND *b = &pSets[i].b[k];
+            if (hz >= b->f0 && hz <= b->f1 && b->f1 - b->f0 < best)
+            {
+                best = b->f1 - b->f0;
+                strcpy(out, b->name);
+            }
+        }
 }

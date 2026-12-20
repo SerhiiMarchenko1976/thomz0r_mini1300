@@ -1,26 +1,22 @@
 # Find Freq. : trouver une fréquence
-L'analyseur fait récepteur : il cherche le plus fort signal qui arrive sur sa prise RF
-et affiche sa fréquence (F), sa tension (U) et sa puissance (P, en dBm).
-Par exemple un oscillateur, un quartz dans un montage, un petit émetteur à travers un atténuateur.
+L'analyseur fait récepteur : il trouve le plus fort signal sur sa prise RF et affiche sa fréquence, la bande ou le canal (CB, PMR446, LPD433...) et son niveau.
+Par exemple un talkie à quelques mètres, un oscillateur, un quartz dans un montage.
 
-## Les recherches (boutons de gauche, cadre rouge = en cours)
-- Full Scale : toute la HF, de 0,5 à 30 MHz. Pas au-dessus.
-- Ham Bands : les 8 bandes amateur HF ; garde le plus fort signal.
-- One Band : seulement la plage affichée en haut de l'écran (3,5 - 3,9 MHz au départ).
+## Trois recherches (à gauche, toucher = chercher)
+- My range : la plage écrite dessous. Set range la change (VHF et UHF aussi).
+- Band set : toutes les bandes d'un jeu de Multi SWR (PMR / LPD, HAM VHF / UHF, CB, vos jeux...). Garde le signal le plus fort.
+- All HF : de 0,5 à 30 MHz.
 
-## Les boutons du bas
-- Frequency : choisit la plage de One Band et de Spectrum (début ou centre, et largeur).
-- Auto : répète One Band ou Spectrum chaque seconde. Toucher l'écran pour arrêter.
-- Spectrum : dessine le spectre de la plage au lieu d'un seul chiffre. Home pour revenir.
-- Test : allume le signal 3,5 MHz de l'analyseur lui-même, pour vérifier que la recherche marche.
-
-## Exemple
-Appuyer sur Test, puis One Band : le résultat doit être environ F: 3500 kHz. Test à nouveau pour l'arrêter.
-
+## Boutons du bas
+- Set range : début (ou centre) et largeur de My range.
+- Repeat : recommence chaque seconde. Toucher l'écran pour arrêter.
+- Show spectrum : dessine la plage en courbe, le pic est marqué. Show number revient au chiffre.
+- Self-test : l'analyseur s'envoie un signal à 3,5 MHz. All HF doit alors trouver environ 3,500 MHz.
+---
 ## Limites
-- Sous environ -40 dBm, l'écran affiche « No signal found ».
-- U et P sont approximatifs, non étalonnés : pour comparer, pas pour mesurer.
-- Jusqu'à 30 MHz pour Full Scale et Ham Bands ; One Band et Spectrum suivent la plage choisie.
+- Sous environ -40 dBm : No signal found.
+- Le niveau n'est pas étalonné : pour comparer, pas pour mesurer.
+- Au-dessus d'environ 200 MHz, l'analyseur est moins sensible et peut parfois afficher une fréquence fausse.
 
 ## Attention
-Le niveau d'entrée doit rester très faible : mettre un bon atténuateur. Ne jamais brancher un émetteur directement.
+Ne jamais brancher un émetteur directement, même 0,5 W : antennes à distance, ou un fort atténuateur.

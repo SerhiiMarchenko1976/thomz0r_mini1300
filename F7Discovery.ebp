@@ -683,6 +683,7 @@
 		<Unit filename="Src\analyzer\window\multiswr.c">
 			<Option compilerVar="CC" />
 		</Unit>
+		<Unit filename="Src\analyzer\window\multiswr.h" />
 		<Unit filename="Src\analyzer\window\oslcal.c">
 			<Option compilerVar="CC" />
 		</Unit>

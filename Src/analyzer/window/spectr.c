@@ -34,6 +34,11 @@
 #include "sdram_heap.h"
 #include "uitheme.h" //2.3 (maquette)
 #include "help.h" //2.3
+#include "multiswr.h" //2.4.6
+
+extern void Beep(int duration);
+extern uint32_t HAL_GetTick(void);
+extern volatile uint32_t autosleep_timer;
 
 extern int16_t audioBuf[(NSAMPLES + NDUMMY) * 2];
 extern void GEN_SetLOFreq(uint32_t frqu1);
@@ -131,314 +136,345 @@ static int counter;
 static unsigned long fx;
 static int binx, found;
 
-void    FX_ShowResult (void){
-char string1[40];
-float   PowerMax, powermw, powerdb;
-unsigned long testFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
-
-
-        LCD_BeginFrame(); // 2.1 : double tampon
-        PowerMax=Maxmag*5.0f;
-        if(fx>fmaxSIhz)   PowerMax*=1.5;
-    if((found==1)&&(PowerMax>164.0)){ // trigger value: ~ 2.2mV <=>      -40 dBm: 164
-                                        // trigger value: ~ 0.7mV <=>   -50 dBm: 51.4
-                                        // trigger value: 0.5 mV        -53 dBm  36.7
-                                        // trigger value: ~ 0.224mV <=> -60 dBm: 16.4
-
-        testFreq=fx-(int)(float)(binx*93.75f);
-        if(PowerMax>500.0)
-            PowerMax=PowerMax*0.0149f-0.5587f;// must be better calibrated !!
-        else
-            PowerMax=PowerMax*0.0137f-0.0462f;// mV
-        powermw=PowerMax*PowerMax/50000.0f;
-        powerdb=10.0*log10f(powermw);
-        if(auto1==0)
-            LCD_FillRect((LCDPoint){132 ,100},(LCDPoint){479,160},BackGrColor);
-        if(testFreq>100000000ul)
-            sprintf(string1,"U: %.1f mV, F: %.3f MHz     ", PowerMax, (float)(testFreq+500)/1000000);
-        else
-            sprintf(string1,"U: %.1f mV, F: %.1f kHz     ", PowerMax, (float)(testFreq)/1000);
-        FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 132, 100, string1);
-        if(powermw>1.0f)
-        sprintf(string1,"P: %.3f mW = %.1f dBm  ", powermw, powerdb);
-        else sprintf(string1,"P: %.3f uW = %.0f dBm    ", powermw*1000, powerdb);
-        FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 132, 160, string1);
-    }
-    else{
-        LCD_FillRect((LCDPoint){132 ,100},(LCDPoint){479,190},BackGrColor);
-        FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 150, 160, "No signal found");
-    }
-    LCD_EndFrame();
-}
-
-void SetUpperLower(void){
-    if(span>15) span=15;
-    if(span>=5){
-        if(CFG_GetParam(CFG_PARAM_PAN_CENTER_F)==0){
-            lower=f1 *1000;
-            upper=(f1 + BSVALUES[span])*1000;
-        }
-        else{
-            upper=(f1 + BSVALUES[span] / 2)*1000;
-            lower=(f1 - BSVALUES[span] / 2)*1000;
-        }
-    }
-    else {
-        lower=f1*1000;
-        upper=(f1 + BSVALUES[span])*1000;
-    }
-}
-
-//2.4.2 : plage de One Band / Spectrum et ligne d'indication, toujours visibles
-static void DrawRange(void)
-{
-    char str[64];
-    unsigned long lo = lower, hi = upper;
-    SetUpperLower();
-    sprintf(str, "One Band / Spectrum: %.3f - %.3f MHz", lower / 1e6f, upper / 1e6f);
-    lower = lo; upper = hi;
-    LCD_FillRect(LCD_MakePoint(132, 60), LCD_MakePoint(479, 92), BackGrColor);
-    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 132, 62, str);
-    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 132, 78, "Signal on the RF socket, > -40 dBm (attenuator!)");
-    LCD_FillRect(LCD_MakePoint(0, 202), LCD_MakePoint(479, 230), BackGrColor);
-    FONT_Write(FONT_FRAN, UI_TEXT2, BackGrColor, 6, 206,
-               "Full Scale: 0.5-30 MHz   Ham Bands: 8 HF bands   One Band: range above");
-}
-
-int OneBandExec(void){
-int res;
-    found=0;
-    Maxmag=0.5;
-    res=SpectrumExec(0);
-    if (res>=2) {
-        if(fx>100000000ul){
-            upper=fx+20000ul;
-            lower=fx-20000ul;
-            res=SpectrumExec(0);// fine tuning
-        }
-        if(res==-1) return found;
-        found=1;
-        FX_ShowResult();
-        FreqFound=1;//
-    }
-    else   {
-        LCD_FillRect((LCDPoint){132 ,100},(LCDPoint){479,190},BackGrColor);
-        if(res==-1) return -1; // touch interrupt
-    }
-    return 0;
-}
-
-int ScanFull(void){
-int k, res;
-unsigned long fx1;
-int binx1;
-    LCD_FillRect((LCDPoint){132 ,100},(LCDPoint){479,190},BackGrColor);
-
-    found=0;
-    Maxmag=0.005;
-    FreqFound=0;
-
-    upper=30000000ul;
-    lower=500000ul;
-    res=SpectrumExec(0);// coarse tuning
-    if(res>=2) {
-        upper=fx+100000ul;
-        lower=fx-100000ul;
-        res=SpectrumExec(0);// fine tuning
-    }
-    if(res==-1) return found;
-    found=1;
-    FX_ShowResult();//show result
-    FreqFound=1;
-    return found;
-}
-
-void Full(void){
-
-    if(sScan_Meas==1) return;
-    while(TOUCH_IsPressed());
-    Sleep(100);
-    if(selector==3) selector=0;
-    else    {
-        selector=3;
-        LCD_Rectangle((LCDPoint){2,60},(LCDPoint){122,96}, 0xffff0000);// red (active)
-        LCD_Rectangle((LCDPoint){3,61},(LCDPoint){121,95}, 0xffff0000);// red (active)
-        LCD_Rectangle((LCDPoint){2,160},(LCDPoint){122,196}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){3,161},(LCDPoint){121,195}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){2,110},(LCDPoint){122,146}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){3,109},(LCDPoint){121,145}, 0xffffffff);//white
-        ScanFull();
-    }
-    selector=0;
-    LCD_Rectangle((LCDPoint){2,60},(LCDPoint){122,96}, 0xffffffff);//white
-    LCD_Rectangle((LCDPoint){3,61},(LCDPoint){121,95}, 0xffffffff);//white
-}
-
-int OneBand(void){
-int band, ret;
-
-    if(sScan_Meas==1) return 0;
-    LCD_FillRect((LCDPoint){132 ,100},(LCDPoint){479,190},BackGrColor);
-    FreqFound=0;
-    cycl3=49;
-    while(TOUCH_IsPressed());
-    Sleep(100);
-    if(selector==1) selector=0;
-    else{
-        selector=1;
-        LCD_Rectangle((LCDPoint){2,160},(LCDPoint){122,196}, 0xffff0000);// red (active)
-        LCD_Rectangle((LCDPoint){3,161},(LCDPoint){121,195}, 0xffff0000);// red (active)
-        LCD_Rectangle((LCDPoint){2,60},(LCDPoint){122,96}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){3,61},(LCDPoint){121,95}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){2,110},(LCDPoint){122,146}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){3,109},(LCDPoint){121,145}, 0xffffffff);//white
-        SetUpperLower();
-        if(auto1==0)
-            ret=OneBandExec();
-        else{
-            while (ret>=0){
-                ret=OneBandExec();
-                cycl3=0;
-                while(++cycl3<50){
-                    if(TOUCH_IsPressed()) ret=-1;
-                    Sleep(20);
-                }
-                cycl3=0;
-            }
-        }
-    }
-    selector=0;
-    LCD_Rectangle((LCDPoint){2,160},(LCDPoint){122,196}, 0xffffffff);//white
-    LCD_Rectangle((LCDPoint){3,161},(LCDPoint){121,195}, 0xffffffff);//white
-    if(ret==-1){
-
-    }
-    return ret;
-}
-
-static void HamBandsExec(void){
-int k, ret;
-unsigned long fx1;
-int binx1;
-float Maxmag1;
-
-    Maxmag1=0.5;
-    found=0;
-    Maxmag=0.5;
-    if(AreaSelected==1){// HF
-        for(k=0;k<=7;k++){
-            upper=GetUpper(k);
-            lower=GetLower(k);
-            ret=SpectrumExec(0);
-            if(ret>=2){
-                if(Maxmag>1.1f*Maxmag1){
-                   Maxmag1=Maxmag;
-                   fx1=fx;
-                   binx1=binx;
-                   found=1;
-                }
-            }
-            else if (ret==-1) {
-                ret=-2;
-                break;
-            }
-        }
-        if(ret==-2) return;
-        Maxmag=Maxmag1;
-        fx=fx1;
-        binx=binx1;
-        FX_ShowResult();//show result
-        FreqFound=1;
-        return;
-    }
-}
-
-void HamBands(void){
-    if(sScan_Meas==1) return;
-    LCD_FillRect((LCDPoint){132 ,100},(LCDPoint){479,190},BackGrColor);
-    FreqFound=0;
-    while(TOUCH_IsPressed());
-    Sleep(100);
-    if(selector==2) selector=0;
-    else{
-        selector=2;
-        LCD_Rectangle((LCDPoint){2,110},(LCDPoint){122,146}, 0xffff0000);// red (active)
-        LCD_Rectangle((LCDPoint){3,109},(LCDPoint){121,145}, 0xffff0000);// red (active)
-        LCD_Rectangle((LCDPoint){2,60},(LCDPoint){122,96}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){3,61},(LCDPoint){121,95}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){2,160},(LCDPoint){122,196}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){3,161},(LCDPoint){121,195}, 0xffffffff);//white
-        HamBandsExec();
-    }
-    selector=0;
-    LCD_Rectangle((LCDPoint){2,110},(LCDPoint){122,146}, 0xffffffff);//white
-    LCD_Rectangle((LCDPoint){3,109},(LCDPoint){121,145}, 0xffffffff);//white
-
-}
-
-
-void SCExit(void){
-    if(sScan_Meas==1)
-        sRepaint=1;
-    else
-        sExit=1;
-}
-
-void freq(void){
-int band;
-    while(TOUCH_IsPressed());
-    Sleep(100);
-    if(span>15) span=15;// (max. 4 MHz)
-    PanFreqWindow(&f1, &span);
-   // if(selector==1){//  "One Band"
-        if(span>=5){
-            upper=(f1 + BSVALUES[span] / 2)*1000;
-            lower=(f1 - BSVALUES[span] / 2)*1000;
-        }
-        else {
-            lower=f1*1000;
-            upper=(f1 + BSVALUES[span])*1000;
-
-       /* else if(span!=100){
-            band=GetBandNr(f1*1000);
-            if(band!=-1){
-               upper=GetUpper(band);
-               lower=GetLower(band);
-            }
-            else{
-                upper=(f1 + BSVALUES[span] / 2)*1000;
-                lower=(f1 - BSVALUES[span] / 2)*1000;
-            }*/
-
-        }
-       // OneBandExec();
-
-    AreaSelected=1;
-    sRepaint=1; //2.4.2 : redessine l'écran (le choix de fréquence l'a recouvert) avec la nouvelle plage
-}
-static int test;
-
-void Test(void){
-    while(TOUCH_IsPressed());
-    Sleep(100);
-    if(test==0){
-        test=1;
-        GEN_SetF0Freq(3500000ul);// **** 3500 kHz ****
-        LCD_Rectangle((LCDPoint){290,234},(LCDPoint){348,270}, 0xffff0000);//red
-        LCD_Rectangle((LCDPoint){291,233},(LCDPoint){347,269}, 0xffff0000);//red
-    }
-    else {
-        test=0;
-        GEN_SetF0Freq(0);
-        LCD_Rectangle((LCDPoint){290,234},(LCDPoint){348,270}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){291,233},(LCDPoint){347,269}, 0xffffffff);//white
-    }
-}
-
 static const int dBs[]={10,0,-10,-20,-30,-40,-50,-60,-70};
 //static uint32_t color;// for testing purposes
 static float signal;
 static int breaker;
+
+//=====================================================================
+// 2.4.6 : Find Freq. screen redone. Three searches (My range, Band set = sets of Multi SWR,
+// All HF), result with the band / channel, level bar; Set range, Repeat, Show spectrum,
+// Self-test. The search itself (SpectrumExec) is unchanged.
+//---------------------------------------------------------------------
+#define FF_MYRANGE  0
+#define FF_BANDSET  1
+#define FF_ALLHF    2
+#define C_FIND      LCD_RGB(76, 175, 80)
+#define C_SEL       LCD_RGB(94, 53, 177)
+
+static int ffMode = FF_MYRANGE;
+static int ffSet = 4;                 //PMR / LPD
+static int ffRepeat, ffTest, ffSpectrum;
+static unsigned long rLo = 3500000ul, rHi = 3900000ul;  //My range, Hz
+static int ffBand, ffNBands;          //progress of a band set search
+static const char *ffWhat = "";       //name of the band being searched
+static uint32_t ffLastProg;
+static MS_BANDLIST ffList;
+
+typedef struct { int x, y, w, h, id; } FF_HIT;
+static FF_HIT ffHits[16];
+static int ffNHits;
+
+static void ff_hit(int x, int y, int w, int h, int id)
+{
+    if (ffNHits < 16)
+        ffHits[ffNHits++] = (FF_HIT){ x, y, w, h, id };
+}
+
+static int ff_hit_test(LCDPoint p)
+{
+    for (int i = ffNHits - 1; i >= 0; i--)
+        if ((int)p.x >= ffHits[i].x && (int)p.x < ffHits[i].x + ffHits[i].w &&
+            (int)p.y >= ffHits[i].y && (int)p.y < ffHits[i].y + ffHits[i].h)
+            return ffHits[i].id;
+    return -1;
+}
+
+static void ff_text_c(FONTS f, LCDColor c, int x0, int x1, int y, const char *s)
+{
+    FONT_Write(f, c, 0, (x0 + x1 + 1) / 2 - FONT_GetStrPixelWidth(f, s) / 2, y, s);
+}
+
+static void ff_btn(int n, const char *label, LCDColor fill, int id)
+{
+    int x = 80 + n * 100;
+    LCD_FillRect(LCD_MakePoint(x, 237), LCD_MakePoint(x + 99, 271), UI_BG);
+    UI_FamilyFace(x + 2, 239, x + 97, 269, fill);
+    ff_text_c(FONT_FRAN, UI_TEXT1, x, x + 99, 246, label);
+    ff_hit(x, 237, 100, 35, id);
+}
+
+static void fmt_hz(char *s, unsigned long hz)
+{   //MHz, 3 decimals
+    sprintf(s, "%lu.%03lu", hz / 1000000ul, (hz / 1000ul) % 1000ul);
+}
+
+static void ff_header(void)
+{
+    LCD_FillRect(LCD_MakePoint(0, 0), LCD_MakePoint(479, 29), UI_BAR);
+    LCD_FillRect(LCD_MakePoint(0, 0), LCD_MakePoint(3, 29), C_FIND);
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 10, 7, "Find Freq.");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 100, 7, "strongest signal on the RF socket");
+}
+
+static void ff_modes(void)
+{
+    char a[24], b[24], s[64];
+    for (int i = 0; i < 3; i++)
+    {
+        int y = 36 + i * 62, on = (i == ffMode);
+        const char *t, *sub;
+        if (i == FF_MYRANGE)
+        {
+            fmt_hz(a, rLo);
+            fmt_hz(b, rHi);
+            sprintf(s, "%s - %s", a, b);
+            t = "My range";
+            sub = s;
+        }
+        else if (i == FF_BANDSET)
+        {
+            t = "Band set  >";
+            sub = MS_GetBands(ffSet, &ffList) ? ffList.name : "(choose)";
+        }
+        else
+        {
+            t = "All HF";
+            sub = "0.5 - 30 MHz";
+        }
+        LCD_FillRect(LCD_MakePoint(4, y), LCD_MakePoint(156, y + 56), UI_BG);
+        LCD_FillRoundRect(LCD_MakePoint(4, y), LCD_MakePoint(156, y + 56), 6, on ? C_SEL : UI_CARD);
+        LCD_RoundRect(LCD_MakePoint(4, y), LCD_MakePoint(156, y + 56), 6, on ? UI_TEXT1 : UI_GRID2);
+        FONT_Write(FONT_FRAN, UI_TEXT1, 0, 12, y + 6, t);
+        FONT_Write(FONT_FRAN, on ? UI_TEXT1 : UI_TEXT2, 0, 12, y + 30, sub);
+        ff_hit(4, y, 153, 57, 10 + i);
+    }
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, 6, 222, "Tap = search");
+}
+
+static void ff_bar(void)
+{
+    int n = 0; //forget the old bar buttons
+    for (int i = 0; i < ffNHits; i++)
+        if (ffHits[i].y < 237)
+            ffHits[n++] = ffHits[i];
+    ffNHits = n;
+    LCD_FillRect(LCD_MakePoint(0, 237), LCD_MakePoint(479, 271), UI_BG);
+    UI_HomeButton(0, 237, 79, 271);
+    ff_hit(0, 237, 48, 35, 0);
+    ff_btn(0, "Set range", C_SEL, 1);
+    ff_btn(1, ffRepeat ? "Repeat: on" : "Repeat", ffRepeat ? UI_OK : UI_BTN, 2);
+    ff_btn(2, ffSpectrum ? "Show number" : "Show spectrum", LCD_RGB(0, 121, 107), 3);
+    ff_btn(3, ffTest ? "Self-test: on" : "Self-test", ffTest ? UI_EXIT : UI_BTN, 4);
+}
+
+static void ff_panel(void)
+{
+    LCD_FillRoundRect(LCD_MakePoint(164, 36), LCD_MakePoint(474, 228), 8, UI_CARD);
+}
+
+static void ff_hint(void)
+{
+    ff_panel();
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 50, "Choose a search on the left.");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 74, "Signal above about -40 dBm on the RF socket.");
+    FONT_Write(FONT_FRAN, UI_WARN, 0, 178, 98, "Never connect a transmitter directly:");
+    FONT_Write(FONT_FRAN, UI_WARN, 0, 178, 116, "use antennas at a distance, or an attenuator.");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 150, "Self-test: the analyzer sends itself 3.5 MHz.");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 168, "Then All HF should find about 3.500 MHz.");
+}
+
+static void ff_draw(void)
+{
+    LCD_FillAll(BackGrColor);
+    ffNHits = 0;
+    ff_header();
+    ff_modes();
+    ff_bar();
+}
+
+//Called by SpectrumExec(0) during a search
+static void FF_Progress(unsigned long f)
+{
+    uint32_t t = HAL_GetTick();
+    if (t - ffLastProg < 150)
+        return;
+    ffLastProg = t;
+    char a[20], s[48];
+    float span = (float)(upper - lower) + 36000.f;
+    float p = span > 0 ? ((float)(upper + 18000) - (float)f) / span : 0;
+    if (p < 0) p = 0;
+    if (p > 1) p = 1;
+    if (ffNBands > 1)
+        p = (ffBand + p) / ffNBands;
+    LCD_BeginFrame();
+    ff_panel();
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 46, "Searching...");
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, 68, ffWhat);
+    fmt_hz(a, f);
+    sprintf(s, "%s MHz", a);
+    FONT_Write(FONT_FRANBIG, UI_TEXT1, 0, 178, 90, s);
+    LCD_FillRoundRect(LCD_MakePoint(178, 140), LCD_MakePoint(460, 152), 4, LCD_RGB(40, 44, 56));
+    if (p > 0.02f)
+        LCD_FillRoundRect(LCD_MakePoint(178, 140), LCD_MakePoint(178 + (int)(282 * p), 152), 4, UI_ACCENT);
+    if (ffNBands > 1)
+    {
+        sprintf(s, "band %d of %d", ffBand + 1, ffNBands);
+        FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 160, s);
+    }
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 200, "Touch the screen to stop");
+    LCD_EndFrame();
+}
+
+//Level of the found signal, dBm (not calibrated), and voltage in mV. 0 if below the trigger
+static int ff_level(float mag, unsigned long f, float *mv, float *dbm)
+{
+    unsigned long fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
+    float pm = mag * 5.0f;
+    if (f > fmaxSIhz)
+        pm *= 1.5f;
+    if (pm <= 164.0f) //~ -40 dBm
+        return 0;
+    if (pm > 500.0f)
+        pm = pm * 0.0149f - 0.5587f;
+    else
+        pm = pm * 0.0137f - 0.0462f;
+    *mv = pm;
+    *dbm = 10.0f * log10f(pm * pm / 50000.0f);
+    return 1;
+}
+
+static void ff_result(int ok, unsigned long fsig, float mag)
+{
+    char s[48], a[24];
+    float mv, dbm;
+    LCD_BeginFrame();
+    ff_panel();
+    if (!ok || !ff_level(mag, fsig, &mv, &dbm))
+    {
+        FONT_Write(FONT_FRANBIG, UI_TEXT2, 0, 178, 60, "No signal found");
+        FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 110, "Nothing above about -40 dBm here.");
+        FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 130, "Transmit closer, or check the range.");
+        LCD_EndFrame();
+        return;
+    }
+    FONT_Write(FONT_FRAN, UI_GOOD, 0, 178, 42, "Found");
+    fmt_hz(a, fsig);
+    FONT_Write(FONT_FRANBIG, UI_TEXT1, 0, 178, 62, a);
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 182 + FONT_GetStrPixelWidth(FONT_FRANBIG, a), 76, "MHz");
+    MS_BandName(fsig, s);
+    if (s[0])
+        FONT_Write(FONT_FRANBIG, UI_ACCENT, 0, 178, 104, s);
+    if (mv >= 1000.f)
+        sprintf(s, "P %.0f dBm     U %.2f V", dbm, mv / 1000.f);
+    else
+        sprintf(s, "P %.0f dBm     U %.1f mV", dbm, mv);
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, 144, s);
+    float p = (dbm + 60.f) / 60.f;
+    if (p < 0.02f) p = 0.02f;
+    if (p > 1.f) p = 1.f;
+    LCD_FillRoundRect(LCD_MakePoint(178, 168), LCD_MakePoint(460, 180), 4, LCD_RGB(40, 44, 56));
+    LCD_FillRoundRect(LCD_MakePoint(178, 168), LCD_MakePoint(178 + (int)(282 * p), 180), 4, dbm > -10.f ? UI_BAD : UI_WARN);
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 184, "-60       -40       -20        0 dBm");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 206, "Level not calibrated: to compare only");
+    LCD_EndFrame();
+}
+
+//Search between lo and hi (Hz). Returns -1 if stopped by a touch, 1 if a peak, 0 if none.
+//*fs = frequency of the peak, *mag = its magnitude
+static int ff_search(unsigned long lo, unsigned long hi, unsigned long *fs, float *mag)
+{
+    lower = lo;
+    upper = hi;
+    Maxmag = 0.5;
+    int res = SpectrumExec(0);
+    if (res == -1)
+        return -1;
+    if (res < 2)
+        return 0;
+    if (fx > 100000000ul || hi - lo > 300000ul)
+    {   //fine search around the peak (as the old One Band / Full Scale)
+        unsigned long w = fx > 100000000ul ? 20000ul : 100000ul;
+        lower = fx > w ? fx - w : 0;
+        upper = fx + w;
+        res = SpectrumExec(0);
+        if (res == -1)
+            return -1;
+    }
+    *fs = fx - (unsigned long)(binx * 93.75f);
+    *mag = Maxmag;
+    return 1;
+}
+
+//Runs the search of the current mode. -1 if stopped
+static int ff_run(void)
+{
+    unsigned long fbest = 0, f;
+    float mbest = 0, m;
+    int any = 0, r;
+    ffLastProg = 0;
+    if (ffMode == FF_BANDSET)
+    {
+        if (!MS_GetBands(ffSet, &ffList))
+            return 0;
+        int idx[MS_LIST_MAX], n = 0;
+        unsigned long fmx = CFG_GetParam(CFG_PARAM_BAND_FMAX);
+        for (int k = 0; k < ffList.n; k++)
+            if (ffList.on[k] && ffList.f1[k] >= 500000ul && (!fmx || ffList.f0[k] <= fmx))
+                idx[n++] = k;
+        ffNBands = n;
+        for (ffBand = 0; ffBand < n; ffBand++)
+        {
+            int k = idx[ffBand];
+            unsigned long lo = ffList.f0[k], hi = ffList.f1[k];
+            if (hi - lo < 20000ul)
+            {   //a channel : search a little around it
+                unsigned long c = (lo + hi) / 2;
+                lo = c - 10000ul;
+                hi = c + 10000ul;
+            }
+            ffWhat = ffList.bname[k];
+            r = ff_search(lo, hi, &f, &m);
+            if (r < 0)
+                return -1;
+            if (r > 0 && m > 1.1f * mbest)
+            {
+                mbest = m;
+                fbest = f;
+                any = 1;
+            }
+        }
+    }
+    else
+    {
+        ffNBands = 1;
+        ffBand = 0;
+        ffWhat = ffMode == FF_ALLHF ? "All HF" : "My range";
+        r = ffMode == FF_ALLHF ? ff_search(500000ul, 30000000ul, &fbest, &mbest) : ff_search(rLo, rHi, &fbest, &mbest);
+        if (r < 0)
+            return -1;
+        any = r > 0;
+    }
+    ff_result(any, fbest, mbest);
+    return any;
+}
+
+static void ff_set_range(void)
+{
+    if (span > 15)
+        span = 15;
+    PanFreqWindow(&f1, &span);
+    if (CFG_GetParam(CFG_PARAM_PAN_CENTER_F) && span >= 5)
+    {
+        rHi = (f1 + BSVALUES[span] / 2) * 1000ul;
+        rLo = (f1 - BSVALUES[span] / 2) * 1000ul;
+    }
+    else
+    {
+        rLo = f1 * 1000ul;
+        rHi = (f1 + BSVALUES[span]) * 1000ul;
+    }
+    if (rLo < 100000ul)
+        rLo = 100000ul;
+    ffMode = FF_MYRANGE;
+}
+
+static void ff_set_test(int on)
+{
+    ffTest = on;
+    GEN_SetF0Freq(on ? 3500000ul : 0);
+}
+
 
 int Delta(int binMax0, int binMax1, int binMax2){
     breaker=0;
@@ -681,8 +717,7 @@ unsigned long MaxiFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
                 k++;
                 if(k>20){
                     k=0;
-                    sprintf(f,"F: %d kHz     ",  (int)actFreq/1000);
-                    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 132, 100, f);
+                    FF_Progress(actFreq); //2.4.6
                 }
             }
             actFreq-=17500ul;
@@ -738,8 +773,7 @@ unsigned long MaxiFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
                 k++;
                 if(k>20){
                     k=0;
-                    sprintf(f,"F: %d kHz     ",  (int)actFreq/1000);
-                    FONT_Write(FONT_FRANBIG, TextColor, BackGrColor, 132, 100, f);
+                    FF_Progress(actFreq); //2.4.6
                 }
             }
             actFreq-=52500;
@@ -802,147 +836,153 @@ unsigned long MaxiFreq, fmaxSIhz = CFG_GetParam(CFG_PARAM_SI5351_MAX_FREQ);
 }
 
 
-void Spectrum(void){
-int band;
-
-    while(TOUCH_IsPressed());
-    Sleep(100);
-    SetUpperLower();
-    sScan_Meas=1;
-    LCD_Rectangle((LCDPoint){352,234},(LCDPoint){478,270}, 0xffff0000);//red
-    LCD_Rectangle((LCDPoint){351,233},(LCDPoint){477,269}, 0xffff0000);//red
-    selector=4;
-    LCD_FillRect(LCD_MakePoint(0 , 0), LCD_MakePoint(479 , 232), BackGrColor);
-    breaker=0;
-    if(auto1==0)
-        SpectrumExec(1);
-    else {
-        for(;;){
-            cycl3++;
-            Sleep(20);
-            if(cycl3%10==0)
-                if(TOUCH_IsPressed()) break;
-            if(cycl3>=50){// 20 * 50 ms = 1s
-                cycl3=0;
-                SpectrumExec(1);
-            }
-        }
+//Spectrum of My range (or of the band set's first band), drawn by SpectrumExec(1)
+static int ff_spectrum_once(void)
+{
+    if (ffMode == FF_BANDSET && MS_GetBands(ffSet, &ffList) && ffList.n)
+    {
+        lower = ffList.f0[0];
+        upper = ffList.f1[0];
     }
-    auto1=0;
- //   sScan_Meas=0;
-    LCD_Rectangle((LCDPoint){352,234},(LCDPoint){478,270}, 0xffffffff);//white
-    LCD_Rectangle((LCDPoint){351,233},(LCDPoint){477,269}, 0xffffffff);
+    else if (ffMode == FF_ALLHF)
+    {
+        lower = 500000ul;
+        upper = 30000000ul;
+    }
+    else
+    {
+        lower = rLo;
+        upper = rHi;
+    }
+    for (span = 0; span < 15 && BSVALUES[span] * 1000ul < upper - lower; span++)
+        ;
+    LCD_FillRect(LCD_MakePoint(0, 0), LCD_MakePoint(479, 232), BackGrColor);
+    breaker = 0;
+    return SpectrumExec(1);
 }
-
-void Auto(void){
-    while(TOUCH_IsPressed());
-    Sleep(100);
-    if(auto1==0){
-        auto1=1;
-        LCD_Rectangle((LCDPoint){80,234},(LCDPoint){150,270}, 0xffff0000);// red (active)
-        LCD_Rectangle((LCDPoint){81,235},(LCDPoint){149,269}, 0xffff0000);// red (active)
-    }
-    else {
-        auto1=0;
-        LCD_Rectangle((LCDPoint){80,234},(LCDPoint){150,270}, 0xffffffff);//white
-        LCD_Rectangle((LCDPoint){81,235},(LCDPoint){149,269}, 0xffffffff);//white
-    }
-}
-
-static const TEXTBOX_t tb_Scan[] = {
-    (TEXTBOX_t){ .x0 = 2, .y0 = 60, .text = "Full Scale", .font = FONT_FRANBIG, .width = 120, .height = FieldH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))Full, .cbparam = 1, .next = (void*)&tb_Scan[1] },
-    (TEXTBOX_t){ .x0 = 2, .y0 = 110, .text = "Ham Bands", .font = FONT_FRANBIG, .width = 120, .height = FieldH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))HamBands, .cbparam = 1,  .next = (void*)&tb_Scan[2] },
-    (TEXTBOX_t){ .x0 = 2, .y0 = 234, .text = "Home", .font = FONT_FRANBIG, .width = 70, .height = FieldH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_RED, .cb = (void(*)(void))SCExit, .cbparam = 1, .next =(void*)&tb_Scan[3] },
-    (TEXTBOX_t){ .x0 = 80, .y0 = 234, .text = "Auto", .font = FONT_FRANBIG, .width = 70, .height = FieldH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))Auto, .cbparam = 1, .next =(void*)&tb_Scan[4]},
-    (TEXTBOX_t){ .x0 = 160, .y0 = 234, .text = "Frequency", .font = FONT_FRANBIG, .width = 120, .height = FieldH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))freq, .cbparam = 1, .next =(void*)&tb_Scan[5]},
-    (TEXTBOX_t){ .x0 = 2, .y0 = 160, .text = "One Band", .font = FONT_FRANBIG, .width = 120, .height = FieldH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))OneBand, .cbparam = 1, .next =(void*)&tb_Scan[6]},
-    (TEXTBOX_t){ .x0 = 290, .y0 = 234, .text = "Test", .font = FONT_FRANBIG, .width = 58, .height = FieldH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))Test, .cbparam = 1, .next =(void*)&tb_Scan[7]},
-    (TEXTBOX_t){ .x0 = 352, .y0 = 234, .text = "Spectrum", .font = FONT_FRANBIG, .width = 126, .height = FieldH, .center = 1,
-                 .border = 1, .fgcolor = LCD_WHITE, .bgcolor = LCD_BLACK, .cb = (void(*)(void))Spectrum, .cbparam = 1,},
-
-};
-
-
 
 void SPECTR_FindFreq(void)
 {
-    TEXTBOX_CTX_t fctx;
-    int cycl1;
-
-    AreaSelected=1;
-
-    //append by KD8CEC
-    rfft_mags = (float *)SDRH_malloc(sizeof(float) * NSAMPLES/2);
-
-    upper=3900000ul;
-    lower=3500000ul;
-    span=7;
-    selector=0;
-    if(CFG_GetParam(CFG_PARAM_PAN_CENTER_F)==0)
-        f1=3500;
-    else  f1=3700;
-    GEN_Init();// fOsc, fLO off
+    LCDPoint p;
+    rfft_mags = (float *)SDRH_malloc(sizeof(float) * NSAMPLES / 2);
+    if (f1 == 0)
+    {
+        span = 7;
+        f1 = CFG_GetParam(CFG_PARAM_PAN_CENTER_F) == 0 ? 3500 : 3700;
+    }
+    GEN_Init();
     SetColours();
-Repaint:
-    GEN_SetF0Freq(0);// switch to off
-    sScan_Meas=0;
-    sRepaint=0;
-    test=0;
-    cycl1=0;
-    counter=0;
-    auto1=0;
-    sExit=0;
-    FreqFound=0;
-    LCD_FillAll(BackGrColor);
-    UI_Header("Find frequency scan mode", UI_C_FIND, 479); //2.3 (maquette) : bandeau de titre
-    Sleep(600);
-
-    TEXTBOX_InitContext(&fctx);
-    TEXTBOX_Append(&fctx, (TEXTBOX_t*)tb_Scan); //Append the very first element of the list in the flash.
-                                                      //It is enough since all the .next fields are filled at compile time.
-    TEXTBOX_DrawContext(&fctx);
-    DrawRange(); //2.4.2
-    //PanFreqWindow(&f1, &span);
-    while(TOUCH_IsPressed());
-
-    for(;;){
-
-        if (TEXTBOX_HitTest(&fctx))
+    ff_set_test(0);
+    ffRepeat = 0;
+    ffSpectrum = 0;
+    ff_draw();
+    ff_hint();
+    while (TOUCH_IsPressed())
+        Sleep(10);
+    int running = 0; //1 : a search to (re)start
+    uint32_t tNext = 0;
+    for (;;)
+    {
+        int id = -1;
+        if (running && (int32_t)(HAL_GetTick() - tNext) >= 0)
         {
-            Sleep(50);
+            int r = ffSpectrum ? ff_spectrum_once() : ff_run();
+            if (r == -1)
+            {   //stopped by a touch : that touch is the next command
+                running = 0;
+                if (ffSpectrum)
+                    ff_bar();
+                else
+                    ff_result(0, 0, 0);
+                while (TOUCH_IsPressed())
+                    Sleep(10);
+                continue;
+            }
+            if (ffSpectrum)
+                ff_bar();
+            if (!ffRepeat)
+                running = 0;
+            tNext = HAL_GetTick() + 1000;
         }
-        if(sExit==1) {
-            while(TOUCH_IsPressed());
-
-            //append by KD8CEC
+        if (TOUCH_Poll(&p))
+        {
+            id = ff_hit_test(p);
+            if (id >= 0)
+                Beep(1);
+            while (TOUCH_IsPressed())
+                Sleep(10);
+        }
+        else
+            Sleep(20);
+        autosleep_timer = 30000;
+        if (id < 0)
+            continue;
+        switch (id)
+        {
+        case 0: //Home
+            ff_set_test(0);
             SDRH_free(rfft_mags);
             return;
-        }
-        if(sRepaint==1) {
-            while(TOUCH_IsPressed());
-            goto Repaint;
-        }
-
-        if(auto1==1){
-            if (selector==1) {
-                cycl1++;
-                if(cycl1>=20){// 20 * 50 ms = 1s
-                    cycl1=0;
-                   ;
-                    if( OneBandExec()==-1)
-                        continue;
-
+        case 1: //Set range
+            ff_set_range();
+            ffSpectrum = 0;
+            ff_draw();
+            ff_hint();
+            running = 1;
+            tNext = 0;
+            break;
+        case 2: //Repeat
+            ffRepeat = !ffRepeat;
+            ff_bar();
+            if (ffRepeat)
+            {
+                running = 1;
+                tNext = 0;
+            }
+            else
+                running = 0;
+            break;
+        case 3: //spectrum / number
+            ffSpectrum = !ffSpectrum;
+            if (ffSpectrum)
+            {
+                ffNHits = 0;
+                LCD_FillAll(BackGrColor);
+                ff_bar();
+            }
+            else
+            {
+                ff_draw();
+                ff_hint();
+            }
+            running = 1;
+            tNext = 0;
+            break;
+        case 4: //Self-test
+            ff_set_test(!ffTest);
+            ff_bar();
+            break;
+        case 10:
+        case 11:
+        case 12:
+            if (id == 11)
+            {
+                int s = MS_ChooseSet("Find Freq.: search in which band set?", ffSet);
+                if (s >= 0)
+                    ffSet = s;
+                ff_draw();
+                if (s < 0)
+                {
+                    ff_hint();
+                    break;
                 }
             }
+            ffMode = id - 10;
+            ffSpectrum = 0;
+            ff_modes();
+            running = 1;
+            tNext = 0;
+            break;
         }
-        FreqFound=0;
-        Sleep(50);
     }
 }

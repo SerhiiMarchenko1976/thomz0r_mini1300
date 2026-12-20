@@ -1,26 +1,22 @@
 # Find Freq.: find a frequency
-The analyser works as a receiver: it looks for the strongest signal arriving on its
-RF socket and shows its frequency (F), its voltage (U) and its power (P, in dBm).
-For example an oscillator, a crystal in a circuit, a small transmitter through an attenuator.
+The analyzer works as a receiver: it finds the strongest signal on its RF socket and shows its frequency, the band or channel (CB, PMR446, LPD433...) and its level.
+For example a walkie-talkie a few metres away, an oscillator, a quartz in a circuit.
 
-## The searches (left buttons, red frame = running)
-- Full Scale: the whole HF range, 0.5 to 30 MHz. It does not go higher.
-- Ham Bands: the 8 HF amateur bands; keeps the strongest signal.
-- One Band: only the range shown at the top of the screen (3.5 - 3.9 MHz at start).
+## Three searches (left, tap = search)
+- My range: the range written under it. Set range changes it (VHF and UHF too).
+- Band set: every band of a Multi SWR set (PMR / LPD, HAM VHF / UHF, CB, your sets...). Keeps the strongest signal.
+- All HF: 0.5 to 30 MHz.
 
-## The bottom buttons
-- Frequency: chooses the range of One Band and Spectrum (start or centre, and width).
-- Auto: repeats One Band or Spectrum every second. Touch the screen to stop.
-- Spectrum: draws the spectrum of the range instead of a single figure. Home comes back.
-- Test: turns on the analyser's own 3.5 MHz signal, to check that the search works.
-
-## Example
-Press Test, then One Band: the result should be about F: 3500 kHz. Press Test again to stop it.
-
+## Bottom buttons
+- Set range: start (or centre) and width of My range.
+- Repeat: searches again every second. Touch the screen to stop.
+- Show spectrum: draws the range as a curve, the peak is marked. Show number comes back.
+- Self-test: the analyzer sends itself a 3.5 MHz signal. All HF should then find about 3.500 MHz.
+---
 ## Limits
-- Below about -40 dBm the screen says "No signal found".
-- U and P are approximate, not calibrated: use them to compare, not to measure.
-- Up to 30 MHz for Full Scale and Ham Bands; One Band and Spectrum follow the chosen range.
+- Below about -40 dBm: No signal found.
+- The level is not calibrated: to compare, not to measure.
+- Above about 200 MHz the analyzer is less sensitive and can now and then show a wrong frequency.
 
-## Caution
-The input level must stay very low: use a generous attenuator. Never connect a transmitter directly.
+## Warning
+Never connect a transmitter directly, even 0.5 W: use antennas at a distance, or a strong attenuator.
