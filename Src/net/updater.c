@@ -675,6 +675,7 @@ int UPD_Run(UPD_ProgressFn fn, int stopOnTouch)
                 st.files++;
         }
         st.fwNewer = st.fwLatest[0] && UPD_VersionCmp(st.fwLatest, FW_VERSION) > 0;
+        int fwAhead = st.fwLatest[0] && UPD_VersionCmp(st.fwLatest, FW_VERSION) < 0;
         save_latest();
 
         /* le texte du manifeste a été découpé (zéros) : on relit ligne par ligne jusqu'à la fin */
@@ -694,7 +695,13 @@ int UPD_Run(UPD_ProgressFn fn, int stopOnTouch)
             Entry *e = state_find(sd);
             char cur[65];
             FILINFO fi;
-            int present = f_stat(sd, &fi) == FR_OK && fi.fsize == sz;
+            int exists = f_stat(sd, &fi) == FR_OK;
+            int present = exists && fi.fsize == sz;
+            if (fwAhead && exists && strncmp(sd, "/UPDATE/", 8))
+            {   /* 2.4.6 : this firmware is newer than the published one : keep its own help and manual */
+                st.filesOk++;
+                continue;
+            }
             if (present && e && e->size == sz && !strcmp(e->sha, sha))
             {
                 st.filesOk++;

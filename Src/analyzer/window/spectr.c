@@ -538,6 +538,38 @@ static int ff_run(void)
     return any;
 }
 
+//2.4.6 : My range is kept on the SD (/aa/findfreq.txt : "lo hi" in Hz)
+#define FF_RANGE_FILE "/aa/findfreq.txt"
+static void ff_range_load(void)
+{
+    FIL f;
+    char b[40];
+    UINT n = 0;
+    if (f_open(&f, FF_RANGE_FILE, FA_READ) != FR_OK)
+        return;
+    f_read(&f, b, sizeof(b) - 1, &n);
+    f_close(&f);
+    b[n] = 0;
+    unsigned long lo, hi;
+    if (sscanf(b, "%lu %lu", &lo, &hi) == 2 && lo >= 100000ul && hi > lo && hi <= 1500000000ul)
+    {
+        rLo = lo;
+        rHi = hi;
+    }
+}
+
+static void ff_range_save(void)
+{
+    FIL f;
+    char b[40];
+    UINT n;
+    int len = sprintf(b, "%lu %lu\n", rLo, rHi);
+    if (f_open(&f, FF_RANGE_FILE, FA_CREATE_ALWAYS | FA_WRITE) != FR_OK)
+        return;
+    f_write(&f, b, (UINT)len, &n);
+    f_close(&f);
+}
+
 static void ff_set_range(void)
 {
     if (span > 15)
@@ -556,6 +588,7 @@ static void ff_set_range(void)
     if (rLo < 100000ul)
         rLo = 100000ul;
     ffMode = FF_MYRANGE;
+    ff_range_save();
 }
 
 static void ff_set_test(int on)
@@ -961,6 +994,7 @@ void SPECTR_FindFreq(void)
     }
     GEN_Init();
     SetColours();
+    ff_range_load();
     ff_set_test(0);
     ffRepeat = 0;
     ffSpectrum = 0;
@@ -1114,6 +1148,7 @@ static void fc_trim_txt(char *s, int t)
 static void fc_draw(int canSave)
 {
     char a[24], s[48];
+    HELP_SetTopic("FREQCAL"); //before UI_HomeButton, which draws the "?" of the current topic
     LCD_FillAll(BackGrColor);
     ffNHits = 0;
     LCD_FillRect(LCD_MakePoint(0, 0), LCD_MakePoint(479, 29), UI_BAR);
@@ -1150,7 +1185,6 @@ static void fc_draw(int canSave)
     if (canSave)
         ff_btn(0, "Save", UI_OK, 24);
     ff_btn(1, "Undo", UI_BTN, 25);
-    HELP_SetTopic("FREQCAL");
 }
 
 static void fc_hint(int trim0)
