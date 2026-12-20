@@ -210,13 +210,13 @@ def hwcal(t):
     return im
 
 def calib(t):
-    im, d = new(460, 166)
+    im, d = new(460, 146) #148 max, else the help puts it alone on page 2
     xs = [8, 136, 330]
     for x, h in zip(xs, t['cal_h']):
         label(d, x, 6, h, ACC, 13)
     d.line((8, 26, 452, 26), fill=GRID)
     for i, (a, b, c) in enumerate(t['cal_r']):
-        y = 34 + i * 26
+        y = 32 + i * 22
         label(d, xs[0], y, a, TXT, 14)
         label(d, xs[1], y + 1, b, LINE, 13)
         label(d, xs[2], y + 1, c, LINE, 13)
