@@ -458,8 +458,8 @@ void OSL_ProfilesWnd(int pick)
         }
         else
         {
-            HELP_BarButton("OSLPROF", 0, BTN_Y, 76, BTN_H);
-            cal_btn_at(80, BTN_Y, 76, BTN_H, "Back", UI_EXIT, 0);
+            cal_btn_at(0, BTN_Y, 110, BTN_H, "Back", UI_EXIT, 0);
+            HELP_BarButton("OSLPROF", 112, BTN_Y, 44, BTN_H); //« ? » à droite de Back, comme sur les autres écrans
             cal_btn_at(160, BTN_Y, 76, BTN_H, "Use", UI_OK, 2);
             cal_btn_at(240, BTN_Y, 76, BTN_H, "Rename", UI_BTN, 3);
             cal_btn_at(320, BTN_Y, 50, BTN_H, "Copy", UI_BTN, 4);
