@@ -408,6 +408,9 @@ static unsigned long ff_vote(unsigned long c, int *nv)
 {
     static float cand[62];
     int nc = 0, best = -1, bn = 0;
+    *nv = 0;
+    if (c < 50000ul) //the LO steps go 45 kHz below c
+        return 0;
     for (int i = -15; i <= 15; i++)
     {
         unsigned long lo = c + 3000ul * (unsigned long)(i + 15) - 45000ul;

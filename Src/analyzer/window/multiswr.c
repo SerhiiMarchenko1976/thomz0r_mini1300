@@ -509,7 +509,13 @@ static int slot_load(int slot, MS_SET *s)
     s->osl = MS_NOOSL;
     slot_path(path, slot);
     if (!read_file(path))
-        return 0;
+    {   //power lost while saving : write_file had moved the old copy to .OLD
+        char old[40];
+        strcpy(old, path);
+        strcpy(strrchr(old, '.'), ".OLD");
+        if (!read_file(old) || f_rename(old, path) != FR_OK)
+            return 0;
+    }
     char *p = fbuf, *l;
     MS_BAND *last = 0;
     while ((l = next_line(&p)) != 0)
@@ -1626,8 +1632,8 @@ static void save_check(void)
         return;
     }
     char s[96];
-    sprintf(s, "Keep today's result of %d band%s as the reference of %s?", n, n > 1 ? "s" : "", cur.name);
-    if (!confirm(s, "The grey curve and the date show it at the next check.", "Save check"))
+    sprintf(s, "Keep today's result of %d band%s of %s?", n, n > 1 ? "s" : "", cur.name);
+    if (!confirm(s, "It becomes the reference: grey curve and date at the next check.", "Save check"))
         return;
     for (int i = 0; i < cur.n; i++)
     {
