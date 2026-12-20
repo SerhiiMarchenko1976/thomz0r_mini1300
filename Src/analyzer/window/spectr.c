@@ -383,6 +383,19 @@ static void ff_result(int ok, unsigned long fsig, float mag)
     LCD_EndFrame();
 }
 
+//2.4.6 : puts the LO 8 kHz above the candidate c. The real signal must then be
+//in the bin of 8 kHz (85). Returns 1 with the refined frequency in *fr.
+static int ff_check(unsigned long c, unsigned long *fr)
+{
+    unsigned long lo = c + 8000ul;
+    Maxmag = 0;
+    int b = CalcMaxBin(lo);
+    if (b == 0 || b < 81 || b > 89)
+        return 0;
+    *fr = lo - (unsigned long)(b * 93.75f + 0.5f);
+    return 1;
+}
+
 //Search between lo and hi (Hz). Returns -1 if stopped by a touch, 1 if a peak, 0 if none.
 //*fs = frequency of the peak, *mag = its magnitude
 static int ff_search(unsigned long lo, unsigned long hi, unsigned long *fs, float *mag)
@@ -404,8 +417,16 @@ static int ff_search(unsigned long lo, unsigned long hi, unsigned long *fs, floa
         if (res == -1)
             return -1;
     }
-    *fs = fx - (unsigned long)(binx * 93.75f);
-    *mag = Maxmag;
+    float m = Maxmag;
+    long off = (long)(binx * 93.75f);
+    unsigned long c1 = (unsigned long)((long)fx - off), c2 = (unsigned long)((long)fx + off), fr;
+    //The mixer cannot tell a signal below the LO from one above it (image).
+    //Check the expected side first, then the image, by listening 8 kHz above.
+    if (ff_check(c1, &fr) || ff_check(c2, &fr))
+        *fs = fr;
+    else
+        *fs = c1;
+    *mag = m;
     return 1;
 }
 
