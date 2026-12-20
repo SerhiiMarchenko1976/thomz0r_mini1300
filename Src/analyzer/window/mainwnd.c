@@ -1647,8 +1647,8 @@ static void MenuExpert(void);
 static const TEXTBOX_t tb_menu2[] = {
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 104, .width = TILE_W, .height = TILE_H, .cb = OSL_CalWnd, .cbparam = 1, .next = (void*)&tb_menu2[1] },
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 104, .width = TILE_W, .height = TILE_H, .cb = OSL_CalTXCorr, .cbparam = 1, .next = (void*)&tb_menu2[2] },
-    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = OSL_ProfilesMenu, .cbparam = 1, .next = (void*)&tb_menu2[3] },
-    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = SPECTR_FreqCalWnd, .cbparam = 1, .next = (void*)&tb_menu2[4] }, //2.4.6 : Frequency calibration (Kit and cable is at the bottom)
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = SPECTR_FreqCalWnd, .cbparam = 1, .next = (void*)&tb_menu2[3] }, //2.4.6 : Frequency calibration (green, like the tiles above)
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = OSL_ProfilesMenu, .cbparam = 1, .next = (void*)&tb_menu2[4] },
     (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient à Settings*/, .font = FONT_FRAN, .width = 110, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1, .next = (void*)&tb_menu2[5] },
     //2.4.5 : Identify : dit si l'étalon branché est SHORT, OPEN ou LOAD
@@ -1715,7 +1715,6 @@ static void MenuCalibration_Draw(void)
     else
         strcpy(st, "Not calibrated");
     MenuTile(245, 104, green, "|S21| Gain Calibration (VNA)", st);
-    MenuTile(10, 160, teal, "Calibration files", "OSL files A to P, one per cable");
     {   //2.4.6 : crystal trim of the Si5351
         int t = (int)(int16_t)CFG_GetParam(CFG_PARAM_SI5351_CORR);
         uint32_t x = CFG_GetParam(CFG_PARAM_SI5351_XTAL_FREQ);
@@ -1724,7 +1723,8 @@ static void MenuCalibration_Draw(void)
         else
             strcpy(st, "Not calibrated");
     }
-    MenuTile(245, 160, teal, "Frequency calibration", st);
+    MenuTile(10, 160, green, "Frequency calibration", st);
+    MenuTile(245, 160, teal, "Calibration files", "OSL files A to P, one per cable");
     {   //2.4.5 : bande changée depuis la calibration, ou appareil allumé depuis moins de 15 min
         char w[100];
         if (OSL_CalWarning(w))

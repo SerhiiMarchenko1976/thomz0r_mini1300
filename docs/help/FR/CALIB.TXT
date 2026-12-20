@@ -5,8 +5,8 @@ Tout ce qu'il faut pour étalonner et mesurer juste. Seul l'étalonnage OSL est 
 
 - OSL Calibration : corrige le pont et le câble jusqu'au plan de mesure, avec le kit fourni.
 - |S21| Gain Calibration : référence 0 dB pour S21 Gain.
-- Calibration files : les fichiers OSL A à P, un par câble ou adaptateur ; donnez-leur un nom, choisissez celui en service.
 - Frequency calibration : corrige le quartz de l'analyseur avec un signal de fréquence connue, par exemple un talkie PMR446. À faire une fois, puis si Find Freq. tombe à côté de quelques canaux.
+- Calibration files : les fichiers OSL A à P, un par câble ou adaptateur ; donnez-leur un nom, choisissez celui en service.
 
 Chaque tuile montre son état. « Not calibrated » est en rouge. Sans étalonnage OSL, les écrans de mesure affichent d'abord un avertissement : Go calibrate ouvre ce menu, OK, got it mesure quand même.
 
