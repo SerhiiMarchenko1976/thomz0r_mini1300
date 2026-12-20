@@ -121,6 +121,8 @@ float Val;
         }
     }
                     // calculate noise background:
+    if (idxmax < 0) //2.4.6 : nothing above Maxmag : no peak (rfft_mags[-2] was read)
+        return 0;
     SumVal-=Maxmag;//exclude maximum
     SumVal-=fabsf(rfft_mags[idxmax-1]);// exclude neighbors of maximum
     SumVal-=fabsf(rfft_mags[idxmax+1]);
@@ -468,6 +470,8 @@ static int ff_search(unsigned long lo, unsigned long hi, unsigned long *fs, floa
     *fs = chk ? fr : c1;
     unsigned long fv = ff_vote(*fs, &nv);
     ffVotes = nv;
+    if (!chk && nv < FF_VOTES_OK)
+        return 0; //neither check agrees : noise, not a signal
     if (nv >= FF_VOTES_OK && fv)
         *fs = fv; //averaged over many LO steps: the most precise
     *mag = m;
