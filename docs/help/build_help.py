@@ -28,6 +28,7 @@ L = {
                cal_r=[('OSL', 'nouveau câble ou adaptateur', 'court, ouvert, charge'),
                       ('|S21| Gain', 'une fois, après un HW', 'câble ANT - VNA'),
                       ('HW', 'carte neuve ou réparée', 'cavalier HW'),
+                      ('Fréquence', 'une fois, ou si Find Freq. décale', 'talkie, sans câble'),
                       ('Oscillator Test', 'nouveau Si5351', 'rien')]),
     'EN': dict(analyser='Mini1300', cable='test cable', short='short', load='50 ohm load',
                open='open', step='1, 2, 3: one standard at a time at the cable end',
@@ -44,6 +45,7 @@ L = {
                cal_r=[('OSL', 'new cable or adapter', 'short, open, load'),
                       ('|S21| Gain', 'once, after a HW one', 'cable ANT - VNA'),
                       ('HW', 'new or repaired board', 'HW jumper'),
+                      ('Frequency', 'once, or if Find Freq. is off', 'PMR446 talkie on air'),
                       ('Oscillator Test', 'new Si5351', 'nothing')]),
 }
 
@@ -208,8 +210,8 @@ def hwcal(t):
     return im
 
 def calib(t):
-    im, d = new(460, 140)
-    xs = [8, 140, 316]
+    im, d = new(460, 166)
+    xs = [8, 136, 330]
     for x, h in zip(xs, t['cal_h']):
         label(d, x, 6, h, ACC, 13)
     d.line((8, 26, 452, 26), fill=GRID)
