@@ -42,8 +42,6 @@ progress{width:100%;height:16px}
 img.photo{width:100%;height:auto;display:block;margin:10px 0 4px;border-radius:8px;border:1px solid var(--line)}
 .h2row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 10px}.h2row h2{margin:0}
 .counter{font-size:14px;color:var(--mut);background:#eef4fd;border:1px solid #c9dcf7;border-radius:20px;padding:3px 12px}
-.counters{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.counter[hidden]{display:none}
 .changes{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
 .changes>summary.top{font-size:16px;color:var(--blue)}
 .changes[open]>summary.top{margin-bottom:8px}
@@ -58,7 +56,7 @@ img.photo{width:100%;height:auto;display:block;margin:10px 0 4px;border-radius:8
 .counter b{font-size:18px;color:var(--blue)}
 a{color:var(--blue)}
 footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
-@media (max-width:520px){.counters{align-items:flex-start}main{padding:10px}.card{padding:14px}header h1{font-size:19px}}
+@media (max-width:520px){main{padding:10px}.card{padding:14px}header h1{font-size:19px}}
 </style>
 </head>
 <body>
@@ -77,7 +75,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 16px 26px}
 </div>
 
 <div class="card">
-  <div class="h2row"><h2>1. Choose a firmware</h2><div class="counters"><div class="counter"><b id="count">–</b> successful flashes</div><div class="counter" id="box2" hidden><b id="ndl">–</b> downloads · <b id="nfl">–</b> flashes <small>since Dec 2026</small></div></div></div>
+  <div class="h2row"><h2>1. Choose a firmware</h2><div class="counter"><b id="count">–</b> successful flashes</div></div>
   <div class="fws" id="fws"></div>
   <div class="meta" id="meta"></div>
   <details class="changes">
@@ -319,22 +317,11 @@ async function counter(op){
 }
 counter('get');
 
-// second compteur : téléchargements et flashs par version ; silencieux si le serveur ne répond pas
-const COUNTER2 = 'https://e-life.fr/mini1300/fw.php';
-async function counter2(kind, fw){
-  try{
-    const o = {credentials:'omit', cache:'no-store'};
-    if(kind) Object.assign(o, {method:'POST', keepalive:true, body:JSON.stringify({kind, fw})});
-    const r = await fetch(COUNTER2, o);
-    if(!r.ok) return;
-    const j = await r.json();
-    $('ndl').textContent = j.downloads.toLocaleString('en');
-    $('nfl').textContent = j.flashes.toLocaleString('en');
-    $('box2').hidden = false;
-  }catch(_){}
+// statistiques par version ; silencieux si le serveur ne répond pas
+function stat(kind, fw){
+  fetch('https://e-life.fr/mini1300/fw.php', {method:'POST', credentials:'omit', keepalive:true, body:JSON.stringify({kind, fw})}).catch(()=>{});
 }
-counter2();
-$('meta').addEventListener('click', e => { if(e.target.closest('a[download]')) counter2('download', sel.id) });
+$('meta').addEventListener('click', e => { if(e.target.closest('a[download]')) stat('download', sel.id) });
 
 if(('usb' in navigator) && matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
 if(!('usb' in navigator)){ $('nosupport').style.display='block'; $('bconnect').disabled = true; }
@@ -417,7 +404,7 @@ async function flashData(data, name, id){
     log(`Done in ${((Date.now()-t0)/1000).toFixed(0)} s. The analyzer restarts.`,'good');
     if(/^2\./.test(name)) log('Now update the help on the SD card (step 3).','good');
     counter('hit');
-    counter2('flash', id);
+    stat('flash', id);
   }catch(e){
     log('Flash failed: ' + (e.message||e), 'error');
     log('Keep everything plugged in and flash again (or flash your backup). The analyzer stays blank until a flash succeeds.','warning');

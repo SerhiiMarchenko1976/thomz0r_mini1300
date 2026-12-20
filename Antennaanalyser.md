@@ -627,9 +627,8 @@ Demandé par Tom (« ok ajoute ça ») ; pas le thème plein soleil, la rotation
   `Analyser_EU1KY/nouvelles-mesures/captures/`, hors dépôt).
 - Version toujours 2.4.4 dans config.h.
 
-## Flasheur web : second compteur (2026-12-20)
+## Flasheur web : statistiques (2026-12-20)
 
-Sous le compteur Abacus (gardé), `docs/flasher/index.html` affiche les téléchargements et les flashs
-comptés par `https://e-life.fr/mini1300/fw.php` : version, pays, IP (effacée après 1 an).
-`counter2('download'|'flash', version)` ; un fichier .bin choisi par l'utilisateur est compté `custom`.
-Si le serveur ne répond pas, le compteur reste caché et le flashage n'est pas gêné.
+Le compteur Abacus reste le seul affiché. `stat('download'|'flash', version)` envoie en plus chaque
+téléchargement et chaque flash à `https://e-life.fr/mini1300/fw.php` : version, pays, IP (effacée après 1 an).
+Un fichier .bin choisi par l'utilisateur est compté `custom`. Rien n'est affiché sur la page.
