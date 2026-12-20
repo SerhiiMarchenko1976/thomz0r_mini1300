@@ -261,7 +261,7 @@ static void draw_stars(int x, int y, float swr, int r, int step)
 
 static void swr_txt(char *s, float v)
 {
-    if (isnan(v) || v > 99.f)
+    if (isnan(v) || v >= 99.f)
         strcpy(s, ">99");
     else if (v >= 10.f)
         sprintf(s, "%.0f", v);
@@ -309,7 +309,7 @@ static void bar_btn(int n, const char *label, LCDColor fill, int id)
 static void bar_back(const char *label, int w, int id)
 {
     LCD_FillRect(LCD_MakePoint(0, 237), LCD_MakePoint(w - 1, 271), UI_BG);
-    UI_Button(0, 237, w, 35, label, FONT_FRANBIG, UI_EXIT);
+    UI_Button(0, 237, w, 35, label, FONT_FRAN, UI_EXIT);
     hit_add(0, 237, w, 35, id);
 }
 
@@ -1207,7 +1207,7 @@ static int sets_screen(void)
             sprintf(t.name, "Antenna %d", slot);
             char nb[MS_SETLEN + 1];
             strcpy(nb, t.name);
-            if (KeyboardWindowEx(nb, MS_SETLEN, "Name of the new set (antenna)") && nb[0])
+            if (KeyboardWindowEx(nb, MS_SETLEN, "Name of the new set") && nb[0])
                 name_clean(t.name, nb, MS_SETLEN);
             if (edit_set(slot, &t))
             {
@@ -1243,7 +1243,7 @@ static int sets_screen(void)
             builtin_to(focus, &t);
             char nb[MS_SETLEN + 1];
             strcpy(nb, t.name);
-            if (!KeyboardWindowEx(nb, MS_SETLEN, "Name of your copy (antenna)") || !nb[0])
+            if (!KeyboardWindowEx(nb, MS_SETLEN, "Name of your copy") || !nb[0])
             {
                 strcpy(nb, t.name);
             }
@@ -1558,8 +1558,8 @@ static int measure_band(int i, int k)
             fm = b->f0 + (uint32_t)(((uint64_t)(b->f1 - b->f0) * p) / (MS_NPT - 1));
         }
     }
-    mWorst[i] = w;
-    mMin[i] = m;
+    mWorst[i] = roundf(w * 100.f) / 100.f; //same rounding as the saved check
+    mMin[i] = roundf(m * 100.f) / 100.f;
     mFmin[i] = fm;
     mDone[i] = 1;
     draw_row(i, k, 0);
@@ -1655,7 +1655,7 @@ static void copy_builtin(void)
     t = cur;
     char nb[MS_SETLEN + 1];
     strcpy(nb, t.name);
-    if (KeyboardWindowEx(nb, MS_SETLEN, "Name of your copy (antenna)") && nb[0])
+    if (KeyboardWindowEx(nb, MS_SETLEN, "Name of your copy") && nb[0])
         name_clean(t.name, nb, MS_SETLEN);
     if (edit_set(slot, &t))
     {

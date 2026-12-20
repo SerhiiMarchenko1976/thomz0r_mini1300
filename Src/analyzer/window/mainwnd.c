@@ -576,6 +576,16 @@ uint32_t mon;
 short AMPM1;
 char text1[20];
 
+    //2.4.6 : network state first, also when the clock has no date (the IP was missing then)
+    const char *ns = NET_StatusString();
+    if (strcmp(ns, "absent") != 0)
+    {
+        if (strcmp(ns, "cable") == 0) ns = "no cable";
+        else if (strcmp(ns, "dhcp") == 0) ns = "DHCP...";
+        LCD_FillRect(LCD_MakePoint(27, 256), LCD_MakePoint(214, 270), STATUS_BG);
+        sprintf(text1, "LAN: %s", ns);
+        FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), STATUS_BG, 27, 257, text1);
+    }
     if(NoDate==1) return;
     if(RTCpresent){
         getTime(&time, &second1,&AMPM1,0);
@@ -594,17 +604,6 @@ char text1[20];
     sprintf(text1, "%02d:%02d:%02d ", time/100, time % 100, second1);
 
     FONT_Write(FONT_FRAN, CurvColor, STATUS_BG, 305, 257, text1);
-
-    //1.0G : network state in place of the build stamp
-    const char *ns = NET_StatusString();
-    if (strcmp(ns, "absent") != 0)
-    {
-        if (strcmp(ns, "cable") == 0) ns = "no cable";
-        else if (strcmp(ns, "dhcp") == 0) ns = "DHCP...";
-        LCD_FillRect(LCD_MakePoint(27, 256), LCD_MakePoint(214, 270), STATUS_BG);
-        sprintf(text1, "LAN: %s", ns);
-        FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), STATUS_BG, 27, 257, text1);
-    }
 }
 
 
