@@ -586,7 +586,11 @@ char text1[20];
         sprintf(text1, "LAN: %s", ns);
         FONT_Write(FONT_FRAN, LCD_RGB(170, 176, 190), STATUS_BG, 27, 257, text1);
     }
-    if(NoDate==1) return;
+    if(NoDate==1){ //2.4.6 : same layout without a date
+        FONT_Write(FONT_FRAN, CurvColor, STATUS_BG, 220, 257, "---- -- --  ");
+        FONT_Write(FONT_FRAN, CurvColor, STATUS_BG, 305, 257, "--:--:-- ");
+        return;
+    }
     if(RTCpresent){
         getTime(&time, &second1,&AMPM1,0);
         getDate(&date);
@@ -687,7 +691,7 @@ int counter11;
     TEXTBOX_InitContext(&main_ctx);
 
     //modified by KD8CEC
-    hbTimestamp = (TEXTBOX_t) {.x0 = 27, .y0 = 257, .text = "" AAVERSION "," BUILD_TIMESTAMP, .font = FONT_FRAN,
+    hbTimestamp = (TEXTBOX_t) {.x0 = 27, .y0 = 257, .text = "", .font = FONT_FRAN, //2.4.6 : no build stamp in the status bar (LAN state there)
                             .fgcolor = LCD_GRAY, .bgcolor = STATUS_BG };
     TEXTBOX_Append(&main_ctx, &hbTimestamp);
 
