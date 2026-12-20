@@ -136,6 +136,7 @@ static int counter;
 //static char string1[40];
 static unsigned long fx;
 static int binx, found;
+static char ffDbg[72]; //TEST 2.4.6
 
 static const int dBs[]={10,0,-10,-20,-30,-40,-50,-60,-70};
 //static uint32_t color;// for testing purposes
@@ -379,7 +380,7 @@ static void ff_result(int ok, unsigned long fsig, float mag)
             FONT_Write(FONT_FRAN, UI_TEXT2, 0, x, 184, l);
         }
     }
-    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 206, "Level not calibrated: to compare only");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 206, ffDbg); //TEST 2.4.6 (was "Level not calibrated")
     LCD_EndFrame();
 }
 
@@ -394,6 +395,42 @@ static int ff_check(unsigned long c, unsigned long *fr)
         return 0;
     *fr = lo - (unsigned long)(b * 93.75f + 0.5f);
     return 1;
+}
+
+//TEST 2.4.6 : second estimate, independent of the mixer side. The LO is moved
+//in 3 kHz steps over +-45 kHz around c. Each peak gives two candidates (LO-b, LO+b);
+//the real signal is the candidate found again at most steps.
+
+static unsigned long ff_vote(unsigned long c, int *nv)
+{
+    static float cand[62];
+    int nc = 0, best = -1, bn = 0;
+    for (int i = -15; i <= 15; i++)
+    {
+        unsigned long lo = c + 3000ul * (unsigned long)(i + 15) - 45000ul;
+        Maxmag = 0;
+        int b = CalcMaxBin(lo);
+        if (b)
+        {
+            cand[nc++] = (float)lo - b * 93.75f;
+            cand[nc++] = (float)lo + b * 93.75f;
+        }
+    }
+    for (int i = 0; i < nc; i++)
+    {
+        int n = 0;
+        for (int j = 0; j < nc; j++)
+            if (fabsf(cand[j] - cand[i]) < 400.f)
+                n++;
+        if (n > bn) { bn = n; best = i; }
+    }
+    *nv = bn;
+    if (best < 0)
+        return 0;
+    double sum = 0; int n = 0;
+    for (int j = 0; j < nc; j++)
+        if (fabsf(cand[j] - cand[best]) < 400.f) { sum += cand[j]; n++; }
+    return (unsigned long)(sum / n + 0.5);
 }
 
 //Search between lo and hi (Hz). Returns -1 if stopped by a touch, 1 if a peak, 0 if none.
@@ -422,10 +459,15 @@ static int ff_search(unsigned long lo, unsigned long hi, unsigned long *fs, floa
     unsigned long c1 = (unsigned long)((long)fx - off), c2 = (unsigned long)((long)fx + off), fr;
     //The mixer cannot tell a signal below the LO from one above it (image).
     //Check the expected side first, then the image, by listening 8 kHz above.
-    if (ff_check(c1, &fr) || ff_check(c2, &fr))
-        *fs = fr;
-    else
-        *fs = c1;
+    int chk = 0, nv = 0;
+    if (ff_check(c1, &fr))
+        chk = 1;
+    else if (ff_check(c2, &fr))
+        chk = 2;
+    *fs = chk ? fr : c1;
+    unsigned long fv = ff_vote(c1, &nv);
+    sprintf(ffDbg, "b%d %lu %lu k%d v%lu/%d", binx, (c1 / 100ul) % 100000ul,
+            (c2 / 100ul) % 100000ul, chk, (fv / 100ul) % 100000ul, nv); //TEST 2.4.6
     *mag = m;
     return 1;
 }
