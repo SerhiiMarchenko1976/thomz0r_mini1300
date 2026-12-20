@@ -136,7 +136,8 @@ static int counter;
 //static char string1[40];
 static unsigned long fx;
 static int binx, found;
-static char ffDbg[72]; //TEST 2.4.6
+static int ffVotes;         //2.4.6 : agreement of the last precise reading
+#define FF_VOTES_OK 6
 
 static const int dBs[]={10,0,-10,-20,-30,-40,-50,-60,-70};
 //static uint32_t color;// for testing purposes
@@ -380,7 +381,7 @@ static void ff_result(int ok, unsigned long fsig, float mag)
             FONT_Write(FONT_FRAN, UI_TEXT2, 0, x, 184, l);
         }
     }
-    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 206, ffDbg); //TEST 2.4.6 (was "Level not calibrated")
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 206, "Level not calibrated: to compare only");
     LCD_EndFrame();
 }
 
@@ -397,9 +398,9 @@ static int ff_check(unsigned long c, unsigned long *fr)
     return 1;
 }
 
-//TEST 2.4.6 : second estimate, independent of the mixer side. The LO is moved
-//in 3 kHz steps over +-45 kHz around c. Each peak gives two candidates (LO-b, LO+b);
-//the real signal is the candidate found again at most steps.
+//2.4.6 : estimate independent of the mixer side. The LO is moved in 3 kHz steps
+//over +-45 kHz around c. Each peak gives two candidates (LO-b, LO+b); the real
+//signal is the candidate found again at most steps (*nv), and their mean is returned.
 
 static unsigned long ff_vote(unsigned long c, int *nv)
 {
@@ -465,9 +466,10 @@ static int ff_search(unsigned long lo, unsigned long hi, unsigned long *fs, floa
     else if (ff_check(c2, &fr))
         chk = 2;
     *fs = chk ? fr : c1;
-    unsigned long fv = ff_vote(c1, &nv);
-    sprintf(ffDbg, "b%d %lu %lu k%d v%lu/%d", binx, (c1 / 100ul) % 100000ul,
-            (c2 / 100ul) % 100000ul, chk, (fv / 100ul) % 100000ul, nv); //TEST 2.4.6
+    unsigned long fv = ff_vote(*fs, &nv);
+    ffVotes = nv;
+    if (nv >= FF_VOTES_OK && fv)
+        *fs = fv; //averaged over many LO steps: the most precise
     *mag = m;
     return 1;
 }
@@ -1073,3 +1075,266 @@ void SPECTR_FindFreq(void)
         }
     }
 }
+
+//=====================================================================
+// 2.4.6 : Frequency calibration. A signal of known frequency (PMR446 channel, beacon,
+// carrier of a calibrated transmitter...) is measured like Find Freq. does; the error
+// gives the true frequency of the Si5351 crystal, saved as "Si5351 correction".
+//---------------------------------------------------------------------
+#define CAL_TEAL_C  LCD_RGB(0, 150, 136)
+static uint32_t fcRef = 446006250ul;    //PMR446 ch 1
+
+static int fc_pmr_ch(uint32_t hz)
+{   //1..16 if hz is a PMR446 channel, else 0
+    if (hz < 446006250ul || hz > 446193750ul || (hz - 446006250ul) % 12500ul)
+        return 0;
+    return (int)((hz - 446006250ul) / 12500ul) + 1;
+}
+
+static int fc_trim(void)
+{
+    return (int)(int16_t)CFG_GetParam(CFG_PARAM_SI5351_CORR);
+}
+
+static void fc_mhz5(char *s, uint32_t hz)
+{
+    sprintf(s, "%lu.%05lu", (unsigned long)(hz / 1000000ul), (unsigned long)((hz % 1000000ul) / 10ul));
+}
+
+static void fc_trim_txt(char *s, int t)
+{
+    uint32_t x = CFG_GetParam(CFG_PARAM_SI5351_XTAL_FREQ);
+    sprintf(s, "%+d Hz (%+.1f ppm)", t, x ? t * 1e6 / (double)x : 0.0);
+}
+
+static void fc_draw(int canSave)
+{
+    char a[24], s[48];
+    LCD_FillAll(BackGrColor);
+    ffNHits = 0;
+    LCD_FillRect(LCD_MakePoint(0, 0), LCD_MakePoint(479, 29), UI_BAR);
+    LCD_FillRect(LCD_MakePoint(0, 0), LCD_MakePoint(3, 29), CAL_TEAL_C);
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 10, 7, "Frequency calibration");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 170, 7, "trim the crystal with a known signal");
+    //Reference
+    LCD_FillRoundRect(LCD_MakePoint(4, 36), LCD_MakePoint(156, 92), 6, UI_CARD);
+    LCD_RoundRect(LCD_MakePoint(4, 36), LCD_MakePoint(156, 92), 6, UI_GRID2);
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 12, 42, "Reference, MHz");
+    fc_mhz5(a, fcRef);
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 12, 66, a);
+    ff_hit(4, 36, 153, 57, 20);
+    //PMR446 channel - / +
+    int ch = fc_pmr_ch(fcRef);
+    LCD_FillRoundRect(LCD_MakePoint(4, 98), LCD_MakePoint(156, 154), 6, UI_CARD);
+    LCD_RoundRect(LCD_MakePoint(4, 98), LCD_MakePoint(156, 154), 6, UI_GRID2);
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 12, 104, "PMR446 channel");
+    if (ch)
+        sprintf(s, "<   ch %d   >", ch);
+    else
+        strcpy(s, "<   (none)   >");
+    ff_text_c(FONT_FRAN, UI_TEXT1, 4, 156, 128, s);
+    ff_hit(4, 98, 76, 57, 21);
+    ff_hit(80, 98, 77, 57, 22);
+    //Measure
+    LCD_FillRoundRect(LCD_MakePoint(4, 160), LCD_MakePoint(156, 216), 6, C_FIND);
+    ff_text_c(FONT_FRANBIG, UI_TEXT1, 4, 156, 172, "Measure");
+    ff_hit(4, 160, 153, 57, 23);
+    //bar
+    LCD_FillRect(LCD_MakePoint(0, 237), LCD_MakePoint(479, 271), UI_BG);
+    UI_HomeButton(0, 237, 79, 271);
+    ff_hit(0, 237, 48, 35, 0);
+    if (canSave)
+        ff_btn(0, "Save", UI_OK, 24);
+    ff_btn(1, "Undo", UI_BTN, 25);
+    HELP_SetTopic("FREQCAL");
+}
+
+static void fc_hint(int trim0)
+{
+    char s[48];
+    ff_panel();
+    int y = 44;
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y, "1. Set the exact frequency of a signal");
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y += 18, "    you trust (a PMR446 channel...).");
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y += 22, "2. Transmit it near the analyzer, with");
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y += 18, "    an antenna on RF, never by cable.");
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y += 22, "3. Tap Measure and keep transmitting.");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, y += 24, "Do not speak (a plain carrier is best).");
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, y += 18, "Let the analyzer warm up first.");
+    fc_trim_txt(s, fc_trim());
+    FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 188, "Crystal trim now:");
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 300, 188, s);
+    if (fc_trim() != trim0)
+    {
+        fc_trim_txt(s, trim0);
+        FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 206, "Before:");
+        FONT_Write(FONT_FRAN, UI_TEXT2, 0, 300, 206, s);
+    }
+}
+
+void SPECTR_FreqCalWnd(void)
+{
+    LCDPoint p;
+    char a[24], s[64];
+    rfft_mags = (float *)SDRH_malloc(sizeof(float) * NSAMPLES / 2);
+    GEN_Init();
+    SetColours();
+    GEN_SetF0Freq(0);
+    const int trim0 = fc_trim();
+    int newTrim = 0, canSave = 0;
+    uint32_t xtal = CFG_GetParam(CFG_PARAM_SI5351_XTAL_FREQ);
+    fc_draw(0);
+    fc_hint(trim0);
+    while (TOUCH_IsPressed())
+        Sleep(10);
+    for (;;)
+    {
+        int id = -1;
+        if (TOUCH_Poll(&p))
+        {
+            id = ff_hit_test(p);
+            if (id >= 0)
+                Beep(1);
+            while (TOUCH_IsPressed())
+                Sleep(10);
+        }
+        else
+            Sleep(20);
+        autosleep_timer = 30000;
+        if (id < 0)
+            continue;
+        if (id == 0)
+            break;
+        if (id == 20)
+        {
+            uint32_t f = fcRef;
+            if (MS_FreqKeypad("Reference frequency", &f))
+                fcRef = f;
+            canSave = 0;
+            fc_draw(0);
+            fc_hint(trim0);
+        }
+        else if (id == 21 || id == 22)
+        {
+            int ch = fc_pmr_ch(fcRef);
+            if (!ch)
+                ch = id == 21 ? 16 : 1;
+            else
+                ch = id == 21 ? (ch == 1 ? 16 : ch - 1) : (ch == 16 ? 1 : ch + 1);
+            fcRef = 446006250ul + 12500ul * (uint32_t)(ch - 1);
+            canSave = 0;
+            fc_draw(0);
+            fc_hint(trim0);
+        }
+        else if (id == 23)
+        {
+            unsigned long f = 0;
+            float m = 0;
+            canSave = 0;
+            fc_draw(0);
+            ffWhat = "Reference";
+            ffNBands = 1;
+            ffBand = 0;
+            ffLastProg = 0;
+            ffVotes = 0;
+            unsigned long lo = fcRef > 60000ul ? fcRef - 60000ul : 0, hi = fcRef + 60000ul;
+            lower = lo;
+            upper = hi;
+            FF_Progress(hi + 18000ul);
+            int r = ff_search(lo, hi, &f, &m);
+            fc_draw(0);
+            ff_panel();
+            if (r < 0)
+            {
+                FONT_Write(FONT_FRANBIG, UI_TEXT2, 0, 178, 60, "Stopped");
+                while (TOUCH_IsPressed())
+                    Sleep(10);
+                continue;
+            }
+            float mv, dbm;
+            if (r == 0 || !ff_level(m, f, &mv, &dbm))
+            {
+                FONT_Write(FONT_FRANBIG, UI_TEXT2, 0, 178, 60, "No signal found");
+                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 110, "Nothing within 60 kHz of the reference.");
+                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 130, "Transmit closer, and check the frequency.");
+                continue;
+            }
+            int t0 = fc_trim();
+            double err = (double)f - (double)fcRef;          //Hz, as read with the trim t0
+            double ppm = -err * 1e6 / (double)fcRef;          //crystal error : + = faster than set
+            double xNew = ((double)xtal + t0) * (double)fcRef / (double)f;
+            long nt = lround(xNew - (double)xtal);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 44, "Measured, MHz");
+            fc_mhz5(a, (uint32_t)f);
+            FONT_Write(FONT_FRANBIG, UI_TEXT1, 0, 178, 62, a);
+            sprintf(s, "Error  %+.0f Hz  =  %+.2f ppm", err, -ppm);
+            FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, 104, s);
+            sprintf(s, "Signal  %.0f dBm", dbm);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 124, s);
+            if (ffVotes < FF_VOTES_OK)
+            {
+                FONT_Write(FONT_FRAN, UI_WARN, 0, 178, 150, "Unsteady reading: measure again,");
+                FONT_Write(FONT_FRAN, UI_WARN, 0, 178, 168, "transmit closer, and do not speak.");
+            }
+            else if (fabs(ppm) > 200.0 || nt < -32000 || nt > 32000)
+            {
+                FONT_Write(FONT_FRAN, UI_BAD, 0, 178, 150, "Too far for a crystal error:");
+                FONT_Write(FONT_FRAN, UI_BAD, 0, 178, 168, "check the reference frequency.");
+            }
+            else if (fabs(ppm) < 0.3)
+            {
+                FONT_Write(FONT_FRAN, UI_GOOD, 0, 178, 150, "Already right (under 0.3 ppm).");
+                fc_trim_txt(s, t0);
+                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 188, "Crystal trim:");
+                FONT_Write(FONT_FRAN, UI_TEXT1, 0, 300, 188, s);
+            }
+            else
+            {
+                newTrim = (int)nt;
+                canSave = 1;
+                fc_trim_txt(s, t0);
+                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 150, "Crystal trim now:");
+                FONT_Write(FONT_FRAN, UI_TEXT1, 0, 300, 150, s);
+                fc_trim_txt(s, newTrim);
+                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 168, "New trim:");
+                FONT_Write(FONT_FRAN, UI_GOOD, 0, 300, 168, s);
+                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 196, "Tap Save to keep it, then Measure");
+                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 212, "again to check (about 0 ppm).");
+                ff_btn(0, "Save", UI_OK, 24);
+            }
+        }
+        else if (id == 24 && canSave)
+        {
+            CFG_SetParam(CFG_PARAM_SI5351_CORR, (uint32_t)(uint16_t)(int16_t)newTrim);
+            CFG_Flush();
+            canSave = 0;
+            fc_draw(0);
+            fc_hint(trim0);
+            ff_panel();
+            FONT_Write(FONT_FRANBIG, UI_GOOD, 0, 178, 50, "Saved");
+            fc_trim_txt(s, newTrim);
+            FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, 96, s);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 124, "Tap Measure again to check:");
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 142, "the error should be about 0 ppm.");
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 170, "Undo puts back the trim you had");
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 188, "when you opened this screen.");
+        }
+        else if (id == 25)
+        {
+            if (fc_trim() != trim0)
+            {
+                CFG_SetParam(CFG_PARAM_SI5351_CORR, (uint32_t)(uint16_t)(int16_t)trim0);
+                CFG_Flush();
+            }
+            canSave = 0;
+            fc_draw(0);
+            fc_hint(trim0);
+        }
+    }
+    GEN_SetF0Freq(0);
+    HELP_SetTopic(0);
+    SDRH_free(rfft_mags);
+    while (TOUCH_IsPressed())
+        Sleep(10);
+}
+

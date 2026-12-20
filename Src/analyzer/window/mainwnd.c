@@ -1608,11 +1608,14 @@ static const TEXTBOX_t tb_menu2[] = {
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 104, .width = TILE_W, .height = TILE_H, .cb = OSL_CalTXCorr, .cbparam = 1, .next = (void*)&tb_menu2[2] },
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = OSL_ProfilesMenu, .cbparam = 1, .next = (void*)&tb_menu2[3] },
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = MenuKitCable, .cbparam = 1, .next = (void*)&tb_menu2[4] },
-    (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient à Settings*/, .font = FONT_FRANBIG, .width = 200, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient à Settings*/, .font = FONT_FRANBIG, .width = 110, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1, .next = (void*)&tb_menu2[5] },
     //2.4.5 : Identify : dit si l'étalon branché est SHORT, OPEN ou LOAD
-    (TEXTBOX_t){ .x0 = 222, .y0 = 226, .text = "Identify", .font = FONT_FRAN, .width = 120, .height = 34, .center = 1,
+    (TEXTBOX_t){ .x0 = 128, .y0 = 226, .text = "Identify", .font = FONT_FRAN, .width = 104, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_BTN, .cb = OSL_IdentifyWnd, .cbparam = 1, .next = (void*)&tb_menu2[6] },
+    //2.4.6 : Frequency calibration (crystal trim with a known signal)
+    (TEXTBOX_t){ .x0 = 239, .y0 = 226, .text = "Frequency", .font = FONT_FRAN, .width = 104, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_BTN, .cb = SPECTR_FreqCalWnd, .cbparam = 1, .next = (void*)&tb_menu2[7] },
     //2.4.4 : Expert (matériel, tests) depuis Calibration, à la place qu'il avait dans Settings (demande de Tom)
     (TEXTBOX_t){ .x0 = 350, .y0 = 226, .text = "Expert...", .font = FONT_FRAN, .width = 120, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_WARN, .cb = MenuExpert, .cbparam = 1, },

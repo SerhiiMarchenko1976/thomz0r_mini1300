@@ -22,5 +22,6 @@ int MS_GetBands(int idx, MS_BANDLIST *bl);           //1 if the set exists
 int MS_ChooseSet(const char *title, int idx);        //screen with all the sets, returns the chosen index or -1
 //Name of the band (and channel for CB, PMR446, LPD433) that contains hz, "" if none
 void MS_BandName(uint32_t hz, char *out);
+int MS_FreqKeypad(const char *title, uint32_t *hz);   //MHz keypad, 1 if OK
 
 #endif

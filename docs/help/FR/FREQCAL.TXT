@@ -1,0 +1,20 @@
+# Étalonnage de fréquence
+Corrige le quartz de l'analyseur (Si5351, 27 MHz) avec un signal dont vous connaissez la fréquence. Un quartz est souvent décalé de 10 à 50 ppm : à 446 MHz, 46 ppm décalent Find Freq. d'environ 20 kHz (deux canaux PMR).
+
+## Mode d'emploi
+- Reference : touchez-la pour taper la fréquence exacte en MHz, ou utilisez < et > pour choisir un canal PMR446 (1 à 16, de 446,00625 à 446,19375 MHz).
+- Posez l'émetteur près de l'analyseur, avec une petite antenne sur RF. Ne le branchez jamais par câble.
+- Touchez Measure et gardez l'émission environ 10 secondes, sans parler.
+- L'écran affiche la fréquence mesurée, l'écart en Hz et en ppm, la correction actuelle et la nouvelle.
+- Save garde la nouvelle correction. Refaites ensuite Measure : l'écart doit être proche de 0 ppm.
+- Undo remet la correction que vous aviez en ouvrant l'écran.
+
+## Bonnes références
+- Un talkie PMR446 : ses canaux sont justes à environ 2,5 kHz près, donc le résultat est juste à environ 5 ppm. Suffisant pour Find Freq.
+- Mieux : un émetteur étalonné, un fréquencemètre sur le générateur RF, ou une balise connue, sur une porteuse sans modulation.
+
+## Bon à savoir
+- Laissez d'abord chauffer l'analyseur (15 minutes ou plus) : le quartz dérive pendant la chauffe.
+- La correction agit sur toutes les fréquences de l'analyseur. Pour les mesures d'antenne, l'effet est minime (quelques kHz à 145 MHz).
+- La valeur est aussi dans Expert > Si5351 correction. 0 veut dire aucune correction.
+- « Too far for a crystal error » : au-delà de 200 ppm, la référence est sans doute fausse.

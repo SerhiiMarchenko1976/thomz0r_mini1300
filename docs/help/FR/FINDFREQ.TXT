@@ -17,6 +17,7 @@ Par exemple un talkie à quelques mètres, un oscillateur, un quartz dans un mon
 - Sous environ -40 dBm : No signal found.
 - Le niveau n'est pas étalonné : pour comparer, pas pour mesurer.
 - Au-dessus d'environ 200 MHz, l'analyseur est moins sensible et peut parfois afficher une fréquence fausse.
+- Si tous les résultats sont décalés d'autant (par exemple deux canaux PMR), corrigez le quartz : Settings > Calibration > Frequency.
 
 ## Attention
 Ne jamais brancher un émetteur directement, même 0,5 W : antennes à distance, ou un fort atténuateur.

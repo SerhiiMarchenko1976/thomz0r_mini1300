@@ -1927,3 +1927,9 @@ void MS_BandName(uint32_t hz, char *out)
             }
         }
 }
+
+//2.4.6 : the MHz keypad, also used by Frequency calibration
+int MS_FreqKeypad(const char *title, uint32_t *hz)
+{
+    return freq_keypad(title, hz);
+}

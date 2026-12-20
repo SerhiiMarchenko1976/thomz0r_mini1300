@@ -14,6 +14,8 @@ Une ligne orange sous les tuiles prévient quand les limites de bande ou l'étal
 
 Identify (en bas) : dit quel étalon est branché, SHORT, OPEN ou LOAD 50 Ohm, avec la valeur lue.
 
+Frequency (en bas) : corrige le quartz de l'analyseur avec un signal de fréquence connue, par exemple un talkie PMR446. À faire si Find Freq. tombe à côté de quelques canaux.
+
 Expert... (en bas à droite) : réglages et tests du matériel, avec l'étalonnage HW et le test de l'oscillateur. Ils ne servent que pour un analyseur neuf ou réparé.
 
 Chaque écran d'étalonnage a sa propre touche « ? », à droite de Cancel ou Back. Back revient à Settings.

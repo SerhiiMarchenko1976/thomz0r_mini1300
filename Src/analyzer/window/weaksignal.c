@@ -943,7 +943,7 @@ void WeakSignal_Proc(void)
 
     while(TOUCH_IsPressed());
 
-    uint32_t si5351_XTAL_FREQ = (uint32_t)((int)CFG_GetParam(CFG_PARAM_SI5351_XTAL_FREQ) + (int)CFG_GetParam(CFG_PARAM_SI5351_CORR));
+    uint32_t si5351_XTAL_FREQ = (uint32_t)((int)CFG_GetParam(CFG_PARAM_SI5351_XTAL_FREQ) + (int)(int16_t)CFG_GetParam(CFG_PARAM_SI5351_CORR)); //2.4.6 : the trim is stored as int16 (a negative one was read as +65xxx)
     HS_SI5351_Init(si5351_XTAL_FREQ, (CFG_GetParam(CFG_PARAM_SI5351_CAPS) & 3));
 
     JTEncode();

@@ -329,7 +329,7 @@ static void set_multisynth_alt(uint32_t freq, enum si5351_clock clk)
     double divpll, divms, fpll, k;
     uint8_t rdiv = SI5351_OUTPUT_CLK_DIV_1;
 
-    uint32_t si5351_XTAL_FREQ = (uint32_t)((int)CFG_GetParam(CFG_PARAM_SI5351_XTAL_FREQ) + (int)CFG_GetParam(CFG_PARAM_SI5351_CORR));
+    uint32_t si5351_XTAL_FREQ = (uint32_t)((int)CFG_GetParam(CFG_PARAM_SI5351_XTAL_FREQ) + (int)(int16_t)CFG_GetParam(CFG_PARAM_SI5351_CORR)); //2.4.6 : the trim is stored as int16 (a negative one was read as +65xxx)
 
     if (freq < SI5351_MULTISYNTH_MIN_FREQ / 128)
         freq = SI5351_MULTISYNTH_MIN_FREQ / 128;

@@ -17,6 +17,7 @@ For example a walkie-talkie a few metres away, an oscillator, a quartz in a circ
 - Below about -40 dBm: No signal found.
 - The level is not calibrated: to compare, not to measure.
 - Above about 200 MHz the analyzer is less sensitive and can now and then show a wrong frequency.
+- If every result is off by the same amount (for example two PMR channels), trim the crystal: Settings > Calibration > Frequency.
 
 ## Warning
 Never connect a transmitter directly, even 0.5 W: use antennas at a distance, or a strong attenuator.
