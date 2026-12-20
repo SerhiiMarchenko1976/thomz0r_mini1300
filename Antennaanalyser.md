@@ -1,7 +1,15 @@
 # Antennaanalyser — mémoire du projet (à lire avant de relire le code)
 
 Ce fichier évite de relire les ~60 000 lignes du firmware. On le met à jour à chaque session.
-Dernière mise à jour : 2026-12-18 (2.4.5).
+Dernière mise à jour : 2026-12-20 (2.4.6).
+
+**2.4.6 · publication (2026-12-20, tag `v2.4.6`, binaire SHA-256 `7d5ef022…591b`)** : jeux de bandes Multi SWR
+(`multiswr.c` : 8 jeux intégrés, 10 personnels dans `/aa/multi/SETnn.TXT`, fichier OSL et dernier contrôle par jeu), Find Freq.
+refait (My range gardée dans `/aa/findfreq.txt`, Band set, All HF, Repeat, Show spectrum, Self-test, contrôle du côté image),
+page Calibration > Frequency calibration (`SPECTR_FreqCalWnd`, règle `CFG_PARAM_SI5351_CORR` avec un signal connu) et rappel dans
+Find Freq. tant que la correction vaut 0, correction Si5351 négative lue avec son signe, mise à jour automatique qui garde les aides
+d'un firmware plus récent que la version publiée. Aides EN et FR à jour. Essais sur l'appareil le 20/12 : 446,16875 MHz lu
+446,148 sans correction, 446,169 avec +1256 Hz (46,5 ppm). Flasheur web, manifeste et README à 2.4.6.
 
 **2.4.5 · publication (2026-12-18, tag `v2.4.5`, binaire SHA-256 `2f20c5ec…06ef`)** : Sweep (Ref, largeur de bande
 ROS < 2 / < 1,5 et Q, traits d'harmonique Si5351), étoiles Multi SWR, son Tune SWR Down / Up / Off, page Cable
