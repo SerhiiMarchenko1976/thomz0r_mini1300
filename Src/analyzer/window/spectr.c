@@ -1168,9 +1168,9 @@ static void fc_draw(int canSave)
     LCD_RoundRect(LCD_MakePoint(4, 98), LCD_MakePoint(156, 154), 6, UI_GRID2);
     FONT_Write(FONT_FRAN, UI_TEXT2, 0, 12, 104, "PMR446 channel");
     if (ch)
-        sprintf(s, "<   ch %d   >", ch);
+        sprintf(s, "<  Channel %d  >", ch);
     else
-        strcpy(s, "<   (none)   >");
+        strcpy(s, "<  none  >");
     ff_text_c(FONT_FRAN, UI_TEXT1, 4, 156, 128, s);
     ff_hit(4, 98, 76, 57, 21);
     ff_hit(80, 98, 77, 57, 22);
@@ -1193,7 +1193,7 @@ static void fc_hint(int trim0)
     ff_panel();
     int y = 44;
     FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y, "1. Set the exact frequency of a signal");
-    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y += 18, "    you trust (a PMR446 channel...).");
+    FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y += 18, "    you trust (e.g. a PMR446 channel).");
     FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y += 22, "2. Transmit it near the analyzer, with");
     FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y += 18, "    an antenna on RF, never by cable.");
     FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, y += 22, "3. Tap Measure and keep transmitting.");
@@ -1302,42 +1302,54 @@ void SPECTR_FreqCalWnd(void)
             double ppm = -err * 1e6 / (double)fcRef;          //crystal error : + = faster than set
             double xNew = ((double)xtal + t0) * (double)fcRef / (double)f;
             long nt = lround(xNew - (double)xtal);
-            FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 44, "Measured, MHz");
+            //the calculation, line by line
+            const int LX = 176, VX = 254;
+            int ok = ffVotes >= FF_VOTES_OK, far = fabs(ppm) > 200.0 || nt < -32000 || nt > 32000;
+            int right = fabs(ppm) < 0.3;
+            fc_mhz5(a, fcRef);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, LX, 40, "Reference");
+            sprintf(s, "%s MHz", a);
+            FONT_Write(FONT_FRAN, UI_TEXT1, 0, VX, 40, s);
             fc_mhz5(a, (uint32_t)f);
-            FONT_Write(FONT_FRANBIG, UI_TEXT1, 0, 178, 62, a);
-            sprintf(s, "Error  %+.0f Hz  =  %+.2f ppm", err, -ppm);
-            FONT_Write(FONT_FRAN, UI_TEXT1, 0, 178, 104, s);
-            sprintf(s, "Signal  %.0f dBm", dbm);
-            FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 124, s);
-            if (ffVotes < FF_VOTES_OK)
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, LX, 57, "Measured");
+            sprintf(s, "%s MHz", a);
+            FONT_Write(FONT_FRAN, UI_TEXT1, 0, VX, 57, s);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, LX, 74, "Error");
+            sprintf(s, "%+.0f Hz = %+.2f ppm", err, -ppm);
+            FONT_Write(FONT_FRAN, UI_TEXT1, 0, VX, 74, s);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, LX, 91, "Crystal");
+            sprintf(s, "%lu -> %.0f Hz", (unsigned long)((long)xtal + t0), xNew);
+            FONT_Write(FONT_FRAN, UI_TEXT1, 0, VX, 91, s);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, LX, 108, "Trim");
+            if (right || !ok || far)
+                sprintf(s, "%+d Hz", t0);
+            else
+                sprintf(s, "%+d -> %+ld Hz", t0, nt);
+            FONT_Write(FONT_FRAN, (right || !ok || far) ? UI_TEXT1 : UI_GOOD, 0, VX, 108, s);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, LX, 125, "Effect");
+            sprintf(s, "2 m %.1f kHz, 70 cm %.1f kHz", fabs(ppm) * 145e-3, fabs(ppm) * 435e-3);
+            FONT_Write(FONT_FRAN, UI_TEXT1, 0, VX, 125, s);
+            FONT_Write(FONT_FRAN, UI_TEXT2, 0, LX, 142, "Signal");
+            sprintf(s, "%.0f dBm", dbm);
+            FONT_Write(FONT_FRAN, UI_TEXT1, 0, VX, 142, s);
+            if (!ok)
             {
-                FONT_Write(FONT_FRAN, UI_WARN, 0, 178, 150, "Unsteady reading: measure again,");
-                FONT_Write(FONT_FRAN, UI_WARN, 0, 178, 168, "transmit closer, and do not speak.");
+                FONT_Write(FONT_FRAN, UI_WARN, 0, LX, 170, "Unsteady reading: measure again,");
+                FONT_Write(FONT_FRAN, UI_WARN, 0, LX, 188, "transmit closer, and do not speak.");
             }
-            else if (fabs(ppm) > 200.0 || nt < -32000 || nt > 32000)
+            else if (far)
             {
-                FONT_Write(FONT_FRAN, UI_BAD, 0, 178, 150, "Too far for a crystal error:");
-                FONT_Write(FONT_FRAN, UI_BAD, 0, 178, 168, "check the reference frequency.");
+                FONT_Write(FONT_FRAN, UI_BAD, 0, LX, 170, "Too far for a crystal error:");
+                FONT_Write(FONT_FRAN, UI_BAD, 0, LX, 188, "check the reference frequency.");
             }
-            else if (fabs(ppm) < 0.3)
-            {
-                FONT_Write(FONT_FRAN, UI_GOOD, 0, 178, 150, "Already right (under 0.3 ppm).");
-                fc_trim_txt(s, t0);
-                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 188, "Crystal trim:");
-                FONT_Write(FONT_FRAN, UI_TEXT1, 0, 300, 188, s);
-            }
+            else if (right)
+                FONT_Write(FONT_FRAN, UI_GOOD, 0, LX, 170, "Already right (under 0.3 ppm).");
             else
             {
                 newTrim = (int)nt;
                 canSave = 1;
-                fc_trim_txt(s, t0);
-                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 150, "Crystal trim now:");
-                FONT_Write(FONT_FRAN, UI_TEXT1, 0, 300, 150, s);
-                fc_trim_txt(s, newTrim);
-                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 168, "New trim:");
-                FONT_Write(FONT_FRAN, UI_GOOD, 0, 300, 168, s);
-                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 196, "Tap Save to keep it, then Measure");
-                FONT_Write(FONT_FRAN, UI_TEXT2, 0, 178, 212, "again to check (about 0 ppm).");
+                FONT_Write(FONT_FRAN, UI_TEXT2, 0, LX, 170, "Tap Save to keep the new trim, then");
+                FONT_Write(FONT_FRAN, UI_TEXT2, 0, LX, 188, "Measure again: about 0 ppm.");
                 ff_btn(0, "Save", UI_OK, 24);
             }
         }

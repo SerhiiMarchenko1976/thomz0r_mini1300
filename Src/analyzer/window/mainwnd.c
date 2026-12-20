@@ -660,6 +660,46 @@ static int CalNag(void)
     }
 }
 
+//2.4.6 : the crystal of the Si5351 never trimmed (correction 0) -> a popup before Find Freq.,
+//once per start, like the OSL one. A real crystal is never exactly on 27 MHz.
+static int freqNagSeen = 0;
+static int FreqNag(void)
+{
+    if (freqNagSeen || (int16_t)CFG_GetParam(CFG_PARAM_SI5351_CORR) != 0)
+        return 1;
+    const int x0 = 50, y0 = 60, x1 = 430, y1 = 216;
+    LCD_FillRoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), 8, UI_BG);
+    LCD_RoundRect(LCD_MakePoint(x0, y0), LCD_MakePoint(x1, y1), 8, LCD_RGB(255, 167, 38));
+    FONT_Write(FONT_FRANBIG, LCD_RGB(255, 167, 38), UI_BG, x0 + 16, y0 + 10, "Frequency not calibrated");
+    FONT_Write(FONT_FRAN, LCD_WHITE, UI_BG, x0 + 16, y0 + 50, "The frequencies found may be a little off.");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x0 + 16, y0 + 70, "Trim the crystal once with a known signal,");
+    FONT_Write(FONT_FRAN, UI_TEXT2, UI_BG, x0 + 16, y0 + 88, "for example a PMR446 talkie.");
+    UI_Button(x0 + 16, y1 - 50, 160, 36, "Go calibrate", FONT_FRAN, LCD_GREEN);
+    UI_Button(x1 - 176, y1 - 50, 160, 36, "OK, got it", FONT_FRAN, UI_ACCENT);
+    while (TOUCH_IsPressed());
+    for (;;)
+    {
+        LCDPoint pt;
+        Sleep(10);
+        if (!TOUCH_Poll(&pt) || pt.y < y1 - 50 || pt.y > y1 - 14)
+            continue;
+        if (pt.x >= x0 + 16 && pt.x <= x0 + 176)
+        {
+            TRACK_Beep(1);
+            while (TOUCH_IsPressed());
+            SPECTR_FreqCalWnd(); //Settings > Calibration > Frequency calibration
+            return 0;
+        }
+        if (pt.x >= x1 - 176 && pt.x <= x1 - 16)
+        {
+            TRACK_Beep(1);
+            while (TOUCH_IsPressed());
+            freqNagSeen = 1;
+            return 1;
+        }
+    }
+}
+
 void MainWnd(void)
 {
 //uint8_t i;
@@ -765,7 +805,8 @@ int counter11;
                 //LINE 2
                 case BTN_FIND :
                     HELP_SetTopic("FINDFREQ"); //2.3 : touche Â« ? Â» de la barre du bas
-                    SPECTR_FindFreq();
+                    if (FreqNag()) //2.4.6
+                        SPECTR_FindFreq();
                     break;
                 case BTN_QUARTZ :
                     HELP_SetTopic("QUARTZ"); //2.3 : touche Â« ? Â» de la barre du bas
@@ -1607,15 +1648,15 @@ static const TEXTBOX_t tb_menu2[] = {
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 104, .width = TILE_W, .height = TILE_H, .cb = OSL_CalWnd, .cbparam = 1, .next = (void*)&tb_menu2[1] },
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 104, .width = TILE_W, .height = TILE_H, .cb = OSL_CalTXCorr, .cbparam = 1, .next = (void*)&tb_menu2[2] },
     (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 10, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = OSL_ProfilesMenu, .cbparam = 1, .next = (void*)&tb_menu2[3] },
-    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = MenuKitCable, .cbparam = 1, .next = (void*)&tb_menu2[4] },
+    (TEXTBOX_t){.type = TEXTBOX_TYPE_HITRECT, .x0 = 245, .y0 = 160, .width = TILE_W, .height = TILE_H, .cb = SPECTR_FreqCalWnd, .cbparam = 1, .next = (void*)&tb_menu2[4] }, //2.4.6 : Frequency calibration (Kit and cable is at the bottom)
     (TEXTBOX_t){ .x0 = COL1, .y0 = 226, .text = "Back" /*2.3 : revient à Settings*/, .font = FONT_FRAN, .width = 110, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = LCD_RED, .cb = (void(*)(void))Exit, .cbparam = 1, .next = (void*)&tb_menu2[5] },
     //2.4.5 : Identify : dit si l'étalon branché est SHORT, OPEN ou LOAD
     (TEXTBOX_t){ .x0 = 128, .y0 = 226, .text = "Identify", .font = FONT_FRAN, .width = 104, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_BTN, .cb = OSL_IdentifyWnd, .cbparam = 1, .next = (void*)&tb_menu2[6] },
-    //2.4.6 : Frequency calibration (crystal trim with a known signal)
-    (TEXTBOX_t){ .x0 = 239, .y0 = 226, .text = "Frequency", .font = FONT_FRAN, .width = 104, .height = 34, .center = 1,
-                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_BTN, .cb = SPECTR_FreqCalWnd, .cbparam = 1, .next = (void*)&tb_menu2[7] },
+    //2.4.6 : Kit and cable moved here, its tile is now Frequency calibration
+    (TEXTBOX_t){ .x0 = 239, .y0 = 226, .text = "Kit and cable", .font = FONT_FRAN, .width = 104, .height = 34, .center = 1,
+                 .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_BTN, .cb = MenuKitCable, .cbparam = 1, .next = (void*)&tb_menu2[7] },
     //2.4.4 : Expert (matériel, tests) depuis Calibration, à la place qu'il avait dans Settings (demande de Tom)
     (TEXTBOX_t){ .x0 = 350, .y0 = 226, .text = "Expert...", .font = FONT_FRAN, .width = 120, .height = 34, .center = 1,
                  .border = 1, .fgcolor = M_FGCOLOR, .bgcolor = UI_WARN, .cb = MenuExpert, .cbparam = 1, },
@@ -1675,8 +1716,15 @@ static void MenuCalibration_Draw(void)
         strcpy(st, "Not calibrated");
     MenuTile(245, 104, green, "|S21| Gain Calibration (VNA)", st);
     MenuTile(10, 160, teal, "Calibration files", "OSL files A to P, one per cable");
-    sprintf(st, "Load, short, open, cable %u cm", (unsigned)CFG_GetParam(CFG_PARAM_CABLE_LEN_CM));
-    MenuTile(245, 160, teal, "Kit and cable", st);
+    {   //2.4.6 : crystal trim of the Si5351
+        int t = (int)(int16_t)CFG_GetParam(CFG_PARAM_SI5351_CORR);
+        uint32_t x = CFG_GetParam(CFG_PARAM_SI5351_XTAL_FREQ);
+        if (t)
+            sprintf(st, "Trim %+d Hz (%+.1f ppm)", t, x ? t * 1e6 / (double)x : 0.0);
+        else
+            strcpy(st, "Not calibrated");
+    }
+    MenuTile(245, 160, teal, "Frequency calibration", st);
     {   //2.4.5 : bande changée depuis la calibration, ou appareil allumé depuis moins de 15 min
         char w[100];
         if (OSL_CalWarning(w))

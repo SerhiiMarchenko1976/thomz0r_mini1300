@@ -1,16 +1,18 @@
 # Étalonnage de fréquence
 Corrige le quartz de l'analyseur (Si5351, 27 MHz) avec un signal dont vous connaissez la fréquence. Un quartz est souvent décalé de 10 à 50 ppm : à 446 MHz, 46 ppm décalent Find Freq. d'environ 20 kHz (deux canaux PMR).
 
+Ouvrez-la par Settings > Calibration > Frequency calibration. Tant que la correction vaut 0 (jamais faite), Find Freq. vous le rappelle une fois par allumage.
+
 ## Mode d'emploi
-- Reference : touchez-la pour taper la fréquence exacte en MHz, ou utilisez < et > pour choisir un canal PMR446 (1 à 16, de 446,00625 à 446,19375 MHz).
+- Reference : touchez-la pour taper la fréquence exacte en MHz, ou utilisez < et > pour choisir un canal PMR446 (Channel 1 à 16, de 446,00625 à 446,19375 MHz).
 - Posez l'émetteur près de l'analyseur, avec une petite antenne sur RF. Ne le branchez jamais par câble.
 - Touchez Measure et gardez l'émission environ 10 secondes, sans parler.
-- L'écran affiche la fréquence mesurée, l'écart en Hz et en ppm, la correction actuelle et la nouvelle.
+- L'écran affiche tout le calcul : fréquences de référence et mesurée, écart en Hz et en ppm, fréquence réelle du quartz, correction actuelle -> nouvelle, et l'effet de l'écart sur 2 m et 70 cm.
 - Save garde la nouvelle correction. Refaites ensuite Measure : l'écart doit être proche de 0 ppm.
 - Undo remet la correction que vous aviez en ouvrant l'écran.
 
 ## Bonnes références
-- Un talkie PMR446 : ses canaux sont justes à environ 2,5 kHz près, donc le résultat est juste à environ 5 ppm. Suffisant pour Find Freq.
+- Un talkie PMR446 : ses canaux sont justes à environ 1 à 2,5 kHz près, donc le résultat est juste à 2 à 5 ppm. Mesurez deux talkies, ou deux canaux : la même correction veut dire qu'elle est bonne. Suffisant pour Find Freq.
 - Mieux : un émetteur étalonné, un fréquencemètre sur le générateur RF, ou une balise connue, sur une porteuse sans modulation.
 
 ## Bon à savoir

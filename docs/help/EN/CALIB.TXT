@@ -6,7 +6,7 @@ Everything you need to calibrate for true measurements. Only the OSL calibration
 - OSL Calibration: corrects the bridge and the cable up to the measuring point, with the supplied kit.
 - |S21| Gain Calibration: 0 dB reference for S21 Gain.
 - Calibration files: the OSL files A to P, one per cable or adapter; give them a name, choose the one in use.
-- Kit and cable: values of the load, short and open standards, averaging during the calibration, cable length removed from the measures, file in use.
+- Frequency calibration: trims the crystal of the analyzer with a signal of known frequency, for example a PMR446 talkie. Do it once, and again if Find Freq. reads a few channels off.
 
 Each tile shows its state. "Not calibrated" is in red. Without an OSL calibration, the measuring screens first show a warning: Go calibrate opens this menu, OK, got it measures anyway.
 
@@ -14,7 +14,7 @@ A line in orange under the tiles warns when the band limits or the HW calibratio
 
 Identify (bottom): tells which standard is connected, SHORT, OPEN or LOAD 50 Ohm, with the value read.
 
-Frequency (bottom): trims the crystal of the analyzer with a signal of known frequency, for example a PMR446 talkie. Do it if Find Freq. reads a few channels off.
+Kit and cable (bottom): values of the load, short and open standards, averaging during the calibration, cable length removed from the measures, file in use.
 
 Expert... (bottom right): hardware settings and tests, with the HW calibration and the oscillator test. They are only needed for a new or repaired analyser.
 

@@ -6,7 +6,7 @@ Tout ce qu'il faut pour étalonner et mesurer juste. Seul l'étalonnage OSL est 
 - OSL Calibration : corrige le pont et le câble jusqu'au plan de mesure, avec le kit fourni.
 - |S21| Gain Calibration : référence 0 dB pour S21 Gain.
 - Calibration files : les fichiers OSL A à P, un par câble ou adaptateur ; donnez-leur un nom, choisissez celui en service.
-- Kit and cable : valeurs des étalons charge, court-circuit et ouvert, moyenne pendant l'étalonnage, longueur de câble retirée des mesures, fichier en service.
+- Frequency calibration : corrige le quartz de l'analyseur avec un signal de fréquence connue, par exemple un talkie PMR446. À faire une fois, puis si Find Freq. tombe à côté de quelques canaux.
 
 Chaque tuile montre son état. « Not calibrated » est en rouge. Sans étalonnage OSL, les écrans de mesure affichent d'abord un avertissement : Go calibrate ouvre ce menu, OK, got it mesure quand même.
 
@@ -14,7 +14,7 @@ Une ligne orange sous les tuiles prévient quand les limites de bande ou l'étal
 
 Identify (en bas) : dit quel étalon est branché, SHORT, OPEN ou LOAD 50 Ohm, avec la valeur lue.
 
-Frequency (en bas) : corrige le quartz de l'analyseur avec un signal de fréquence connue, par exemple un talkie PMR446. À faire si Find Freq. tombe à côté de quelques canaux.
+Kit and cable (en bas) : valeurs des étalons charge, court-circuit et ouvert, moyenne pendant l'étalonnage, longueur de câble retirée des mesures, fichier en service.
 
 Expert... (en bas à droite) : réglages et tests du matériel, avec l'étalonnage HW et le test de l'oscillateur. Ils ne servent que pour un analyseur neuf ou réparé.
 

@@ -1,16 +1,18 @@
 # Frequency calibration
 Trims the crystal of the analyzer (Si5351, 27 MHz) with a signal whose frequency you trust. A crystal is often off by 10 to 50 ppm: at 446 MHz, 46 ppm shifts Find Freq. by about 20 kHz (two PMR channels).
 
+Open it from Settings > Calibration > Frequency calibration. While the trim is 0 (never done), Find Freq. reminds you once per start.
+
 ## How to use it
-- Reference: touch it to type the exact frequency in MHz, or use < and > to pick a PMR446 channel (1 to 16, 446.00625 to 446.19375 MHz).
+- Reference: touch it to type the exact frequency in MHz, or use < and > to pick a PMR446 channel (Channel 1 to 16, 446.00625 to 446.19375 MHz).
 - Put the transmitter near the analyzer, with a small antenna on RF. Never connect it by cable.
 - Touch Measure and keep transmitting for about 10 seconds, without speaking.
-- The screen shows the measured frequency, the error in Hz and ppm, the trim now and the new trim.
+- The screen shows the whole calculation: reference and measured frequency, error in Hz and ppm, true frequency of the crystal, trim now -> new trim, and what the error does on 2 m and 70 cm.
 - Save keeps the new trim. Then Measure again: the error should be about 0 ppm.
 - Undo puts back the trim you had when you opened the screen.
 
 ## Good references
-- A PMR446 talkie: channels are within about 2.5 kHz, so the result is right to about 5 ppm. Fine for Find Freq.
+- A PMR446 talkie: channels are within about 1 to 2.5 kHz, so the result is right to 2 to 5 ppm. Measure two talkies, or two channels: the same trim means it is good. Fine for Find Freq.
 - Better: a calibrated transmitter, a frequency counter on the RF generator, or a known beacon, on an unmodulated carrier.
 
 ## Good to know
