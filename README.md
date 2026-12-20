@@ -1,4 +1,4 @@
-# Mini1300 firmware 2.4.5
+# Mini1300 firmware 2.4.6
 
 **English** · [Français](README.fr.md)
 
@@ -11,9 +11,9 @@ Based on EU1KY AA v3, DH1AKF and KD8CEC 1.0A, the version shipped on the commerc
 
 ## Download
 
-- **Firmware 2.4.5**: [mini1300-2.4.5.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.5/mini1300-2.4.5.bin) · [release notes](https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.5)
-- **Help for the SD card**: [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.5/help-en.zip) · [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.5/help-fr.zip), or Settings > Update
-- **[Web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge): installs 2.4.5, or goes back to 1.05 or 1.0A.
+- **Firmware 2.4.6**: [mini1300-2.4.6.bin](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.6/mini1300-2.4.6.bin) · [release notes](https://github.com/thomz0r/mini1300-firmware/releases/tag/v2.4.6)
+- **Help for the SD card**: [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.6/help-en.zip) · [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.6/help-fr.zip), or Settings > Update
+- **[Web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge): installs 2.4.6, or goes back to 1.05 or 1.0A.
 - **Manual** (2.4.2, PDF): [English](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/mini1300-2.4.2-manual-en.pdf) · [Français](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.2/manuel-mini1300-2.4.2-fr.pdf). The built-in help covers every screen.
 - **Desktop app** (Mac, Linux, Windows): [mini1300-app](https://github.com/thomz0r/mini1300-app), sweeps, Smith chart, live screen, network or USB.
 
@@ -23,12 +23,37 @@ A **microSD card is required**: settings and calibrations are kept in `/aa`, the
 
 1. Get the card on a computer: take it out and use a card reader, or open **Settings > USB Transfer**, plug a USB
    cable into the board's **USB HS** port (not the ST-Link port) and tap *Start USB*.
-2. Unzip [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.5/help-en.zip) or [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.5/help-fr.zip) at the root of the card. It creates `HELP/EN` or `HELP/FR`.
+2. Unzip [help-en.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.6/help-en.zip) or [help-fr.zip](https://github.com/thomz0r/mini1300-firmware/releases/download/v2.4.6/help-fr.zip) at the root of the card. It creates `HELP/EN` or `HELP/FR`.
 3. Eject the drive, then tap *Done* (or put the card back). Choose the language in **Settings > Help**.
 
 The `/aa` folder (settings, calibrations, snapshots) is created at start-up: don't delete it, back it up.
 
-## New in 2.4.5
+## New in 2.4.6
+
+Band sets in Multi SWR, a new Find Freq. and a frequency calibration. Your settings and calibration are kept.
+
+- **Multi SWR > band sets** (new): 8 ready-made sets (HAM HF, LF, VHF-UHF, CB, PMR / LPD, LoRa / ISM, marine and air, broadcast) and up to 10 sets of your own, of 12 bands, named after an antenna. Each set of yours keeps its OSL file and its last check, shown in grey. Curves or list view.
+- **Find Freq.** redone: *My range* (kept on the SD card), *Band set*, *All HF*, *Repeat*, *Show spectrum* and *Self-test*. The band and channel are shown, and the image side of the mixer is checked.
+- **Calibration > Frequency calibration** (new): trims the Si5351 crystal, in ppm, with a signal of known frequency, for example a PMR446 talkie. The calculation is shown line by line, with *Save* and *Undo*.
+- **Find Freq.** reminds you once per start while the frequency is not calibrated.
+- A negative Si5351 correction is now read right.
+- The automatic update no longer replaces the help of a newer firmware.
+- Help pages updated (Multi SWR, Find Freq., Calibration, Frequency calibration).
+
+
+## Highlights
+
+- **Updates from GitHub** over HTTPS: help, pictures, languages, certificates. An orange dot tells you a new firmware is out.
+- **Built-in help**: the **?** key opens the page of the screen, in English or French.
+- **Reviewed calculations**: TDR step response (running sum), median averaging with 3σ rejection, interpolated crystal Fs and Fp.
+- **Step-by-step OSL calibration** that checks each standard.
+- **Ethernet**: `mini1300.local`, live screen and remote touch, desktop app, JSON API, audio and PTT.
+- **NanoVNA-Saver** over the network (TCP 5025) or USB.
+- **Cables**: port extension, electrical length, Line Z0.
+
+## History
+
+<details><summary><b>New measurements, calibration helps (2.4.5)</b></summary>
 
 New measurements and calibration helps. Your settings and calibration are kept.
 
@@ -42,17 +67,7 @@ New measurements and calibration helps. Your settings and calibration are kept.
 - **Snapshot**: no more text left between the bottom buttons; buttons answer at once.
 - Help pages updated (Sweep, Multi SWR, Tune SWR, Single Frequency, Cable, Calibration, Identify, Info).
 
-## Highlights
-
-- **Updates from GitHub** over HTTPS: help, pictures, languages, certificates. An orange dot tells you a new firmware is out.
-- **Built-in help**: the **?** key opens the page of the screen, in English or French.
-- **Reviewed calculations**: TDR step response (running sum), median averaging with 3σ rejection, interpolated crystal Fs and Fp.
-- **Step-by-step OSL calibration** that checks each standard.
-- **Ethernet**: `mini1300.local`, live screen and remote touch, desktop app, JSON API, audio and PTT.
-- **NanoVNA-Saver** over the network (TCP 5025) or USB.
-- **Cables**: port extension, electrical length, Line Z0.
-
-## History
+</details>
 
 <details><summary><b>Simpler settings, easier HW calibration (2.4.4)</b></summary>
 
@@ -345,7 +360,8 @@ Calibration tables and work buffers moved from internal RAM to SDRAM, freeing 26
 | 2.4.2 | Tune SWR: shorten or lengthen; cursor on the minimum SWR; S21 attenuator; named OSL files; Settings > Info; USB serial port; RF diagnostics over the network |
 | 2.4.3 | code review fixes: Tune SWR *No clear dip*; S21 above 100 MHz and *calibration required*; USB serial port recovery; safe OSL backups and restores; SD settings bounded; old code removed |
 | 2.4.4 | simpler Settings; Expert in Calibration; HW calibration with a 50 Ohm load on clone boards; USB Transfer drawing; firmware 154 KB smaller |
-| **2.4.5** | Sweep Ref curve, bandwidth and Q, harmonic marks; Multi SWR stars; Tune SWR sound up or down; Cable page (velocity factor, stubs); Calibration Identify and warnings; Snapshot fixes |
+| 2.4.5 | Sweep Ref curve, bandwidth and Q, harmonic marks; Multi SWR stars; Tune SWR sound up or down; Cable page (velocity factor, stubs); Calibration Identify and warnings; Snapshot fixes |
+| **2.4.6** | Multi SWR band sets; Find Freq. redone; Frequency calibration (crystal trim) and its reminder; negative Si5351 correction fixed |
 
 Each version has a git tag. Binaries are attached to the GitHub releases. Branch `upstream-fixes` holds the
 generic fixes only, on top of the original 1.0A.
@@ -354,7 +370,7 @@ generic fixes only, on top of the original 1.0A.
 
 **Easiest: the [web flasher](https://thomz0r.github.io/mini1300-firmware/flasher/)** (Chrome or Edge on a computer, nothing to install):
 it shows where to plug the cable, backs up the installed firmware, flashes the firmware and checks the write. It offers
-2.4.5, EU1KY 1.05 and the original 1.0A. Keep the
+2.4.6, EU1KY 1.05 and the original 1.0A. Keep the
 Mini1300 on its charger during the whole operation.
 
 From the command line:
@@ -362,7 +378,7 @@ From the command line:
 **Back up the original flash first** (for example `pyocd cmd -t stm32f746nghx -c "savemem 0x08000000 1048576 backup.bin"`). Then:
 
 ```bash
-pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.4.5.bin
+pyocd flash -t stm32f746nghx --base-address 0x08000000 mini1300-2.4.6.bin
 ```
 
 Copying the `.bin` onto the ST-Link `DIS_F746NG` (or `ST-LINK`) drive gave us an incomplete write: always read the flash back to
@@ -389,6 +405,6 @@ Requires ARM GCC 10.3-2021.10, by default in `../outils/`, otherwise set `ARM_TO
 - LwIP 2.1.3 (Adam Dunkels and contributors), BSD licence (`Src/net/lwip/COPYING`)
 - SD, memory, BMP, snapshot and Touchstone fixes taken from EU1KY firmware 1.04
 - Mbed TLS 3.6 (Arm and contributors), Apache 2.0 licence, for the HTTPS updates
-- 1.0B–2.4.5 changes: TomZ
+- 1.0B–2.4.6 changes: TomZ
 
 Licence: GNU GPL v3 (see `LICENSE`). Some original files also carry their author's WTFPL licence.
