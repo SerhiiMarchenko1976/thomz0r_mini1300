@@ -2,6 +2,10 @@
 
 [English](README.md) · **Français**
 
+> [!NOTE]
+> **Discuter du Mini1300 :** un groupe spécialisé existe déjà sur [groups.io · Analyzer-EU1KY](https://groups.io/g/Analyzer-EU1KY). Je démarre aussi une petite [communauté Discord](https://discord.gg/JJGGTY7WpZ). Je ne sais pas si je pourrai la faire vivre, mais faute de mieux pour discuter, essayons d'y trouver des passionnés.
+> Je ne suis pas radioamateur et je ne suis pas expert en électronique.
+
 Firmware de l'analyseur d'antenne **Mini1300** (0,1–1300 MHz, STM32F746G-Discovery, Si5351).
 Basé sur EU1KY AA v3, DH1AKF et la 1.0A de KD8CEC, installée d'usine sur les appareils du commerce. Édition TomZ.
 
